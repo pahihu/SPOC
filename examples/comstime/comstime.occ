@@ -31,10 +31,11 @@ PROC eg(CHAN OF SP fs,ts, []INT mem)
           SEQ
             c ? x
             b ! x+1
-      INT start,stop,sum :
+      INT start, stop, elapsed :
+      INT64 sum :
       TIMER t :
       SEQ
-        sum := 0
+        sum := 0(INT64)
         SEQ j = 0 FOR runs
           SEQ
             t ? start
@@ -42,11 +43,13 @@ PROC eg(CHAN OF SP fs,ts, []INT mem)
               INT x :
               d ? x
             t ? stop
-            so.write.int(fs,ts,stop MINUS start,8)
+            -- Subtract at the timer's native width so rollover is handled.
+            elapsed := stop MINUS start
+            so.write.int(fs,ts,elapsed,8)
             so.write.nl(fs,ts)
-            sum := sum PLUS (stop MINUS start)
+            sum := sum + (INT64 elapsed)
         so.write.string(fs,ts,"Average = ")
-        so.write.int(fs,ts,((sum * 64000) / (repeat*runs)),8)
+        so.write.int64(fs,ts,(sum * 64000(INT64)) / (INT64 (repeat * runs)),8)
         so.write.string.nl(fs,ts,"ns / iteration")
         so.exit(fs,ts,sps.success)
 :      
