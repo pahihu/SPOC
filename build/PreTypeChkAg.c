@@ -1,1523 +1,1280 @@
-# define DEP(a, b) a
-# define SELF yyt
-# include "PreTypeChkAg.h"
+/* Assign inherited types before semantic checking. */
 
+#include "PreTypeChkAg.h"
 
-static char yyb;
+static void AssignInheritedTypes(tTree node);
 
-static void yyVisit1 ARGS((register tTree yyt));
-
-void PreTypeChkAg
-# if defined __STDC__ | defined __cplusplus
- (tTree yyt)
-# else
- (yyt) tTree yyt;
-# endif
-{ yyVisit1 (yyt); }
-
-static void yyVisit1
-# if defined __STDC__ | defined __cplusplus
- (register tTree yyt)
-# else
- (yyt) register tTree yyt;
-# endif
+void PreTypeChkAg(tTree node)
 {
-
- switch (yyt->Kind) {
-
-case kStart:
-/* line 627 "" */
- yyt->Start.Process->Process.V1In = 0;
-yyVisit1 (yyt->Start.Process);
-break;
-
-case kSpecList:
-yyt->SpecList.V1Out=yyt->SpecList.V1In;
-break;
-
-case kNoSpec:
-yyt->NoSpec.V1Out=yyt->NoSpec.V1In;
-break;
-
-case kASpec:
-yyt->ASpec.Spec->Spec.V1In=yyt->ASpec.V1In;
-yyVisit1 (yyt->ASpec.Spec);
-yyt->ASpec.Next->SpecList.V1In=yyt->ASpec.Spec->Spec.V1Out;
-yyVisit1 (yyt->ASpec.Next);
-yyt->ASpec.V1Out=yyt->ASpec.Next->SpecList.V1Out;
-break;
-
-case kSpec:
-yyt->Spec.V1Out=yyt->Spec.V1In;
-break;
-
-case kDeclType:
-yyt->DeclType.Type->Type.V1In=yyt->DeclType.V1In;
-yyVisit1 (yyt->DeclType.Type);
-yyt->DeclType.V1Out=yyt->DeclType.Type->Type.V1Out;
-break;
-
-case kDecl:
-yyVisit1 (yyt->Decl.IdList);
-yyt->Decl.Type->Type.V1In=yyt->Decl.V1In;
-yyVisit1 (yyt->Decl.Type);
-yyt->Decl.V1Out=yyt->Decl.Type->Type.V1Out;
-break;
-
-case kIs:
-yyt->Is.Type->Type.V1In=yyt->Is.V1In;
-yyVisit1 (yyt->Is.Type);
-yyt->Is.Elemental->Elemental.V1In=yyt->Is.Type->Type.V1Out;
-/* line 682 "" */
- yyt->Is.Elemental->Elemental.FLIn = NoTree;
-yyVisit1 (yyt->Is.Elemental);
-/* line 683 "" */
-if (! ( (SymbolType(yyt->Is.Sym)!=NoTree) )) { SymbolType(yyt->Is.Sym) = yyt->Is.Elemental->Elemental.DefType ; }
-yyt->Is.V1Out=yyt->Is.Elemental->Elemental.V1Out;
-break;
-
-case kAVal:
-yyt->AVal.Type->Type.V1In=yyt->AVal.V1In;
-yyVisit1 (yyt->AVal.Type);
-yyt->AVal.Expr->Expr.V1In=yyt->AVal.Type->Type.V1Out;
-/* line 679 "" */
- yyt->AVal.Expr->Expr.FLIn = NoTree;
-yyVisit1 (yyt->AVal.Expr);
-/* line 680 "" */
-if (! ( (SymbolType(yyt->AVal.Sym)!=NoTree) )) { SymbolType(yyt->AVal.Sym) = yyt->AVal.Expr->Expr.DefType ; }
-yyt->AVal.V1Out=yyt->AVal.Expr->Expr.V1Out;
-break;
-
-case kVal:
-yyt->Val.Type->Type.V1In=yyt->Val.V1In;
-yyVisit1 (yyt->Val.Type);
-yyt->Val.Expr->Expr.V1In=yyt->Val.Type->Type.V1Out;
-/* line 679 "" */
- yyt->Val.Expr->Expr.FLIn = NoTree;
-yyVisit1 (yyt->Val.Expr);
-/* line 680 "" */
-if (! ( (SymbolType(yyt->Val.Sym)!=NoTree) )) { SymbolType(yyt->Val.Sym) = yyt->Val.Expr->Expr.DefType ; }
-yyt->Val.V1Out=yyt->Val.Expr->Expr.V1Out;
-break;
-
-case kValRetypes:
-yyt->ValRetypes.Type->Type.V1In=yyt->ValRetypes.V1In;
-yyVisit1 (yyt->ValRetypes.Type);
-yyt->ValRetypes.Expr->Expr.V1In=yyt->ValRetypes.Type->Type.V1Out;
-/* line 679 "" */
- yyt->ValRetypes.Expr->Expr.FLIn = NoTree;
-yyVisit1 (yyt->ValRetypes.Expr);
-/* line 680 "" */
-if (! ( (SymbolType(yyt->ValRetypes.Sym)!=NoTree) )) { SymbolType(yyt->ValRetypes.Sym) = yyt->ValRetypes.Expr->Expr.DefType ; }
-yyt->ValRetypes.V1Out=yyt->ValRetypes.Expr->Expr.V1Out;
-break;
-
-case kValReshapes:
-yyt->ValReshapes.Type->Type.V1In=yyt->ValReshapes.V1In;
-yyVisit1 (yyt->ValReshapes.Type);
-yyt->ValReshapes.Expr->Expr.V1In=yyt->ValReshapes.Type->Type.V1Out;
-/* line 679 "" */
- yyt->ValReshapes.Expr->Expr.FLIn = NoTree;
-yyVisit1 (yyt->ValReshapes.Expr);
-/* line 680 "" */
-if (! ( (SymbolType(yyt->ValReshapes.Sym)!=NoTree) )) { SymbolType(yyt->ValReshapes.Sym) = yyt->ValReshapes.Expr->Expr.DefType ; }
-yyt->ValReshapes.V1Out=yyt->ValReshapes.Expr->Expr.V1Out;
-break;
-
-case kRetypes:
-yyt->Retypes.Type->Type.V1In=yyt->Retypes.V1In;
-yyVisit1 (yyt->Retypes.Type);
-yyt->Retypes.Elemental->Elemental.V1In=yyt->Retypes.Type->Type.V1Out;
-/* line 684 "" */
- yyt->Retypes.Elemental->Elemental.FLIn = NoTree;
-yyVisit1 (yyt->Retypes.Elemental);
-yyt->Retypes.V1Out=yyt->Retypes.Elemental->Elemental.V1Out;
-break;
-
-case kReshapes:
-yyt->Reshapes.Type->Type.V1In=yyt->Reshapes.V1In;
-yyVisit1 (yyt->Reshapes.Type);
-yyt->Reshapes.Elemental->Elemental.V1In=yyt->Reshapes.Type->Type.V1Out;
-/* line 684 "" */
- yyt->Reshapes.Elemental->Elemental.FLIn = NoTree;
-yyVisit1 (yyt->Reshapes.Elemental);
-yyt->Reshapes.V1Out=yyt->Reshapes.Elemental->Elemental.V1Out;
-break;
-
-case kDefAPro:
-yyt->DefAPro.V1Out=yyt->DefAPro.V1In;
-break;
-
-case kDefSeqPro:
-yyVisit1 (yyt->DefSeqPro.SeqProList);
-yyt->DefSeqPro.V1Out=yyt->DefSeqPro.V1In;
-break;
-
-case kDefTagPro:
-yyVisit1 (yyt->DefTagPro.TagProList);
-yyt->DefTagPro.V1Out=yyt->DefTagPro.V1In;
-break;
-
-case kDefAProc:
-yyt->DefAProc.Formals->Formals.V1In=yyt->DefAProc.V1In;
-yyVisit1 (yyt->DefAProc.Formals);
-yyt->DefAProc.V1Out=yyt->DefAProc.Formals->Formals.V1Out;
-break;
-
-case kDefProc:
-yyt->DefProc.Formals->Formals.V1In=yyt->DefProc.V1In;
-yyVisit1 (yyt->DefProc.Formals);
-yyt->DefProc.Process->Process.V1In=yyt->DefProc.Formals->Formals.V1Out;
-yyVisit1 (yyt->DefProc.Process);
-yyt->DefProc.V1Out=yyt->DefProc.Process->Process.V1Out;
-break;
-
-case kInlineDefProc:
-yyt->InlineDefProc.Formals->Formals.V1In=yyt->InlineDefProc.V1In;
-yyVisit1 (yyt->InlineDefProc.Formals);
-yyt->InlineDefProc.Process->Process.V1In=yyt->InlineDefProc.Formals->Formals.V1Out;
-yyVisit1 (yyt->InlineDefProc.Process);
-yyt->InlineDefProc.V1Out=yyt->InlineDefProc.Process->Process.V1Out;
-break;
-
-case kPrototypeProc:
-yyt->PrototypeProc.Formals->Formals.V1In=yyt->PrototypeProc.V1In;
-yyVisit1 (yyt->PrototypeProc.Formals);
-yyt->PrototypeProc.V1Out=yyt->PrototypeProc.Formals->Formals.V1Out;
-break;
-
-case kDefAFunc:
-yyt->DefAFunc.TypeList->TypeList.V1In=yyt->DefAFunc.V1In;
-yyVisit1 (yyt->DefAFunc.TypeList);
-yyt->DefAFunc.Formals->Formals.V1In=yyt->DefAFunc.TypeList->TypeList.V1Out;
-yyVisit1 (yyt->DefAFunc.Formals);
-yyt->DefAFunc.V1Out=yyt->DefAFunc.Formals->Formals.V1Out;
-break;
-
-case kDefFunc:
-yyt->DefFunc.TypeList->TypeList.V1In=yyt->DefFunc.V1In;
-yyVisit1 (yyt->DefFunc.TypeList);
-yyt->DefFunc.Formals->Formals.V1In=yyt->DefFunc.TypeList->TypeList.V1Out;
-yyVisit1 (yyt->DefFunc.Formals);
-yyt->DefFunc.Valof->Valof.V1In=yyt->DefFunc.Formals->Formals.V1Out;
-/* line 685 "" */
- yyt->DefFunc.Valof->Valof.FLIn = NoTree;
-yyVisit1 (yyt->DefFunc.Valof);
-yyt->DefFunc.V1Out=yyt->DefFunc.Valof->Valof.V1Out;
-break;
-
-case kInlineDefFunc:
-yyt->InlineDefFunc.TypeList->TypeList.V1In=yyt->InlineDefFunc.V1In;
-yyVisit1 (yyt->InlineDefFunc.TypeList);
-yyt->InlineDefFunc.Formals->Formals.V1In=yyt->InlineDefFunc.TypeList->TypeList.V1Out;
-yyVisit1 (yyt->InlineDefFunc.Formals);
-yyt->InlineDefFunc.Valof->Valof.V1In=yyt->InlineDefFunc.Formals->Formals.V1Out;
-/* line 685 "" */
- yyt->InlineDefFunc.Valof->Valof.FLIn = NoTree;
-yyVisit1 (yyt->InlineDefFunc.Valof);
-yyt->InlineDefFunc.V1Out=yyt->InlineDefFunc.Valof->Valof.V1Out;
-break;
-
-case kDefIsFunc:
-yyt->DefIsFunc.TypeList->TypeList.V1In=yyt->DefIsFunc.V1In;
-yyVisit1 (yyt->DefIsFunc.TypeList);
-yyt->DefIsFunc.Formals->Formals.V1In=yyt->DefIsFunc.TypeList->TypeList.V1Out;
-yyVisit1 (yyt->DefIsFunc.Formals);
-yyt->DefIsFunc.ExprList->ExprList.V1In=yyt->DefIsFunc.Formals->Formals.V1Out;
-/* line 681 "" */
- yyt->DefIsFunc.ExprList->ExprList.FLIn = NoTree;
-yyVisit1 (yyt->DefIsFunc.ExprList);
-yyt->DefIsFunc.V1Out=yyt->DefIsFunc.ExprList->ExprList.V1Out;
-break;
-
-case kInlineDefIsFunc:
-yyt->InlineDefIsFunc.TypeList->TypeList.V1In=yyt->InlineDefIsFunc.V1In;
-yyVisit1 (yyt->InlineDefIsFunc.TypeList);
-yyt->InlineDefIsFunc.Formals->Formals.V1In=yyt->InlineDefIsFunc.TypeList->TypeList.V1Out;
-yyVisit1 (yyt->InlineDefIsFunc.Formals);
-yyt->InlineDefIsFunc.ExprList->ExprList.V1In=yyt->InlineDefIsFunc.Formals->Formals.V1Out;
-/* line 681 "" */
- yyt->InlineDefIsFunc.ExprList->ExprList.FLIn = NoTree;
-yyVisit1 (yyt->InlineDefIsFunc.ExprList);
-yyt->InlineDefIsFunc.V1Out=yyt->InlineDefIsFunc.ExprList->ExprList.V1Out;
-break;
-
-case kPrototypeFunc:
-yyt->PrototypeFunc.TypeList->TypeList.V1In=yyt->PrototypeFunc.V1In;
-yyVisit1 (yyt->PrototypeFunc.TypeList);
-yyt->PrototypeFunc.Formals->Formals.V1In=yyt->PrototypeFunc.TypeList->TypeList.V1Out;
-yyVisit1 (yyt->PrototypeFunc.Formals);
-yyt->PrototypeFunc.V1Out=yyt->PrototypeFunc.Formals->Formals.V1Out;
-break;
-
-case kNullSpec:
-yyt->NullSpec.V1Out=yyt->NullSpec.V1In;
-break;
-
-case kHCode:
-yyt->HCode.V1Out=yyt->HCode.V1In;
-break;
-
-case kCallFrame:
-yyt->CallFrame.V1Out=yyt->CallFrame.V1In;
-break;
-
-case kParFrame:
-yyt->ParFrame.V1Out=yyt->ParFrame.V1In;
-break;
-
-case kFormals:
-yyt->Formals.V1Out=yyt->Formals.V1In;
-break;
-
-case kNoFormal:
-yyt->NoFormal.V1Out=yyt->NoFormal.V1In;
-break;
-
-case kNoFormals:
-yyt->NoFormals.V1Out=yyt->NoFormals.V1In;
-break;
-
-case kAFormal:
-yyt->AFormal.Next->Formals.V1In=yyt->AFormal.V1In;
-yyVisit1 (yyt->AFormal.Next);
-yyt->AFormal.Type->Type.V1In=yyt->AFormal.Next->Formals.V1Out;
-yyVisit1 (yyt->AFormal.Type);
-yyt->AFormal.V1Out=yyt->AFormal.Type->Type.V1Out;
-yyVisit1 (yyt->AFormal.By);
-break;
-
-case kReplicator:
-yyt->Replicator.From->Expr.V1In=yyt->Replicator.V1In;
-/* line 687 "" */
- yyt->Replicator.From->Expr.FLIn = NoTree;
-yyVisit1 (yyt->Replicator.From);
-yyt->Replicator.For->Expr.V1In=yyt->Replicator.From->Expr.V1Out;
-/* line 687 "" */
- yyt->Replicator.For->Expr.FLIn = NoTree;
-yyVisit1 (yyt->Replicator.For);
-yyt->Replicator.V1Out=yyt->Replicator.For->Expr.V1Out;
-break;
-
-case kTagProList:
-break;
-
-case kNoTagPro:
-break;
-
-case kATagPro:
-yyVisit1 (yyt->ATagPro.SeqProList);
-yyVisit1 (yyt->ATagPro.Next);
-break;
-
-case kBy:
-break;
-
-case kByVal:
-break;
-
-case kByRef:
-break;
-
-case kByUndef:
-break;
-
-case kIdList:
-break;
-
-case kNoId:
-break;
-
-case kAnId:
-yyVisit1 (yyt->AnId.Next);
-break;
-
-case kType:
-yyt->Type.V1Out=yyt->Type.V1In;
-break;
-
-case kArray:
-yyt->Array.Expr->Expr.V1In=yyt->Array.V1In;
-/* line 688 "" */
- yyt->Array.Expr->Expr.FLIn = NoTree;
-yyVisit1 (yyt->Array.Expr);
-yyt->Array.Type->Type.V1In=yyt->Array.Expr->Expr.V1Out;
-yyVisit1 (yyt->Array.Type);
-yyt->Array.V1Out=yyt->Array.Type->Type.V1Out;
-break;
-
-case kUserArray:
-yyt->UserArray.Expr->Expr.V1In=yyt->UserArray.V1In;
-/* line 688 "" */
- yyt->UserArray.Expr->Expr.FLIn = NoTree;
-yyVisit1 (yyt->UserArray.Expr);
-yyt->UserArray.Type->Type.V1In=yyt->UserArray.Expr->Expr.V1Out;
-yyVisit1 (yyt->UserArray.Type);
-yyt->UserArray.V1Out=yyt->UserArray.Type->Type.V1Out;
-break;
-
-case kChan:
-yyt->Chan.V1Out=yyt->Chan.V1In;
-yyVisit1 (yyt->Chan.Protocol);
-break;
-
-case kTimer:
-yyt->Timer.V1Out=yyt->Timer.V1In;
-break;
-
-case kUntyped:
-yyt->Untyped.V1Out=yyt->Untyped.V1In;
-break;
-
-case kUntypedByte:
-yyt->UntypedByte.V1Out=yyt->UntypedByte.V1In;
-break;
-
-case kUntypedReal:
-yyt->UntypedReal.V1Out=yyt->UntypedReal.V1In;
-break;
-
-case kUntypedInteger:
-yyt->UntypedInteger.V1Out=yyt->UntypedInteger.V1In;
-break;
-
-case kUntypedInt:
-yyt->UntypedInt.V1Out=yyt->UntypedInt.V1In;
-break;
-
-case kUntypedHex:
-yyt->UntypedHex.V1Out=yyt->UntypedHex.V1In;
-break;
-
-case kPrimitive:
-yyt->Primitive.V1Out=yyt->Primitive.V1In;
-break;
-
-case kNumeric:
-yyt->Numeric.V1Out=yyt->Numeric.V1In;
-break;
-
-case kInteger:
-yyt->Integer.V1Out=yyt->Integer.V1In;
-break;
-
-case kInt:
-yyt->Int.V1Out=yyt->Int.V1In;
-break;
-
-case kUserInt:
-yyt->UserInt.V1Out=yyt->UserInt.V1In;
-break;
-
-case kInt16:
-yyt->Int16.V1Out=yyt->Int16.V1In;
-break;
-
-case kUserInt16:
-yyt->UserInt16.V1Out=yyt->UserInt16.V1In;
-break;
-
-case kInt32:
-yyt->Int32.V1Out=yyt->Int32.V1In;
-break;
-
-case kUserInt32:
-yyt->UserInt32.V1Out=yyt->UserInt32.V1In;
-break;
-
-case kInt64:
-yyt->Int64.V1Out=yyt->Int64.V1In;
-break;
-
-case kUserInt64:
-yyt->UserInt64.V1Out=yyt->UserInt64.V1In;
-break;
-
-case kReal:
-yyt->Real.V1Out=yyt->Real.V1In;
-break;
-
-case kReal32:
-yyt->Real32.V1Out=yyt->Real32.V1In;
-break;
-
-case kUserReal32:
-yyt->UserReal32.V1Out=yyt->UserReal32.V1In;
-break;
-
-case kReal64:
-yyt->Real64.V1Out=yyt->Real64.V1In;
-break;
-
-case kUserReal64:
-yyt->UserReal64.V1Out=yyt->UserReal64.V1In;
-break;
-
-case kByte:
-yyt->Byte.V1Out=yyt->Byte.V1In;
-break;
-
-case kUserByte:
-yyt->UserByte.V1Out=yyt->UserByte.V1In;
-break;
-
-case kBool:
-yyt->Bool.V1Out=yyt->Bool.V1In;
-break;
-
-case kUserBool:
-yyt->UserBool.V1Out=yyt->UserBool.V1In;
-break;
-
-case kUserStructTypes:
-yyt->UserStructTypes.V1Out=yyt->UserStructTypes.V1In;
-yyVisit1 (yyt->UserStructTypes.FieldList);
-break;
-
-case kUserDataTypes:
-yyt->UserDataTypes.V1Out=yyt->UserDataTypes.V1In;
-yyVisit1 (yyt->UserDataTypes.FieldList);
-break;
-
-case kUserRecord:
-yyt->UserRecord.V1Out=yyt->UserRecord.V1In;
-yyVisit1 (yyt->UserRecord.FieldList);
-break;
-
-case kUserPackedRecord:
-yyt->UserPackedRecord.V1Out=yyt->UserPackedRecord.V1In;
-yyVisit1 (yyt->UserPackedRecord.FieldList);
-break;
-
-case kUserUnion:
-yyt->UserUnion.V1Out=yyt->UserUnion.V1In;
-yyVisit1 (yyt->UserUnion.FieldList);
-break;
-
-case kUserChanRecord:
-yyt->UserChanRecord.V1Out=yyt->UserChanRecord.V1In;
-yyVisit1 (yyt->UserChanRecord.FieldList);
-break;
-
-case kTypeList:
-yyt->TypeList.V1Out=yyt->TypeList.V1In;
-break;
-
-case kNoType:
-yyt->NoType.V1Out=yyt->NoType.V1In;
-break;
-
-case kAType:
-yyt->AType.Next->TypeList.V1In=yyt->AType.V1In;
-yyVisit1 (yyt->AType.Next);
-yyt->AType.Type->Type.V1In=yyt->AType.Next->TypeList.V1Out;
-yyVisit1 (yyt->AType.Type);
-yyt->AType.V1Out=yyt->AType.Type->Type.V1Out;
-break;
-
-case kFieldList:
-break;
-
-case kNoField:
-break;
-
-case kAField:
-/* line 626 "" */
-yyt->AField.Type->Type.V1In = 0;
-yyVisit1 (yyt->AField.Type);
-yyVisit1 (yyt->AField.Next);
-break;
-
-case kProtocol:
-break;
-
-case kAny:
-break;
-
-case kNamed:
-break;
-
-case kSimple:
-/* line 628 "" */
-yyt->Simple.Type->Type.V1In = 0;
-yyVisit1 (yyt->Simple.Type);
-break;
-
-case kCounted:
-/* line 629 "" */
-yyt->Counted.Length->Type.V1In = 0;
-yyVisit1 (yyt->Counted.Length);
-yyt->Counted.Type->Type.V1In=yyt->Counted.Length->Type.V1Out;
-yyVisit1 (yyt->Counted.Type);
-break;
-
-case kSeqProList:
-break;
-
-case kNoSeqPro:
-break;
-
-case kASeqPro:
-yyVisit1 (yyt->ASeqPro.Next);
-yyVisit1 (yyt->ASeqPro.Protocol);
-break;
-
-case kExpr:
-yyt->Expr.V1Out=yyt->Expr.V1In;
-yyt->Expr.FLOut=yyt->Expr.FLIn;
-/* line 640 "" */
- yyt->Expr.DefType = NoTree;
-break;
-
-case kBinary:
-yyVisit1 (yyt->Binary.Op);
-yyt->Binary.Lop->Expr.V1In=yyt->Binary.V1In;
-yyt->Binary.Lop->Expr.FLIn=yyt->Binary.FLIn;
-yyVisit1 (yyt->Binary.Lop);
-yyt->Binary.Rop->Expr.V1In=yyt->Binary.Lop->Expr.V1Out;
-yyt->Binary.Rop->Expr.FLIn=yyt->Binary.Lop->Expr.FLOut;
-yyVisit1 (yyt->Binary.Rop);
-yyt->Binary.V1Out=yyt->Binary.Rop->Expr.V1Out;
-yyt->Binary.FLOut=yyt->Binary.Rop->Expr.FLOut;
-/* line 644 "" */
- yyt->Binary.DefType = SynthDefType(yyt->Binary.Lop->Expr.DefType,yyt->Binary.Rop->Expr.DefType,yyt->Binary.Op);
-break;
-
-case kUnary:
-yyVisit1 (yyt->Unary.Op);
-yyt->Unary.Expr->Expr.V1In=yyt->Unary.V1In;
-yyt->Unary.Expr->Expr.FLIn=yyt->Unary.FLIn;
-yyVisit1 (yyt->Unary.Expr);
-yyt->Unary.V1Out=yyt->Unary.Expr->Expr.V1Out;
-yyt->Unary.FLOut=yyt->Unary.Expr->Expr.FLOut;
-/* line 640 "" */
- yyt->Unary.DefType = NoTree;
-break;
-
-case kConst:
-yyt->Const.Type->Type.V1In=yyt->Const.V1In;
-yyVisit1 (yyt->Const.Type);
-yyt->Const.V1Out=yyt->Const.Type->Type.V1Out;
-yyt->Const.FLOut=yyt->Const.FLIn;
-/* line 645 "" */
- yyt->Const.DefType = yyt->Const.Type;
-break;
-
-case kValof:
-yyt->Valof.SpecList->SpecList.V1In=yyt->Valof.V1In;
-yyVisit1 (yyt->Valof.SpecList);
-yyt->Valof.Process->Process.V1In=yyt->Valof.SpecList->SpecList.V1Out;
-yyVisit1 (yyt->Valof.Process);
-yyt->Valof.ExprList->ExprList.V1In=yyt->Valof.Process->Process.V1Out;
-yyt->Valof.ExprList->ExprList.FLIn=yyt->Valof.FLIn;
-yyVisit1 (yyt->Valof.ExprList);
-yyt->Valof.V1Out=yyt->Valof.ExprList->ExprList.V1Out;
-yyt->Valof.FLOut=yyt->Valof.ExprList->ExprList.FLOut;
-/* line 652 "" */
- yyt->Valof.DefType = yyt->Valof.ExprList->ExprList.DefType;
-break;
-
-case kFuncCall:
-yyt->FuncCall.ExprList->ExprList.V1In=yyt->FuncCall.V1In;
-yyt->FuncCall.ExprList->ExprList.FLIn=yyt->FuncCall.FLIn;
-yyVisit1 (yyt->FuncCall.ExprList);
-yyt->FuncCall.V1Out=yyt->FuncCall.ExprList->ExprList.V1Out;
-yyt->FuncCall.FLOut=yyt->FuncCall.ExprList->ExprList.FLOut;
-/* line 646 "" */
- yyt->FuncCall.DefType = StripTypeList(SymbolType(yyt->FuncCall.Sym));
-break;
-
-case kElementalExpr:
-yyt->ElementalExpr.Elemental->Elemental.V1In=yyt->ElementalExpr.V1In;
-yyt->ElementalExpr.Elemental->Elemental.FLIn=yyt->ElementalExpr.FLIn;
-yyVisit1 (yyt->ElementalExpr.Elemental);
-yyt->ElementalExpr.V1Out=yyt->ElementalExpr.Elemental->Elemental.V1Out;
-yyt->ElementalExpr.FLOut=yyt->ElementalExpr.Elemental->Elemental.FLOut;
-/* line 647 "" */
- yyt->ElementalExpr.DefType = yyt->ElementalExpr.Elemental->Elemental.DefType;
-break;
-
-case kDefault:
-yyt->Default.V1Out=yyt->Default.V1In;
-yyt->Default.FLOut=yyt->Default.FLIn;
-/* line 648 "" */
- yyt->Default.DefType = NoTree;
-break;
-
-case kConvert:
-yyt->Convert.Type->Type.V1In=yyt->Convert.V1In;
-yyVisit1 (yyt->Convert.Type);
-yyt->Convert.Expr->Expr.V1In=yyt->Convert.Type->Type.V1Out;
-/* line 678 "" */
- yyt->Convert.Expr->Expr.FLIn = NoTree;
-yyVisit1 (yyt->Convert.Expr);
-yyt->Convert.V1Out=yyt->Convert.Expr->Expr.V1Out;
-yyt->Convert.FLOut=yyt->Convert.Expr->Expr.FLOut;
-/* line 649 "" */
- yyt->Convert.DefType = yyt->Convert.Type;
-break;
-
-case kRound:
-yyt->Round.Type->Type.V1In=yyt->Round.V1In;
-yyVisit1 (yyt->Round.Type);
-yyt->Round.Expr->Expr.V1In=yyt->Round.Type->Type.V1Out;
-yyt->Round.Expr->Expr.FLIn=yyt->Round.FLIn;
-yyVisit1 (yyt->Round.Expr);
-yyt->Round.V1Out=yyt->Round.Expr->Expr.V1Out;
-yyt->Round.FLOut=yyt->Round.Expr->Expr.FLOut;
-/* line 650 "" */
- yyt->Round.DefType = yyt->Round.Type;
-break;
-
-case kTrunc:
-yyt->Trunc.Type->Type.V1In=yyt->Trunc.V1In;
-yyVisit1 (yyt->Trunc.Type);
-yyt->Trunc.Expr->Expr.V1In=yyt->Trunc.Type->Type.V1Out;
-yyt->Trunc.Expr->Expr.FLIn=yyt->Trunc.FLIn;
-yyVisit1 (yyt->Trunc.Expr);
-yyt->Trunc.V1Out=yyt->Trunc.Expr->Expr.V1Out;
-yyt->Trunc.FLOut=yyt->Trunc.Expr->Expr.FLOut;
-/* line 651 "" */
- yyt->Trunc.DefType = yyt->Trunc.Type;
-break;
-
-case kMostPos:
-yyt->MostPos.Type->Type.V1In=yyt->MostPos.V1In;
-yyVisit1 (yyt->MostPos.Type);
-yyt->MostPos.V1Out=yyt->MostPos.Type->Type.V1Out;
-yyt->MostPos.FLOut=yyt->MostPos.FLIn;
-/* line 653 "" */
- yyt->MostPos.DefType = yyt->MostPos.Type;
-break;
-
-case kMostNeg:
-yyt->MostNeg.Type->Type.V1In=yyt->MostNeg.V1In;
-yyVisit1 (yyt->MostNeg.Type);
-yyt->MostNeg.V1Out=yyt->MostNeg.Type->Type.V1Out;
-yyt->MostNeg.FLOut=yyt->MostNeg.FLIn;
-/* line 654 "" */
- yyt->MostNeg.DefType = yyt->MostNeg.Type;
-break;
-
-case kCountArray:
-yyt->CountArray.Length->Expr.V1In=yyt->CountArray.V1In;
-yyt->CountArray.Length->Expr.FLIn=yyt->CountArray.FLIn;
-yyVisit1 (yyt->CountArray.Length);
-yyt->CountArray.Expr->Expr.V1In=yyt->CountArray.Length->Expr.V1Out;
-yyt->CountArray.Expr->Expr.FLIn=yyt->CountArray.Length->Expr.FLOut;
-yyVisit1 (yyt->CountArray.Expr);
-yyt->CountArray.V1Out=yyt->CountArray.Expr->Expr.V1Out;
-yyt->CountArray.FLOut=yyt->CountArray.Expr->Expr.FLOut;
-/* line 640 "" */
- yyt->CountArray.DefType = NoTree;
-break;
-
-case kUnBound:
-yyt->UnBound.V1Out=yyt->UnBound.V1In;
-yyt->UnBound.FLOut=yyt->UnBound.FLIn;
-/* line 655 "" */
- yyt->UnBound.DefType = NoTree;
-break;
-
-case kBytesIn:
-yyt->BytesIn.V1Out=yyt->BytesIn.V1In;
-yyt->BytesIn.FLOut=yyt->BytesIn.FLIn;
-/* line 656 "" */
- yyt->BytesIn.DefType = mInt();
-break;
-
-case kBytesInType:
-yyt->BytesInType.Type->Type.V1In=yyt->BytesInType.V1In;
-yyVisit1 (yyt->BytesInType.Type);
-yyt->BytesInType.V1Out=yyt->BytesInType.Type->Type.V1Out;
-yyt->BytesInType.FLOut=yyt->BytesInType.FLIn;
-/* line 656 "" */
- yyt->BytesInType.DefType = mInt();
-break;
-
-case kBytesInExpr:
-yyt->BytesInExpr.Expr->Expr.V1In=yyt->BytesInExpr.V1In;
-yyt->BytesInExpr.Expr->Expr.FLIn=yyt->BytesInExpr.FLIn;
-yyVisit1 (yyt->BytesInExpr.Expr);
-yyt->BytesInExpr.V1Out=yyt->BytesInExpr.Expr->Expr.V1Out;
-yyt->BytesInExpr.FLOut=yyt->BytesInExpr.Expr->Expr.FLOut;
-/* line 656 "" */
- yyt->BytesInExpr.DefType = mInt();
-break;
-
-case kSizeOf:
-yyt->SizeOf.Type->Type.V1In=yyt->SizeOf.V1In;
-yyVisit1 (yyt->SizeOf.Type);
-yyt->SizeOf.V1Out=yyt->SizeOf.Type->Type.V1Out;
-yyt->SizeOf.FLOut=yyt->SizeOf.FLIn;
-/* line 640 "" */
- yyt->SizeOf.DefType = NoTree;
-break;
-
-case kOffsetOf:
-yyt->OffsetOf.Type->Type.V1In=yyt->OffsetOf.V1In;
-yyVisit1 (yyt->OffsetOf.Type);
-yyt->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.V1In=yyt->OffsetOf.Type->Type.V1Out;
-/* line 703 "" */
- yyt->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.FLIn = GetFieldList(yyt->OffsetOf.Type);
-yyVisit1 (yyt->OffsetOf.UnmappedIdentifier);
-yyt->OffsetOf.V1Out=yyt->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.V1Out;
-/* line 703 "" */
- yyt->OffsetOf.FLOut = NoTree;
-/* line 640 "" */
- yyt->OffsetOf.DefType = NoTree;
-break;
-
-case kStringElement:
-yyt->StringElement.V1Out=yyt->StringElement.V1In;
-yyt->StringElement.FLOut=yyt->StringElement.FLIn;
-/* line 657 "" */
- yyt->StringElement.DefType = NoTree;
-break;
-
-case kString:
-yyt->String.Type->Type.V1In=yyt->String.V1In;
-yyVisit1 (yyt->String.Type);
-yyt->String.V1Out=yyt->String.Type->Type.V1Out;
-yyt->String.FLOut=yyt->String.FLIn;
-/* line 658 "" */
- yyt->String.DefType = NoTree;
-break;
-
-case kStringSubscript:
-yyt->StringSubscript.Next->StringElement.V1In=yyt->StringSubscript.V1In;
-yyt->StringSubscript.Next->StringElement.FLIn=yyt->StringSubscript.FLIn;
-yyVisit1 (yyt->StringSubscript.Next);
-yyt->StringSubscript.Expr->Expr.V1In=yyt->StringSubscript.Next->StringElement.V1Out;
-yyt->StringSubscript.Expr->Expr.FLIn=yyt->StringSubscript.Next->StringElement.FLOut;
-yyVisit1 (yyt->StringSubscript.Expr);
-yyt->StringSubscript.V1Out=yyt->StringSubscript.Expr->Expr.V1Out;
-yyt->StringSubscript.FLOut=yyt->StringSubscript.Expr->Expr.FLOut;
-/* line 657 "" */
- yyt->StringSubscript.DefType = NoTree;
-break;
-
-case kStringRange:
-yyt->StringRange.Next->StringElement.V1In=yyt->StringRange.V1In;
-yyt->StringRange.Next->StringElement.FLIn=yyt->StringRange.FLIn;
-yyVisit1 (yyt->StringRange.Next);
-yyt->StringRange.From->Expr.V1In=yyt->StringRange.Next->StringElement.V1Out;
-yyt->StringRange.From->Expr.FLIn=yyt->StringRange.Next->StringElement.FLOut;
-yyVisit1 (yyt->StringRange.From);
-yyt->StringRange.For->Expr.V1In=yyt->StringRange.From->Expr.V1Out;
-yyt->StringRange.For->Expr.FLIn=yyt->StringRange.From->Expr.FLOut;
-yyVisit1 (yyt->StringRange.For);
-yyt->StringRange.V1Out=yyt->StringRange.For->Expr.V1Out;
-yyt->StringRange.FLOut=yyt->StringRange.For->Expr.FLOut;
-/* line 657 "" */
- yyt->StringRange.DefType = NoTree;
-break;
-
-case kElemental:
-yyt->Elemental.V1Out=yyt->Elemental.V1In;
-yyt->Elemental.FLOut=yyt->Elemental.FLIn;
-/* line 659 "" */
- yyt->Elemental.DefType = NoTree;
-break;
-
-case kTableElement:
-yyt->TableElement.V1Out=yyt->TableElement.V1In;
-yyt->TableElement.FLOut=yyt->TableElement.FLIn;
-/* line 660 "" */
- yyt->TableElement.DefType = NoTree;
-break;
-
-case kTable:
-yyt->Table.ExprList->ExprList.V1In=yyt->Table.V1In;
-yyt->Table.ExprList->ExprList.FLIn=yyt->Table.FLIn;
-yyVisit1 (yyt->Table.ExprList);
-yyt->Table.V1Out=yyt->Table.ExprList->ExprList.V1Out;
-yyt->Table.FLOut=yyt->Table.ExprList->ExprList.FLOut;
-/* line 665 "" */
- yyt->Table.DefType = SynthDefTableType(yyt->Table.ExprList->ExprList.DefType);
-break;
-
-case kUserLiteral:
-yyt->UserLiteral.ExprList->ExprList.V1In=yyt->UserLiteral.V1In;
-yyt->UserLiteral.ExprList->ExprList.FLIn=yyt->UserLiteral.FLIn;
-yyVisit1 (yyt->UserLiteral.ExprList);
-yyt->UserLiteral.Type->Type.V1In=yyt->UserLiteral.ExprList->ExprList.V1Out;
-yyVisit1 (yyt->UserLiteral.Type);
-yyt->UserLiteral.V1Out=yyt->UserLiteral.Type->Type.V1Out;
-yyt->UserLiteral.FLOut=yyt->UserLiteral.ExprList->ExprList.FLOut;
-/* line 668 "" */
- yyt->UserLiteral.DefType = yyt->UserLiteral.Type;
-break;
-
-case kTableExpr:
-yyt->TableExpr.Expr->Expr.V1In=yyt->TableExpr.V1In;
-yyt->TableExpr.Expr->Expr.FLIn=yyt->TableExpr.FLIn;
-yyVisit1 (yyt->TableExpr.Expr);
-yyt->TableExpr.V1Out=yyt->TableExpr.Expr->Expr.V1Out;
-yyt->TableExpr.FLOut=yyt->TableExpr.Expr->Expr.FLOut;
-/* line 666 "" */
- yyt->TableExpr.DefType = yyt->TableExpr.Expr->Expr.DefType;
-break;
-
-case kTableSubscript:
-yyt->TableSubscript.Next->TableElement.V1In=yyt->TableSubscript.V1In;
-yyt->TableSubscript.Next->TableElement.FLIn=yyt->TableSubscript.FLIn;
-yyVisit1 (yyt->TableSubscript.Next);
-yyt->TableSubscript.Expr->Expr.V1In=yyt->TableSubscript.Next->TableElement.V1Out;
-/* line 701 "" */
- yyt->TableSubscript.Expr->Expr.FLIn = GetFieldList(yyt->TableSubscript.Next->TableElement.DefType);
-yyVisit1 (yyt->TableSubscript.Expr);
-yyt->TableSubscript.V1Out=yyt->TableSubscript.Expr->Expr.V1Out;
-/* line 701 "" */
- yyt->TableSubscript.FLOut = NoTree;
-/* line 667 "" */
- yyt->TableSubscript.DefType = SynthDefSubscriptType(yyt->TableSubscript.Next->TableElement.DefType,yyt->TableSubscript.Expr->Expr.FLOut);
-break;
-
-case kTableRange:
-yyt->TableRange.Next->TableElement.V1In=yyt->TableRange.V1In;
-yyt->TableRange.Next->TableElement.FLIn=yyt->TableRange.FLIn;
-yyVisit1 (yyt->TableRange.Next);
-yyt->TableRange.From->Expr.V1In=yyt->TableRange.Next->TableElement.V1Out;
-yyt->TableRange.From->Expr.FLIn=yyt->TableRange.Next->TableElement.FLOut;
-yyVisit1 (yyt->TableRange.From);
-yyt->TableRange.For->Expr.V1In=yyt->TableRange.From->Expr.V1Out;
-yyt->TableRange.For->Expr.FLIn=yyt->TableRange.From->Expr.FLOut;
-yyVisit1 (yyt->TableRange.For);
-yyt->TableRange.V1Out=yyt->TableRange.For->Expr.V1Out;
-yyt->TableRange.FLOut=yyt->TableRange.For->Expr.FLOut;
-/* line 660 "" */
- yyt->TableRange.DefType = NoTree;
-break;
-
-case kElement:
-yyt->Element.V1Out=yyt->Element.V1In;
-yyt->Element.FLOut=yyt->Element.FLIn;
-/* line 661 "" */
- yyt->Element.DefType = NoTree;
-break;
-
-case kIdentifier:
-yyt->Identifier.V1Out=yyt->Identifier.V1In;
-yyt->Identifier.FLOut=yyt->Identifier.FLIn;
-/* line 662 "" */
- yyt->Identifier.DefType = SymbolType(yyt->Identifier.Sym);
-break;
-
-case kUnmappedIdentifier:
-yyt->UnmappedIdentifier.V1Out=yyt->UnmappedIdentifier.V1In;
-/* line 706 "" */
- 
-      if (Tree_IsType(yyt->UnmappedIdentifier.FLIn,kFieldList))
-	yyt->UnmappedIdentifier.FLOut = LookupField(yyt->UnmappedIdentifier.Ident,yyt->UnmappedIdentifier.Pos,yyt->UnmappedIdentifier.FLIn,&yyt->UnmappedIdentifier.Sym);
-      else if (Tree_IsType(yyt->UnmappedIdentifier.FLIn,kTagProList))
-      {
-	LookupProtocolTag(yyt->UnmappedIdentifier.Ident,yyt->UnmappedIdentifier.Pos,yyt->UnmappedIdentifier.FLIn,&yyt->UnmappedIdentifier.Sym);
-	yyt->UnmappedIdentifier.FLOut = NoTree;
-      }
-      else  
-      { 
-	yyt->UnmappedIdentifier.FLOut = NoTree; 
-	yyt->UnmappedIdentifier.Sym = LookupSymbolInScope(yyt->UnmappedIdentifier.Ident,yyt->UnmappedIdentifier.Pos,yyt->UnmappedIdentifier.Scope);
-      }
-    
-/* line 662 "" */
- yyt->UnmappedIdentifier.DefType = SymbolType(yyt->UnmappedIdentifier.Sym);
-break;
-
-case kElementAccess:
-yyt->ElementAccess.Next->Element.V1In=yyt->ElementAccess.V1In;
-yyt->ElementAccess.Next->Element.FLIn=yyt->ElementAccess.FLIn;
-yyVisit1 (yyt->ElementAccess.Next);
-yyt->ElementAccess.V1Out=yyt->ElementAccess.Next->Element.V1Out;
-yyt->ElementAccess.FLOut=yyt->ElementAccess.Next->Element.FLOut;
-/* line 661 "" */
- yyt->ElementAccess.DefType = NoTree;
-break;
-
-case kSubscript:
-yyt->Subscript.Next->Element.V1In=yyt->Subscript.V1In;
-yyt->Subscript.Next->Element.FLIn=yyt->Subscript.FLIn;
-yyVisit1 (yyt->Subscript.Next);
-yyt->Subscript.Expr->Expr.V1In=yyt->Subscript.Next->Element.V1Out;
-/* line 700 "" */
- yyt->Subscript.Expr->Expr.FLIn = GetFieldList(yyt->Subscript.Next->Element.DefType);
-yyVisit1 (yyt->Subscript.Expr);
-yyt->Subscript.V1Out=yyt->Subscript.Expr->Expr.V1Out;
-/* line 700 "" */
- yyt->Subscript.FLOut = NoTree;
-/* line 663 "" */
- yyt->Subscript.DefType = SynthDefSubscriptType(yyt->Subscript.Next->Element.DefType,yyt->Subscript.Expr->Expr.FLOut);
-break;
-
-case kRange:
-yyt->Range.Next->Element.V1In=yyt->Range.V1In;
-yyt->Range.Next->Element.FLIn=yyt->Range.FLIn;
-yyVisit1 (yyt->Range.Next);
-yyt->Range.From->Expr.V1In=yyt->Range.Next->Element.V1Out;
-yyt->Range.From->Expr.FLIn=yyt->Range.Next->Element.FLOut;
-yyVisit1 (yyt->Range.From);
-yyt->Range.For->Expr.V1In=yyt->Range.From->Expr.V1Out;
-yyt->Range.For->Expr.FLIn=yyt->Range.From->Expr.FLOut;
-yyVisit1 (yyt->Range.For);
-yyt->Range.V1Out=yyt->Range.For->Expr.V1Out;
-yyt->Range.FLOut=yyt->Range.For->Expr.FLOut;
-/* line 664 "" */
- yyt->Range.DefType = yyt->Range.Next->Element.DefType;
-break;
-
-case kExprList:
-yyt->ExprList.FLOut=yyt->ExprList.FLIn;
-yyt->ExprList.V1Out=yyt->ExprList.V1In;
-/* line 641 "" */
- yyt->ExprList.DefType = NoTree;
-break;
-
-case kNoExpr:
-yyt->NoExpr.FLOut=yyt->NoExpr.FLIn;
-yyt->NoExpr.V1Out=yyt->NoExpr.V1In;
-/* line 641 "" */
- yyt->NoExpr.DefType = NoTree;
-break;
-
-case kAnExpr:
-yyt->AnExpr.Next->ExprList.V1In=yyt->AnExpr.V1In;
-/* line 702 "" */
- yyt->AnExpr.Next->ExprList.FLIn = NoTree;
-yyVisit1 (yyt->AnExpr.Next);
-yyt->AnExpr.Expr->Expr.V1In=yyt->AnExpr.Next->ExprList.V1Out;
-/* line 702 "" */
- yyt->AnExpr.Expr->Expr.FLIn= yyt->AnExpr.FLIn;
-yyVisit1 (yyt->AnExpr.Expr);
-yyt->AnExpr.FLOut=yyt->AnExpr.Expr->Expr.FLOut;
-yyt->AnExpr.V1Out=yyt->AnExpr.Expr->Expr.V1Out;
-/* line 643 "" */
- yyt->AnExpr.DefType = SynthDefType(yyt->AnExpr.Next->ExprList.DefType,yyt->AnExpr.Expr->Expr.DefType,NoTree);
-break;
-
-case kOp:
-break;
-
-case kRelOp:
-break;
-
-case kLess:
-break;
-
-case kGreater:
-break;
-
-case kLessEqual:
-break;
-
-case kGreaterEqual:
-break;
-
-case kEqual:
-break;
-
-case kNotEqual:
-break;
-
-case kMathsOp:
-break;
-
-case kAdd:
-break;
-
-case kSubtract:
-break;
-
-case kMultiply:
-break;
-
-case kDivide:
-break;
-
-case kRem:
-break;
-
-case kBitOp:
-break;
-
-case kBitAnd:
-break;
-
-case kBitOr:
-break;
-
-case kBitEor:
-break;
-
-case kShiftOp:
-break;
-
-case kLeftShift:
-break;
-
-case kRightShift:
-break;
-
-case kUniOp:
-break;
-
-case kSize:
-break;
-
-case kBitNot:
-break;
-
-case kNot:
-break;
-
-case kClockOp:
-break;
-
-case kPlus:
-break;
-
-case kMinus:
-break;
-
-case kTimes:
-break;
-
-case kLogOp:
-break;
-
-case kAnd:
-break;
-
-case kOr:
-break;
-
-case kAfterOp:
-break;
-
-case kProcess:
-yyt->Process.SpecList->SpecList.V1In=yyt->Process.V1In;
-yyVisit1 (yyt->Process.SpecList);
-yyt->Process.V1Out=yyt->Process.SpecList->SpecList.V1Out;
-break;
-
-case kAssign:
-yyt->Assign.SpecList->SpecList.V1In=yyt->Assign.V1In;
-yyVisit1 (yyt->Assign.SpecList);
-yyt->Assign.Lval->ExprList.V1In=yyt->Assign.SpecList->SpecList.V1Out;
-/* line 689 "" */
- yyt->Assign.Lval->ExprList.FLIn = NoTree;
-yyVisit1 (yyt->Assign.Lval);
-yyt->Assign.Rval->ExprList.V1In=yyt->Assign.Lval->ExprList.V1Out;
-/* line 689 "" */
- yyt->Assign.Rval->ExprList.FLIn = NoTree;
-yyVisit1 (yyt->Assign.Rval);
-yyt->Assign.V1Out=yyt->Assign.Rval->ExprList.V1Out;
-break;
-
-case kAltType:
-yyt->AltType.SpecList->SpecList.V1In=yyt->AltType.V1In;
-yyVisit1 (yyt->AltType.SpecList);
-yyt->AltType.V1Out=yyt->AltType.SpecList->SpecList.V1Out;
-break;
-
-case kAlt:
-yyt->Alt.SpecList->SpecList.V1In=yyt->Alt.V1In;
-yyVisit1 (yyt->Alt.SpecList);
-yyt->Alt.AltList->AltList.V1In=yyt->Alt.SpecList->SpecList.V1Out;
-yyVisit1 (yyt->Alt.AltList);
-yyt->Alt.V1Out=yyt->Alt.AltList->AltList.V1Out;
-break;
-
-case kAltRep:
-yyt->AltRep.SpecList->SpecList.V1In=yyt->AltRep.V1In;
-yyVisit1 (yyt->AltRep.SpecList);
-yyt->AltRep.Replicator->Replicator.V1In=yyt->AltRep.SpecList->SpecList.V1Out;
-yyVisit1 (yyt->AltRep.Replicator);
-yyt->AltRep.AltList->AltList.V1In=yyt->AltRep.Replicator->Replicator.V1Out;
-yyVisit1 (yyt->AltRep.AltList);
-yyt->AltRep.V1Out=yyt->AltRep.AltList->AltList.V1Out;
-break;
-
-case kParType:
-yyt->ParType.SpecList->SpecList.V1In=yyt->ParType.V1In;
-yyVisit1 (yyt->ParType.SpecList);
-yyt->ParType.V1Out=yyt->ParType.SpecList->SpecList.V1Out;
-break;
-
-case kPar:
-yyt->Par.SpecList->SpecList.V1In=yyt->Par.V1In;
-yyVisit1 (yyt->Par.SpecList);
-yyt->Par.ProcList->ProcList.V1In=yyt->Par.SpecList->SpecList.V1Out;
-yyVisit1 (yyt->Par.ProcList);
-yyt->Par.V1Out=yyt->Par.ProcList->ProcList.V1Out;
-break;
-
-case kParRep:
-yyt->ParRep.SpecList->SpecList.V1In=yyt->ParRep.V1In;
-yyVisit1 (yyt->ParRep.SpecList);
-yyt->ParRep.Replicator->Replicator.V1In=yyt->ParRep.SpecList->SpecList.V1Out;
-yyVisit1 (yyt->ParRep.Replicator);
-yyt->ParRep.Process->Process.V1In=yyt->ParRep.Replicator->Replicator.V1Out;
-yyVisit1 (yyt->ParRep.Process);
-yyt->ParRep.V1Out=yyt->ParRep.Process->Process.V1Out;
-break;
-
-case kProcessor:
-yyt->Processor.SpecList->SpecList.V1In=yyt->Processor.V1In;
-yyVisit1 (yyt->Processor.SpecList);
-yyt->Processor.Expr->Expr.V1In=yyt->Processor.SpecList->SpecList.V1Out;
-/* line 690 "" */
- yyt->Processor.Expr->Expr.FLIn = NoTree;
-yyVisit1 (yyt->Processor.Expr);
-yyt->Processor.Process->Process.V1In=yyt->Processor.Expr->Expr.V1Out;
-yyVisit1 (yyt->Processor.Process);
-yyt->Processor.V1Out=yyt->Processor.Process->Process.V1Out;
-break;
-
-case kIfType:
-yyt->IfType.SpecList->SpecList.V1In=yyt->IfType.V1In;
-yyVisit1 (yyt->IfType.SpecList);
-yyt->IfType.V1Out=yyt->IfType.SpecList->SpecList.V1Out;
-break;
-
-case kIf:
-yyt->If.SpecList->SpecList.V1In=yyt->If.V1In;
-yyVisit1 (yyt->If.SpecList);
-yyt->If.ChoiceList->ChoiceList.V1In=yyt->If.SpecList->SpecList.V1Out;
-yyVisit1 (yyt->If.ChoiceList);
-yyt->If.V1Out=yyt->If.ChoiceList->ChoiceList.V1Out;
-break;
-
-case kIfRep:
-yyt->IfRep.SpecList->SpecList.V1In=yyt->IfRep.V1In;
-yyVisit1 (yyt->IfRep.SpecList);
-yyt->IfRep.Replicator->Replicator.V1In=yyt->IfRep.SpecList->SpecList.V1Out;
-yyVisit1 (yyt->IfRep.Replicator);
-yyt->IfRep.ChoiceList->ChoiceList.V1In=yyt->IfRep.Replicator->Replicator.V1Out;
-yyVisit1 (yyt->IfRep.ChoiceList);
-yyt->IfRep.V1Out=yyt->IfRep.ChoiceList->ChoiceList.V1Out;
-break;
-
-case kInput:
-yyt->Input.SpecList->SpecList.V1In=yyt->Input.V1In;
-yyVisit1 (yyt->Input.SpecList);
-yyt->Input.Element->Element.V1In=yyt->Input.SpecList->SpecList.V1Out;
-/* line 691 "" */
- yyt->Input.Element->Element.FLIn = NoTree;
-yyVisit1 (yyt->Input.Element);
-yyt->Input.ExprList->ExprList.V1In=yyt->Input.Element->Element.V1Out;
-/* line 691 "" */
- yyt->Input.ExprList->ExprList.FLIn = GetTagProtocol(yyt->Input.Element->Element.DefType);
-yyVisit1 (yyt->Input.ExprList);
-yyt->Input.V1Out=yyt->Input.ExprList->ExprList.V1Out;
-break;
-
-case kOutput:
-yyt->Output.SpecList->SpecList.V1In=yyt->Output.V1In;
-yyVisit1 (yyt->Output.SpecList);
-yyt->Output.Element->Element.V1In=yyt->Output.SpecList->SpecList.V1Out;
-/* line 692 "" */
- yyt->Output.Element->Element.FLIn = NoTree;
-yyVisit1 (yyt->Output.Element);
-yyt->Output.ExprList->ExprList.V1In=yyt->Output.Element->Element.V1Out;
-/* line 692 "" */
- yyt->Output.ExprList->ExprList.FLIn = GetTagProtocol(yyt->Output.Element->Element.DefType);
-yyVisit1 (yyt->Output.ExprList);
-yyt->Output.V1Out=yyt->Output.ExprList->ExprList.V1Out;
-break;
-
-case kCaseIn:
-yyt->CaseIn.SpecList->SpecList.V1In=yyt->CaseIn.V1In;
-yyVisit1 (yyt->CaseIn.SpecList);
-yyt->CaseIn.Element->Element.V1In=yyt->CaseIn.SpecList->SpecList.V1Out;
-/* line 686 "" */
- yyt->CaseIn.Element->Element.FLIn = NoTree;
-yyVisit1 (yyt->CaseIn.Element);
-yyt->CaseIn.CaseList->CaseList.V1In=yyt->CaseIn.Element->Element.V1Out;
-/* line 686 "" */
- yyt->CaseIn.CaseList->CaseList.FLIn = GetTagProtocol(yyt->CaseIn.Element->Element.DefType);
-yyVisit1 (yyt->CaseIn.CaseList);
-yyt->CaseIn.V1Out=yyt->CaseIn.CaseList->CaseList.V1Out;
-break;
-
-case kAfter:
-yyt->After.SpecList->SpecList.V1In=yyt->After.V1In;
-yyVisit1 (yyt->After.SpecList);
-yyt->After.Element->Element.V1In=yyt->After.SpecList->SpecList.V1Out;
-/* line 693 "" */
- yyt->After.Element->Element.FLIn = NoTree ;
-yyVisit1 (yyt->After.Element);
-yyt->After.Expr->Expr.V1In=yyt->After.Element->Element.V1Out;
-/* line 693 "" */
- yyt->After.Expr->Expr.FLIn = NoTree;
-yyVisit1 (yyt->After.Expr);
-yyt->After.V1Out=yyt->After.Expr->Expr.V1Out;
-break;
-
-case kSeqRep:
-yyt->SeqRep.SpecList->SpecList.V1In=yyt->SeqRep.V1In;
-yyVisit1 (yyt->SeqRep.SpecList);
-yyt->SeqRep.Replicator->Replicator.V1In=yyt->SeqRep.SpecList->SpecList.V1Out;
-yyVisit1 (yyt->SeqRep.Replicator);
-yyt->SeqRep.Process->Process.V1In=yyt->SeqRep.Replicator->Replicator.V1Out;
-yyVisit1 (yyt->SeqRep.Process);
-yyt->SeqRep.V1Out=yyt->SeqRep.Process->Process.V1Out;
-break;
-
-case kSeq:
-yyt->Seq.SpecList->SpecList.V1In=yyt->Seq.V1In;
-yyVisit1 (yyt->Seq.SpecList);
-yyt->Seq.ProcList->ProcList.V1In=yyt->Seq.SpecList->SpecList.V1Out;
-yyVisit1 (yyt->Seq.ProcList);
-yyt->Seq.V1Out=yyt->Seq.ProcList->ProcList.V1Out;
-break;
-
-case kCase:
-yyt->Case.SpecList->SpecList.V1In=yyt->Case.V1In;
-yyVisit1 (yyt->Case.SpecList);
-yyt->Case.Selector->Expr.V1In=yyt->Case.SpecList->SpecList.V1Out;
-/* line 694 "" */
- yyt->Case.Selector->Expr.FLIn = NoTree;
-yyVisit1 (yyt->Case.Selector);
-yyt->Case.ChoiceList->ChoiceList.V1In=yyt->Case.Selector->Expr.V1Out;
-yyVisit1 (yyt->Case.ChoiceList);
-yyt->Case.V1Out=yyt->Case.ChoiceList->ChoiceList.V1Out;
-break;
-
-case kWhile:
-yyt->While.SpecList->SpecList.V1In=yyt->While.V1In;
-yyVisit1 (yyt->While.SpecList);
-yyt->While.Expr->Expr.V1In=yyt->While.SpecList->SpecList.V1Out;
-/* line 695 "" */
- yyt->While.Expr->Expr.FLIn = NoTree;
-yyVisit1 (yyt->While.Expr);
-yyt->While.Process->Process.V1In=yyt->While.Expr->Expr.V1Out;
-yyVisit1 (yyt->While.Process);
-yyt->While.V1Out=yyt->While.Process->Process.V1Out;
-break;
-
-case kSkip:
-yyt->Skip.SpecList->SpecList.V1In=yyt->Skip.V1In;
-yyVisit1 (yyt->Skip.SpecList);
-yyt->Skip.V1Out=yyt->Skip.SpecList->SpecList.V1Out;
-break;
-
-case kStop:
-yyt->Stop.SpecList->SpecList.V1In=yyt->Stop.V1In;
-yyVisit1 (yyt->Stop.SpecList);
-yyt->Stop.V1Out=yyt->Stop.SpecList->SpecList.V1Out;
-break;
-
-case kInstance:
-yyt->Instance.SpecList->SpecList.V1In=yyt->Instance.V1In;
-yyVisit1 (yyt->Instance.SpecList);
-yyt->Instance.ExprList->ExprList.V1In=yyt->Instance.SpecList->SpecList.V1Out;
-/* line 696 "" */
- yyt->Instance.ExprList->ExprList.FLIn = NoTree;
-yyVisit1 (yyt->Instance.ExprList);
-yyt->Instance.V1Out=yyt->Instance.ExprList->ExprList.V1Out;
-break;
-
-case kCCode:
-yyt->CCode.SpecList->SpecList.V1In=yyt->CCode.V1In;
-yyVisit1 (yyt->CCode.SpecList);
-yyt->CCode.V1Out=yyt->CCode.SpecList->SpecList.V1Out;
-break;
-
-case kNullProcess:
-yyt->NullProcess.SpecList->SpecList.V1In=yyt->NullProcess.V1In;
-yyVisit1 (yyt->NullProcess.SpecList);
-yyt->NullProcess.V1Out=yyt->NullProcess.SpecList->SpecList.V1Out;
-break;
-
-case kAltList:
-yyt->AltList.V1Out=yyt->AltList.V1In;
-break;
-
-case kNoAlt:
-yyt->NoAlt.V1Out=yyt->NoAlt.V1In;
-break;
-
-case kAnAlts:
-yyt->AnAlts.SpecList->SpecList.V1In=yyt->AnAlts.V1In;
-yyVisit1 (yyt->AnAlts.SpecList);
-yyt->AnAlts.Next->AltList.V1In=yyt->AnAlts.SpecList->SpecList.V1Out;
-yyVisit1 (yyt->AnAlts.Next);
-yyt->AnAlts.V1Out=yyt->AnAlts.Next->AltList.V1Out;
-break;
-
-case kAnAlt:
-yyt->AnAlt.SpecList->SpecList.V1In=yyt->AnAlt.V1In;
-yyVisit1 (yyt->AnAlt.SpecList);
-yyt->AnAlt.Next->AltList.V1In=yyt->AnAlt.SpecList->SpecList.V1Out;
-yyVisit1 (yyt->AnAlt.Next);
-yyt->AnAlt.Guard->Guard.V1In=yyt->AnAlt.Next->AltList.V1Out;
-yyVisit1 (yyt->AnAlt.Guard);
-yyt->AnAlt.V1Out=yyt->AnAlt.Guard->Guard.V1Out;
-break;
-
-case kANewAlt:
-yyt->ANewAlt.SpecList->SpecList.V1In=yyt->ANewAlt.V1In;
-yyVisit1 (yyt->ANewAlt.SpecList);
-yyt->ANewAlt.Next->AltList.V1In=yyt->ANewAlt.SpecList->SpecList.V1Out;
-yyVisit1 (yyt->ANewAlt.Next);
-yyt->ANewAlt.AltType->AltType.V1In=yyt->ANewAlt.Next->AltList.V1Out;
-yyVisit1 (yyt->ANewAlt.AltType);
-yyt->ANewAlt.V1Out=yyt->ANewAlt.AltType->AltType.V1Out;
-break;
-
-case kGuard:
-yyt->Guard.Expr->Expr.V1In=yyt->Guard.V1In;
-/* line 697 "" */
- yyt->Guard.Expr->Expr.FLIn = NoTree;
-yyVisit1 (yyt->Guard.Expr);
-yyt->Guard.V1Out=yyt->Guard.Expr->Expr.V1Out;
-break;
-
-case kAltInput:
-yyt->AltInput.Expr->Expr.V1In=yyt->AltInput.V1In;
-/* line 697 "" */
- yyt->AltInput.Expr->Expr.FLIn = NoTree;
-yyVisit1 (yyt->AltInput.Expr);
-yyt->AltInput.Input->Input.V1In=yyt->AltInput.Expr->Expr.V1Out;
-yyVisit1 (yyt->AltInput.Input);
-yyt->AltInput.Process->Process.V1In=yyt->AltInput.Input->Input.V1Out;
-yyVisit1 (yyt->AltInput.Process);
-yyt->AltInput.V1Out=yyt->AltInput.Process->Process.V1Out;
-break;
-
-case kAltTimer:
-yyt->AltTimer.Expr->Expr.V1In=yyt->AltTimer.V1In;
-/* line 697 "" */
- yyt->AltTimer.Expr->Expr.FLIn = NoTree;
-yyVisit1 (yyt->AltTimer.Expr);
-yyt->AltTimer.After->After.V1In=yyt->AltTimer.Expr->Expr.V1Out;
-yyVisit1 (yyt->AltTimer.After);
-yyt->AltTimer.Process->Process.V1In=yyt->AltTimer.After->After.V1Out;
-yyVisit1 (yyt->AltTimer.Process);
-yyt->AltTimer.V1Out=yyt->AltTimer.Process->Process.V1Out;
-break;
-
-case kAltCaseIn:
-yyt->AltCaseIn.Expr->Expr.V1In=yyt->AltCaseIn.V1In;
-/* line 697 "" */
- yyt->AltCaseIn.Expr->Expr.FLIn = NoTree;
-yyVisit1 (yyt->AltCaseIn.Expr);
-yyt->AltCaseIn.CaseIn->CaseIn.V1In=yyt->AltCaseIn.Expr->Expr.V1Out;
-yyVisit1 (yyt->AltCaseIn.CaseIn);
-yyt->AltCaseIn.V1Out=yyt->AltCaseIn.CaseIn->CaseIn.V1Out;
-break;
-
-case kNoInput:
-yyt->NoInput.Expr->Expr.V1In=yyt->NoInput.V1In;
-/* line 697 "" */
- yyt->NoInput.Expr->Expr.FLIn = NoTree;
-yyVisit1 (yyt->NoInput.Expr);
-yyt->NoInput.Process->Process.V1In=yyt->NoInput.Expr->Expr.V1Out;
-yyVisit1 (yyt->NoInput.Process);
-yyt->NoInput.V1Out=yyt->NoInput.Process->Process.V1Out;
-break;
-
-case kChoiceList:
-/* line 642 "" */
- yyt->ChoiceList.DefType = NoTree;
-yyt->ChoiceList.V1Out=yyt->ChoiceList.V1In;
-break;
-
-case kNoChoice:
-/* line 642 "" */
- yyt->NoChoice.DefType = NoTree;
-yyt->NoChoice.V1Out=yyt->NoChoice.V1In;
-break;
-
-case kAChoices:
-/* line 642 "" */
- yyt->AChoices.DefType = NoTree;
-yyt->AChoices.SpecList->SpecList.V1In=yyt->AChoices.V1In;
-yyVisit1 (yyt->AChoices.SpecList);
-yyt->AChoices.Next->ChoiceList.V1In=yyt->AChoices.SpecList->SpecList.V1Out;
-yyVisit1 (yyt->AChoices.Next);
-yyt->AChoices.V1Out=yyt->AChoices.Next->ChoiceList.V1Out;
-break;
-
-case kAChoice:
-/* line 642 "" */
- yyt->AChoice.DefType = NoTree;
-yyt->AChoice.SpecList->SpecList.V1In=yyt->AChoice.V1In;
-yyVisit1 (yyt->AChoice.SpecList);
-yyt->AChoice.Next->ChoiceList.V1In=yyt->AChoice.SpecList->SpecList.V1Out;
-yyVisit1 (yyt->AChoice.Next);
-yyt->AChoice.ExprList->ExprList.V1In=yyt->AChoice.Next->ChoiceList.V1Out;
-/* line 698 "" */
- yyt->AChoice.ExprList->ExprList.FLIn = NoTree;
-yyVisit1 (yyt->AChoice.ExprList);
-yyt->AChoice.Process->Process.V1In=yyt->AChoice.ExprList->ExprList.V1Out;
-yyVisit1 (yyt->AChoice.Process);
-yyt->AChoice.V1Out=yyt->AChoice.Process->Process.V1Out;
-break;
-
-case kANewIf:
-/* line 642 "" */
- yyt->ANewIf.DefType = NoTree;
-yyt->ANewIf.SpecList->SpecList.V1In=yyt->ANewIf.V1In;
-yyVisit1 (yyt->ANewIf.SpecList);
-yyt->ANewIf.Next->ChoiceList.V1In=yyt->ANewIf.SpecList->SpecList.V1Out;
-yyVisit1 (yyt->ANewIf.Next);
-yyt->ANewIf.IfType->IfType.V1In=yyt->ANewIf.Next->ChoiceList.V1Out;
-yyVisit1 (yyt->ANewIf.IfType);
-yyt->ANewIf.V1Out=yyt->ANewIf.IfType->IfType.V1Out;
-break;
-
-case kProcList:
-yyt->ProcList.V1Out=yyt->ProcList.V1In;
-break;
-
-case kNoProcess:
-yyt->NoProcess.V1Out=yyt->NoProcess.V1In;
-break;
-
-case kAProcess:
-yyt->AProcess.Next->ProcList.V1In=yyt->AProcess.V1In;
-yyVisit1 (yyt->AProcess.Next);
-yyt->AProcess.Process->Process.V1In=yyt->AProcess.Next->ProcList.V1Out;
-yyVisit1 (yyt->AProcess.Process);
-yyt->AProcess.V1Out=yyt->AProcess.Process->Process.V1Out;
-break;
-
-case kCaseList:
-yyt->CaseList.FLOut=yyt->CaseList.FLIn;
-yyt->CaseList.V1Out=yyt->CaseList.V1In;
-break;
-
-case kNoCase:
-yyt->NoCase.FLOut=yyt->NoCase.FLIn;
-yyt->NoCase.V1Out=yyt->NoCase.V1In;
-break;
-
-case kACase:
-yyt->ACase.Next->CaseList.V1In=yyt->ACase.V1In;
-/* line 699 "" */
- yyt->ACase.Next->CaseList.FLIn = yyt->ACase.FLIn;
-yyVisit1 (yyt->ACase.Next);
-yyt->ACase.SpecList->SpecList.V1In=yyt->ACase.Next->CaseList.V1Out;
-yyVisit1 (yyt->ACase.SpecList);
-yyt->ACase.ExprList->ExprList.V1In=yyt->ACase.SpecList->SpecList.V1Out;
-/* line 699 "" */
- yyt->ACase.ExprList->ExprList.FLIn = yyt->ACase.FLIn;
-yyVisit1 (yyt->ACase.ExprList);
-yyt->ACase.FLOut=yyt->ACase.ExprList->ExprList.FLOut;
-yyt->ACase.Process->Process.V1In=yyt->ACase.ExprList->ExprList.V1Out;
-yyVisit1 (yyt->ACase.Process);
-yyt->ACase.V1Out=yyt->ACase.Process->Process.V1Out;
-break;
- default: ;
- }
+    AssignInheritedTypes(node);
 }
 
-void BeginPreTypeChkAg ()
+static void AssignInheritedTypes(tTree node)
 {
-}
+    switch (node->Kind) {    case kStart:
+        node->Start.Process->Process.V1In = 0;
+        AssignInheritedTypes(node->Start.Process);
+        break;
 
-void ClosePreTypeChkAg ()
-{
+    case kSpecList:
+        node->SpecList.V1Out = node->SpecList.V1In;
+        break;
+
+    case kNoSpec:
+        node->NoSpec.V1Out = node->NoSpec.V1In;
+        break;
+
+    case kASpec:
+        node->ASpec.Spec->Spec.V1In = node->ASpec.V1In;
+        AssignInheritedTypes(node->ASpec.Spec);
+        node->ASpec.Next->SpecList.V1In = node->ASpec.Spec->Spec.V1Out;
+        AssignInheritedTypes(node->ASpec.Next);
+        node->ASpec.V1Out = node->ASpec.Next->SpecList.V1Out;
+        break;
+
+    case kSpec:
+        node->Spec.V1Out = node->Spec.V1In;
+        break;
+
+    case kDeclType:
+        node->DeclType.Type->Type.V1In = node->DeclType.V1In;
+        AssignInheritedTypes(node->DeclType.Type);
+        node->DeclType.V1Out = node->DeclType.Type->Type.V1Out;
+        break;
+
+    case kDecl:
+        AssignInheritedTypes(node->Decl.IdList);
+        node->Decl.Type->Type.V1In = node->Decl.V1In;
+        AssignInheritedTypes(node->Decl.Type);
+        node->Decl.V1Out = node->Decl.Type->Type.V1Out;
+        break;
+
+    case kIs:
+        node->Is.Type->Type.V1In = node->Is.V1In;
+        AssignInheritedTypes(node->Is.Type);
+        node->Is.Elemental->Elemental.V1In = node->Is.Type->Type.V1Out;
+        node->Is.Elemental->Elemental.FLIn = NoTree;
+        AssignInheritedTypes(node->Is.Elemental);
+        if (!((SymbolType(node->Is.Sym) != NoTree))) {
+            SymbolType(node->Is.Sym) = node->Is.Elemental->Elemental.DefType;
+        }
+        node->Is.V1Out = node->Is.Elemental->Elemental.V1Out;
+        break;
+
+    case kAVal:
+        node->AVal.Type->Type.V1In = node->AVal.V1In;
+        AssignInheritedTypes(node->AVal.Type);
+        node->AVal.Expr->Expr.V1In = node->AVal.Type->Type.V1Out;
+        node->AVal.Expr->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->AVal.Expr);
+        if (!((SymbolType(node->AVal.Sym) != NoTree))) {
+            SymbolType(node->AVal.Sym) = node->AVal.Expr->Expr.DefType;
+        }
+        node->AVal.V1Out = node->AVal.Expr->Expr.V1Out;
+        break;
+
+    case kVal:
+        node->Val.Type->Type.V1In = node->Val.V1In;
+        AssignInheritedTypes(node->Val.Type);
+        node->Val.Expr->Expr.V1In = node->Val.Type->Type.V1Out;
+        node->Val.Expr->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->Val.Expr);
+        if (!((SymbolType(node->Val.Sym) != NoTree))) {
+            SymbolType(node->Val.Sym) = node->Val.Expr->Expr.DefType;
+        }
+        node->Val.V1Out = node->Val.Expr->Expr.V1Out;
+        break;
+
+    case kValRetypes:
+        node->ValRetypes.Type->Type.V1In = node->ValRetypes.V1In;
+        AssignInheritedTypes(node->ValRetypes.Type);
+        node->ValRetypes.Expr->Expr.V1In = node->ValRetypes.Type->Type.V1Out;
+        node->ValRetypes.Expr->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->ValRetypes.Expr);
+        if (!((SymbolType(node->ValRetypes.Sym) != NoTree))) {
+            SymbolType(node->ValRetypes.Sym) = node->ValRetypes.Expr->Expr.DefType;
+        }
+        node->ValRetypes.V1Out = node->ValRetypes.Expr->Expr.V1Out;
+        break;
+
+    case kValReshapes:
+        node->ValReshapes.Type->Type.V1In = node->ValReshapes.V1In;
+        AssignInheritedTypes(node->ValReshapes.Type);
+        node->ValReshapes.Expr->Expr.V1In = node->ValReshapes.Type->Type.V1Out;
+        node->ValReshapes.Expr->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->ValReshapes.Expr);
+        if (!((SymbolType(node->ValReshapes.Sym) != NoTree))) {
+            SymbolType(node->ValReshapes.Sym) = node->ValReshapes.Expr->Expr.DefType;
+        }
+        node->ValReshapes.V1Out = node->ValReshapes.Expr->Expr.V1Out;
+        break;
+
+    case kRetypes:
+        node->Retypes.Type->Type.V1In = node->Retypes.V1In;
+        AssignInheritedTypes(node->Retypes.Type);
+        node->Retypes.Elemental->Elemental.V1In = node->Retypes.Type->Type.V1Out;
+        node->Retypes.Elemental->Elemental.FLIn = NoTree;
+        AssignInheritedTypes(node->Retypes.Elemental);
+        node->Retypes.V1Out = node->Retypes.Elemental->Elemental.V1Out;
+        break;
+
+    case kReshapes:
+        node->Reshapes.Type->Type.V1In = node->Reshapes.V1In;
+        AssignInheritedTypes(node->Reshapes.Type);
+        node->Reshapes.Elemental->Elemental.V1In = node->Reshapes.Type->Type.V1Out;
+        node->Reshapes.Elemental->Elemental.FLIn = NoTree;
+        AssignInheritedTypes(node->Reshapes.Elemental);
+        node->Reshapes.V1Out = node->Reshapes.Elemental->Elemental.V1Out;
+        break;
+
+    case kDefAPro:
+        node->DefAPro.V1Out = node->DefAPro.V1In;
+        break;
+
+    case kDefSeqPro:
+        AssignInheritedTypes(node->DefSeqPro.SeqProList);
+        node->DefSeqPro.V1Out = node->DefSeqPro.V1In;
+        break;
+
+    case kDefTagPro:
+        AssignInheritedTypes(node->DefTagPro.TagProList);
+        node->DefTagPro.V1Out = node->DefTagPro.V1In;
+        break;
+
+    case kDefAProc:
+        node->DefAProc.Formals->Formals.V1In = node->DefAProc.V1In;
+        AssignInheritedTypes(node->DefAProc.Formals);
+        node->DefAProc.V1Out = node->DefAProc.Formals->Formals.V1Out;
+        break;
+
+    case kDefProc:
+        node->DefProc.Formals->Formals.V1In = node->DefProc.V1In;
+        AssignInheritedTypes(node->DefProc.Formals);
+        node->DefProc.Process->Process.V1In = node->DefProc.Formals->Formals.V1Out;
+        AssignInheritedTypes(node->DefProc.Process);
+        node->DefProc.V1Out = node->DefProc.Process->Process.V1Out;
+        break;
+
+    case kInlineDefProc:
+        node->InlineDefProc.Formals->Formals.V1In = node->InlineDefProc.V1In;
+        AssignInheritedTypes(node->InlineDefProc.Formals);
+        node->InlineDefProc.Process->Process.V1In = node->InlineDefProc.Formals->Formals.V1Out;
+        AssignInheritedTypes(node->InlineDefProc.Process);
+        node->InlineDefProc.V1Out = node->InlineDefProc.Process->Process.V1Out;
+        break;
+
+    case kPrototypeProc:
+        node->PrototypeProc.Formals->Formals.V1In = node->PrototypeProc.V1In;
+        AssignInheritedTypes(node->PrototypeProc.Formals);
+        node->PrototypeProc.V1Out = node->PrototypeProc.Formals->Formals.V1Out;
+        break;
+
+    case kDefAFunc:
+        node->DefAFunc.TypeList->TypeList.V1In = node->DefAFunc.V1In;
+        AssignInheritedTypes(node->DefAFunc.TypeList);
+        node->DefAFunc.Formals->Formals.V1In = node->DefAFunc.TypeList->TypeList.V1Out;
+        AssignInheritedTypes(node->DefAFunc.Formals);
+        node->DefAFunc.V1Out = node->DefAFunc.Formals->Formals.V1Out;
+        break;
+
+    case kDefFunc:
+        node->DefFunc.TypeList->TypeList.V1In = node->DefFunc.V1In;
+        AssignInheritedTypes(node->DefFunc.TypeList);
+        node->DefFunc.Formals->Formals.V1In = node->DefFunc.TypeList->TypeList.V1Out;
+        AssignInheritedTypes(node->DefFunc.Formals);
+        node->DefFunc.Valof->Valof.V1In = node->DefFunc.Formals->Formals.V1Out;
+        node->DefFunc.Valof->Valof.FLIn = NoTree;
+        AssignInheritedTypes(node->DefFunc.Valof);
+        node->DefFunc.V1Out = node->DefFunc.Valof->Valof.V1Out;
+        break;
+
+    case kInlineDefFunc:
+        node->InlineDefFunc.TypeList->TypeList.V1In = node->InlineDefFunc.V1In;
+        AssignInheritedTypes(node->InlineDefFunc.TypeList);
+        node->InlineDefFunc.Formals->Formals.V1In = node->InlineDefFunc.TypeList->TypeList.V1Out;
+        AssignInheritedTypes(node->InlineDefFunc.Formals);
+        node->InlineDefFunc.Valof->Valof.V1In = node->InlineDefFunc.Formals->Formals.V1Out;
+        node->InlineDefFunc.Valof->Valof.FLIn = NoTree;
+        AssignInheritedTypes(node->InlineDefFunc.Valof);
+        node->InlineDefFunc.V1Out = node->InlineDefFunc.Valof->Valof.V1Out;
+        break;
+
+    case kDefIsFunc:
+        node->DefIsFunc.TypeList->TypeList.V1In = node->DefIsFunc.V1In;
+        AssignInheritedTypes(node->DefIsFunc.TypeList);
+        node->DefIsFunc.Formals->Formals.V1In = node->DefIsFunc.TypeList->TypeList.V1Out;
+        AssignInheritedTypes(node->DefIsFunc.Formals);
+        node->DefIsFunc.ExprList->ExprList.V1In = node->DefIsFunc.Formals->Formals.V1Out;
+        node->DefIsFunc.ExprList->ExprList.FLIn = NoTree;
+        AssignInheritedTypes(node->DefIsFunc.ExprList);
+        node->DefIsFunc.V1Out = node->DefIsFunc.ExprList->ExprList.V1Out;
+        break;
+
+    case kInlineDefIsFunc:
+        node->InlineDefIsFunc.TypeList->TypeList.V1In = node->InlineDefIsFunc.V1In;
+        AssignInheritedTypes(node->InlineDefIsFunc.TypeList);
+        node->InlineDefIsFunc.Formals->Formals.V1In =
+            node->InlineDefIsFunc.TypeList->TypeList.V1Out;
+        AssignInheritedTypes(node->InlineDefIsFunc.Formals);
+        node->InlineDefIsFunc.ExprList->ExprList.V1In =
+            node->InlineDefIsFunc.Formals->Formals.V1Out;
+        node->InlineDefIsFunc.ExprList->ExprList.FLIn = NoTree;
+        AssignInheritedTypes(node->InlineDefIsFunc.ExprList);
+        node->InlineDefIsFunc.V1Out = node->InlineDefIsFunc.ExprList->ExprList.V1Out;
+        break;
+
+    case kPrototypeFunc:
+        node->PrototypeFunc.TypeList->TypeList.V1In = node->PrototypeFunc.V1In;
+        AssignInheritedTypes(node->PrototypeFunc.TypeList);
+        node->PrototypeFunc.Formals->Formals.V1In = node->PrototypeFunc.TypeList->TypeList.V1Out;
+        AssignInheritedTypes(node->PrototypeFunc.Formals);
+        node->PrototypeFunc.V1Out = node->PrototypeFunc.Formals->Formals.V1Out;
+        break;
+
+    case kNullSpec:
+        node->NullSpec.V1Out = node->NullSpec.V1In;
+        break;
+
+    case kHCode:
+        node->HCode.V1Out = node->HCode.V1In;
+        break;
+
+    case kCallFrame:
+        node->CallFrame.V1Out = node->CallFrame.V1In;
+        break;
+
+    case kParFrame:
+        node->ParFrame.V1Out = node->ParFrame.V1In;
+        break;
+
+    case kFormals:
+        node->Formals.V1Out = node->Formals.V1In;
+        break;
+
+    case kNoFormal:
+        node->NoFormal.V1Out = node->NoFormal.V1In;
+        break;
+
+    case kNoFormals:
+        node->NoFormals.V1Out = node->NoFormals.V1In;
+        break;
+
+    case kAFormal:
+        node->AFormal.Next->Formals.V1In = node->AFormal.V1In;
+        AssignInheritedTypes(node->AFormal.Next);
+        node->AFormal.Type->Type.V1In = node->AFormal.Next->Formals.V1Out;
+        AssignInheritedTypes(node->AFormal.Type);
+        node->AFormal.V1Out = node->AFormal.Type->Type.V1Out;
+        AssignInheritedTypes(node->AFormal.By);
+        break;
+
+    case kReplicator:
+        node->Replicator.From->Expr.V1In = node->Replicator.V1In;
+        node->Replicator.From->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->Replicator.From);
+        node->Replicator.For->Expr.V1In = node->Replicator.From->Expr.V1Out;
+        node->Replicator.For->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->Replicator.For);
+        node->Replicator.V1Out = node->Replicator.For->Expr.V1Out;
+        break;
+
+    case kATagPro:
+        AssignInheritedTypes(node->ATagPro.SeqProList);
+        AssignInheritedTypes(node->ATagPro.Next);
+        break;
+
+    case kAnId:
+        AssignInheritedTypes(node->AnId.Next);
+        break;
+
+    case kType:
+        node->Type.V1Out = node->Type.V1In;
+        break;
+
+    case kArray:
+        node->Array.Expr->Expr.V1In = node->Array.V1In;
+        node->Array.Expr->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->Array.Expr);
+        node->Array.Type->Type.V1In = node->Array.Expr->Expr.V1Out;
+        AssignInheritedTypes(node->Array.Type);
+        node->Array.V1Out = node->Array.Type->Type.V1Out;
+        break;
+
+    case kUserArray:
+        node->UserArray.Expr->Expr.V1In = node->UserArray.V1In;
+        node->UserArray.Expr->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->UserArray.Expr);
+        node->UserArray.Type->Type.V1In = node->UserArray.Expr->Expr.V1Out;
+        AssignInheritedTypes(node->UserArray.Type);
+        node->UserArray.V1Out = node->UserArray.Type->Type.V1Out;
+        break;
+
+    case kChan:
+        node->Chan.V1Out = node->Chan.V1In;
+        AssignInheritedTypes(node->Chan.Protocol);
+        break;
+
+    case kTimer:
+        node->Timer.V1Out = node->Timer.V1In;
+        break;
+
+    case kUntyped:
+        node->Untyped.V1Out = node->Untyped.V1In;
+        break;
+
+    case kUntypedByte:
+        node->UntypedByte.V1Out = node->UntypedByte.V1In;
+        break;
+
+    case kUntypedReal:
+        node->UntypedReal.V1Out = node->UntypedReal.V1In;
+        break;
+
+    case kUntypedInteger:
+        node->UntypedInteger.V1Out = node->UntypedInteger.V1In;
+        break;
+
+    case kUntypedInt:
+        node->UntypedInt.V1Out = node->UntypedInt.V1In;
+        break;
+
+    case kUntypedHex:
+        node->UntypedHex.V1Out = node->UntypedHex.V1In;
+        break;
+
+    case kPrimitive:
+        node->Primitive.V1Out = node->Primitive.V1In;
+        break;
+
+    case kNumeric:
+        node->Numeric.V1Out = node->Numeric.V1In;
+        break;
+
+    case kInteger:
+        node->Integer.V1Out = node->Integer.V1In;
+        break;
+
+    case kInt:
+        node->Int.V1Out = node->Int.V1In;
+        break;
+
+    case kUserInt:
+        node->UserInt.V1Out = node->UserInt.V1In;
+        break;
+
+    case kInt16:
+        node->Int16.V1Out = node->Int16.V1In;
+        break;
+
+    case kUserInt16:
+        node->UserInt16.V1Out = node->UserInt16.V1In;
+        break;
+
+    case kInt32:
+        node->Int32.V1Out = node->Int32.V1In;
+        break;
+
+    case kUserInt32:
+        node->UserInt32.V1Out = node->UserInt32.V1In;
+        break;
+
+    case kInt64:
+        node->Int64.V1Out = node->Int64.V1In;
+        break;
+
+    case kUserInt64:
+        node->UserInt64.V1Out = node->UserInt64.V1In;
+        break;
+
+    case kReal:
+        node->Real.V1Out = node->Real.V1In;
+        break;
+
+    case kReal32:
+        node->Real32.V1Out = node->Real32.V1In;
+        break;
+
+    case kUserReal32:
+        node->UserReal32.V1Out = node->UserReal32.V1In;
+        break;
+
+    case kReal64:
+        node->Real64.V1Out = node->Real64.V1In;
+        break;
+
+    case kUserReal64:
+        node->UserReal64.V1Out = node->UserReal64.V1In;
+        break;
+
+    case kByte:
+        node->Byte.V1Out = node->Byte.V1In;
+        break;
+
+    case kUserByte:
+        node->UserByte.V1Out = node->UserByte.V1In;
+        break;
+
+    case kBool:
+        node->Bool.V1Out = node->Bool.V1In;
+        break;
+
+    case kUserBool:
+        node->UserBool.V1Out = node->UserBool.V1In;
+        break;
+
+    case kUserStructTypes:
+        node->UserStructTypes.V1Out = node->UserStructTypes.V1In;
+        AssignInheritedTypes(node->UserStructTypes.FieldList);
+        break;
+
+    case kUserDataTypes:
+        node->UserDataTypes.V1Out = node->UserDataTypes.V1In;
+        AssignInheritedTypes(node->UserDataTypes.FieldList);
+        break;
+
+    case kUserRecord:
+        node->UserRecord.V1Out = node->UserRecord.V1In;
+        AssignInheritedTypes(node->UserRecord.FieldList);
+        break;
+
+    case kUserPackedRecord:
+        node->UserPackedRecord.V1Out = node->UserPackedRecord.V1In;
+        AssignInheritedTypes(node->UserPackedRecord.FieldList);
+        break;
+
+    case kUserUnion:
+        node->UserUnion.V1Out = node->UserUnion.V1In;
+        AssignInheritedTypes(node->UserUnion.FieldList);
+        break;
+
+    case kUserChanRecord:
+        node->UserChanRecord.V1Out = node->UserChanRecord.V1In;
+        AssignInheritedTypes(node->UserChanRecord.FieldList);
+        break;
+
+    case kTypeList:
+        node->TypeList.V1Out = node->TypeList.V1In;
+        break;
+
+    case kNoType:
+        node->NoType.V1Out = node->NoType.V1In;
+        break;
+
+    case kAType:
+        node->AType.Next->TypeList.V1In = node->AType.V1In;
+        AssignInheritedTypes(node->AType.Next);
+        node->AType.Type->Type.V1In = node->AType.Next->TypeList.V1Out;
+        AssignInheritedTypes(node->AType.Type);
+        node->AType.V1Out = node->AType.Type->Type.V1Out;
+        break;
+
+    case kAField:
+        node->AField.Type->Type.V1In = 0;
+        AssignInheritedTypes(node->AField.Type);
+        AssignInheritedTypes(node->AField.Next);
+        break;
+
+    case kSimple:
+        node->Simple.Type->Type.V1In = 0;
+        AssignInheritedTypes(node->Simple.Type);
+        break;
+
+    case kCounted:
+        node->Counted.Length->Type.V1In = 0;
+        AssignInheritedTypes(node->Counted.Length);
+        node->Counted.Type->Type.V1In = node->Counted.Length->Type.V1Out;
+        AssignInheritedTypes(node->Counted.Type);
+        break;
+
+    case kASeqPro:
+        AssignInheritedTypes(node->ASeqPro.Next);
+        AssignInheritedTypes(node->ASeqPro.Protocol);
+        break;
+
+    case kExpr:
+        node->Expr.V1Out = node->Expr.V1In;
+        node->Expr.FLOut = node->Expr.FLIn;
+        node->Expr.DefType = NoTree;
+        break;
+
+    case kBinary:
+        AssignInheritedTypes(node->Binary.Op);
+        node->Binary.Lop->Expr.V1In = node->Binary.V1In;
+        node->Binary.Lop->Expr.FLIn = node->Binary.FLIn;
+        AssignInheritedTypes(node->Binary.Lop);
+        node->Binary.Rop->Expr.V1In = node->Binary.Lop->Expr.V1Out;
+        node->Binary.Rop->Expr.FLIn = node->Binary.Lop->Expr.FLOut;
+        AssignInheritedTypes(node->Binary.Rop);
+        node->Binary.V1Out = node->Binary.Rop->Expr.V1Out;
+        node->Binary.FLOut = node->Binary.Rop->Expr.FLOut;
+        node->Binary.DefType = SynthDefType(node->Binary.Lop->Expr.DefType,
+                                            node->Binary.Rop->Expr.DefType, node->Binary.Op);
+        break;
+
+    case kUnary:
+        AssignInheritedTypes(node->Unary.Op);
+        node->Unary.Expr->Expr.V1In = node->Unary.V1In;
+        node->Unary.Expr->Expr.FLIn = node->Unary.FLIn;
+        AssignInheritedTypes(node->Unary.Expr);
+        node->Unary.V1Out = node->Unary.Expr->Expr.V1Out;
+        node->Unary.FLOut = node->Unary.Expr->Expr.FLOut;
+        node->Unary.DefType = NoTree;
+        break;
+
+    case kConst:
+        node->Const.Type->Type.V1In = node->Const.V1In;
+        AssignInheritedTypes(node->Const.Type);
+        node->Const.V1Out = node->Const.Type->Type.V1Out;
+        node->Const.FLOut = node->Const.FLIn;
+        node->Const.DefType = node->Const.Type;
+        break;
+
+    case kValof:
+        node->Valof.SpecList->SpecList.V1In = node->Valof.V1In;
+        AssignInheritedTypes(node->Valof.SpecList);
+        node->Valof.Process->Process.V1In = node->Valof.SpecList->SpecList.V1Out;
+        AssignInheritedTypes(node->Valof.Process);
+        node->Valof.ExprList->ExprList.V1In = node->Valof.Process->Process.V1Out;
+        node->Valof.ExprList->ExprList.FLIn = node->Valof.FLIn;
+        AssignInheritedTypes(node->Valof.ExprList);
+        node->Valof.V1Out = node->Valof.ExprList->ExprList.V1Out;
+        node->Valof.FLOut = node->Valof.ExprList->ExprList.FLOut;
+        node->Valof.DefType = node->Valof.ExprList->ExprList.DefType;
+        break;
+
+    case kFuncCall:
+        node->FuncCall.ExprList->ExprList.V1In = node->FuncCall.V1In;
+        node->FuncCall.ExprList->ExprList.FLIn = node->FuncCall.FLIn;
+        AssignInheritedTypes(node->FuncCall.ExprList);
+        node->FuncCall.V1Out = node->FuncCall.ExprList->ExprList.V1Out;
+        node->FuncCall.FLOut = node->FuncCall.ExprList->ExprList.FLOut;
+        node->FuncCall.DefType = StripTypeList(SymbolType(node->FuncCall.Sym));
+        break;
+
+    case kElementalExpr:
+        node->ElementalExpr.Elemental->Elemental.V1In = node->ElementalExpr.V1In;
+        node->ElementalExpr.Elemental->Elemental.FLIn = node->ElementalExpr.FLIn;
+        AssignInheritedTypes(node->ElementalExpr.Elemental);
+        node->ElementalExpr.V1Out = node->ElementalExpr.Elemental->Elemental.V1Out;
+        node->ElementalExpr.FLOut = node->ElementalExpr.Elemental->Elemental.FLOut;
+        node->ElementalExpr.DefType = node->ElementalExpr.Elemental->Elemental.DefType;
+        break;
+
+    case kDefault:
+        node->Default.V1Out = node->Default.V1In;
+        node->Default.FLOut = node->Default.FLIn;
+        node->Default.DefType = NoTree;
+        break;
+
+    case kConvert:
+        node->Convert.Type->Type.V1In = node->Convert.V1In;
+        AssignInheritedTypes(node->Convert.Type);
+        node->Convert.Expr->Expr.V1In = node->Convert.Type->Type.V1Out;
+        node->Convert.Expr->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->Convert.Expr);
+        node->Convert.V1Out = node->Convert.Expr->Expr.V1Out;
+        node->Convert.FLOut = node->Convert.Expr->Expr.FLOut;
+        node->Convert.DefType = node->Convert.Type;
+        break;
+
+    case kRound:
+        node->Round.Type->Type.V1In = node->Round.V1In;
+        AssignInheritedTypes(node->Round.Type);
+        node->Round.Expr->Expr.V1In = node->Round.Type->Type.V1Out;
+        node->Round.Expr->Expr.FLIn = node->Round.FLIn;
+        AssignInheritedTypes(node->Round.Expr);
+        node->Round.V1Out = node->Round.Expr->Expr.V1Out;
+        node->Round.FLOut = node->Round.Expr->Expr.FLOut;
+        node->Round.DefType = node->Round.Type;
+        break;
+
+    case kTrunc:
+        node->Trunc.Type->Type.V1In = node->Trunc.V1In;
+        AssignInheritedTypes(node->Trunc.Type);
+        node->Trunc.Expr->Expr.V1In = node->Trunc.Type->Type.V1Out;
+        node->Trunc.Expr->Expr.FLIn = node->Trunc.FLIn;
+        AssignInheritedTypes(node->Trunc.Expr);
+        node->Trunc.V1Out = node->Trunc.Expr->Expr.V1Out;
+        node->Trunc.FLOut = node->Trunc.Expr->Expr.FLOut;
+        node->Trunc.DefType = node->Trunc.Type;
+        break;
+
+    case kMostPos:
+        node->MostPos.Type->Type.V1In = node->MostPos.V1In;
+        AssignInheritedTypes(node->MostPos.Type);
+        node->MostPos.V1Out = node->MostPos.Type->Type.V1Out;
+        node->MostPos.FLOut = node->MostPos.FLIn;
+        node->MostPos.DefType = node->MostPos.Type;
+        break;
+
+    case kMostNeg:
+        node->MostNeg.Type->Type.V1In = node->MostNeg.V1In;
+        AssignInheritedTypes(node->MostNeg.Type);
+        node->MostNeg.V1Out = node->MostNeg.Type->Type.V1Out;
+        node->MostNeg.FLOut = node->MostNeg.FLIn;
+        node->MostNeg.DefType = node->MostNeg.Type;
+        break;
+
+    case kCountArray:
+        node->CountArray.Length->Expr.V1In = node->CountArray.V1In;
+        node->CountArray.Length->Expr.FLIn = node->CountArray.FLIn;
+        AssignInheritedTypes(node->CountArray.Length);
+        node->CountArray.Expr->Expr.V1In = node->CountArray.Length->Expr.V1Out;
+        node->CountArray.Expr->Expr.FLIn = node->CountArray.Length->Expr.FLOut;
+        AssignInheritedTypes(node->CountArray.Expr);
+        node->CountArray.V1Out = node->CountArray.Expr->Expr.V1Out;
+        node->CountArray.FLOut = node->CountArray.Expr->Expr.FLOut;
+        node->CountArray.DefType = NoTree;
+        break;
+
+    case kUnBound:
+        node->UnBound.V1Out = node->UnBound.V1In;
+        node->UnBound.FLOut = node->UnBound.FLIn;
+        node->UnBound.DefType = NoTree;
+        break;
+
+    case kBytesIn:
+        node->BytesIn.V1Out = node->BytesIn.V1In;
+        node->BytesIn.FLOut = node->BytesIn.FLIn;
+        node->BytesIn.DefType = mInt();
+        break;
+
+    case kBytesInType:
+        node->BytesInType.Type->Type.V1In = node->BytesInType.V1In;
+        AssignInheritedTypes(node->BytesInType.Type);
+        node->BytesInType.V1Out = node->BytesInType.Type->Type.V1Out;
+        node->BytesInType.FLOut = node->BytesInType.FLIn;
+        node->BytesInType.DefType = mInt();
+        break;
+
+    case kBytesInExpr:
+        node->BytesInExpr.Expr->Expr.V1In = node->BytesInExpr.V1In;
+        node->BytesInExpr.Expr->Expr.FLIn = node->BytesInExpr.FLIn;
+        AssignInheritedTypes(node->BytesInExpr.Expr);
+        node->BytesInExpr.V1Out = node->BytesInExpr.Expr->Expr.V1Out;
+        node->BytesInExpr.FLOut = node->BytesInExpr.Expr->Expr.FLOut;
+        node->BytesInExpr.DefType = mInt();
+        break;
+
+    case kSizeOf:
+        node->SizeOf.Type->Type.V1In = node->SizeOf.V1In;
+        AssignInheritedTypes(node->SizeOf.Type);
+        node->SizeOf.V1Out = node->SizeOf.Type->Type.V1Out;
+        node->SizeOf.FLOut = node->SizeOf.FLIn;
+        node->SizeOf.DefType = NoTree;
+        break;
+
+    case kOffsetOf:
+        node->OffsetOf.Type->Type.V1In = node->OffsetOf.V1In;
+        AssignInheritedTypes(node->OffsetOf.Type);
+        node->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.V1In =
+            node->OffsetOf.Type->Type.V1Out;
+        node->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.FLIn =
+            GetFieldList(node->OffsetOf.Type);
+        AssignInheritedTypes(node->OffsetOf.UnmappedIdentifier);
+        node->OffsetOf.V1Out = node->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.V1Out;
+        node->OffsetOf.FLOut = NoTree;
+        node->OffsetOf.DefType = NoTree;
+        break;
+
+    case kStringElement:
+        node->StringElement.V1Out = node->StringElement.V1In;
+        node->StringElement.FLOut = node->StringElement.FLIn;
+        node->StringElement.DefType = NoTree;
+        break;
+
+    case kString:
+        node->String.Type->Type.V1In = node->String.V1In;
+        AssignInheritedTypes(node->String.Type);
+        node->String.V1Out = node->String.Type->Type.V1Out;
+        node->String.FLOut = node->String.FLIn;
+        node->String.DefType = NoTree;
+        break;
+
+    case kStringSubscript:
+        node->StringSubscript.Next->StringElement.V1In = node->StringSubscript.V1In;
+        node->StringSubscript.Next->StringElement.FLIn = node->StringSubscript.FLIn;
+        AssignInheritedTypes(node->StringSubscript.Next);
+        node->StringSubscript.Expr->Expr.V1In = node->StringSubscript.Next->StringElement.V1Out;
+        node->StringSubscript.Expr->Expr.FLIn = node->StringSubscript.Next->StringElement.FLOut;
+        AssignInheritedTypes(node->StringSubscript.Expr);
+        node->StringSubscript.V1Out = node->StringSubscript.Expr->Expr.V1Out;
+        node->StringSubscript.FLOut = node->StringSubscript.Expr->Expr.FLOut;
+        node->StringSubscript.DefType = NoTree;
+        break;
+
+    case kStringRange:
+        node->StringRange.Next->StringElement.V1In = node->StringRange.V1In;
+        node->StringRange.Next->StringElement.FLIn = node->StringRange.FLIn;
+        AssignInheritedTypes(node->StringRange.Next);
+        node->StringRange.From->Expr.V1In = node->StringRange.Next->StringElement.V1Out;
+        node->StringRange.From->Expr.FLIn = node->StringRange.Next->StringElement.FLOut;
+        AssignInheritedTypes(node->StringRange.From);
+        node->StringRange.For->Expr.V1In = node->StringRange.From->Expr.V1Out;
+        node->StringRange.For->Expr.FLIn = node->StringRange.From->Expr.FLOut;
+        AssignInheritedTypes(node->StringRange.For);
+        node->StringRange.V1Out = node->StringRange.For->Expr.V1Out;
+        node->StringRange.FLOut = node->StringRange.For->Expr.FLOut;
+        node->StringRange.DefType = NoTree;
+        break;
+
+    case kElemental:
+        node->Elemental.V1Out = node->Elemental.V1In;
+        node->Elemental.FLOut = node->Elemental.FLIn;
+        node->Elemental.DefType = NoTree;
+        break;
+
+    case kTableElement:
+        node->TableElement.V1Out = node->TableElement.V1In;
+        node->TableElement.FLOut = node->TableElement.FLIn;
+        node->TableElement.DefType = NoTree;
+        break;
+
+    case kTable:
+        node->Table.ExprList->ExprList.V1In = node->Table.V1In;
+        node->Table.ExprList->ExprList.FLIn = node->Table.FLIn;
+        AssignInheritedTypes(node->Table.ExprList);
+        node->Table.V1Out = node->Table.ExprList->ExprList.V1Out;
+        node->Table.FLOut = node->Table.ExprList->ExprList.FLOut;
+        node->Table.DefType = SynthDefTableType(node->Table.ExprList->ExprList.DefType);
+        break;
+
+    case kUserLiteral:
+        node->UserLiteral.ExprList->ExprList.V1In = node->UserLiteral.V1In;
+        node->UserLiteral.ExprList->ExprList.FLIn = node->UserLiteral.FLIn;
+        AssignInheritedTypes(node->UserLiteral.ExprList);
+        node->UserLiteral.Type->Type.V1In = node->UserLiteral.ExprList->ExprList.V1Out;
+        AssignInheritedTypes(node->UserLiteral.Type);
+        node->UserLiteral.V1Out = node->UserLiteral.Type->Type.V1Out;
+        node->UserLiteral.FLOut = node->UserLiteral.ExprList->ExprList.FLOut;
+        node->UserLiteral.DefType = node->UserLiteral.Type;
+        break;
+
+    case kTableExpr:
+        node->TableExpr.Expr->Expr.V1In = node->TableExpr.V1In;
+        node->TableExpr.Expr->Expr.FLIn = node->TableExpr.FLIn;
+        AssignInheritedTypes(node->TableExpr.Expr);
+        node->TableExpr.V1Out = node->TableExpr.Expr->Expr.V1Out;
+        node->TableExpr.FLOut = node->TableExpr.Expr->Expr.FLOut;
+        node->TableExpr.DefType = node->TableExpr.Expr->Expr.DefType;
+        break;
+
+    case kTableSubscript:
+        node->TableSubscript.Next->TableElement.V1In = node->TableSubscript.V1In;
+        node->TableSubscript.Next->TableElement.FLIn = node->TableSubscript.FLIn;
+        AssignInheritedTypes(node->TableSubscript.Next);
+        node->TableSubscript.Expr->Expr.V1In = node->TableSubscript.Next->TableElement.V1Out;
+        node->TableSubscript.Expr->Expr.FLIn =
+            GetFieldList(node->TableSubscript.Next->TableElement.DefType);
+        AssignInheritedTypes(node->TableSubscript.Expr);
+        node->TableSubscript.V1Out = node->TableSubscript.Expr->Expr.V1Out;
+        node->TableSubscript.FLOut = NoTree;
+        node->TableSubscript.DefType = SynthDefSubscriptType(
+            node->TableSubscript.Next->TableElement.DefType, node->TableSubscript.Expr->Expr.FLOut);
+        break;
+
+    case kTableRange:
+        node->TableRange.Next->TableElement.V1In = node->TableRange.V1In;
+        node->TableRange.Next->TableElement.FLIn = node->TableRange.FLIn;
+        AssignInheritedTypes(node->TableRange.Next);
+        node->TableRange.From->Expr.V1In = node->TableRange.Next->TableElement.V1Out;
+        node->TableRange.From->Expr.FLIn = node->TableRange.Next->TableElement.FLOut;
+        AssignInheritedTypes(node->TableRange.From);
+        node->TableRange.For->Expr.V1In = node->TableRange.From->Expr.V1Out;
+        node->TableRange.For->Expr.FLIn = node->TableRange.From->Expr.FLOut;
+        AssignInheritedTypes(node->TableRange.For);
+        node->TableRange.V1Out = node->TableRange.For->Expr.V1Out;
+        node->TableRange.FLOut = node->TableRange.For->Expr.FLOut;
+        node->TableRange.DefType = NoTree;
+        break;
+
+    case kElement:
+        node->Element.V1Out = node->Element.V1In;
+        node->Element.FLOut = node->Element.FLIn;
+        node->Element.DefType = NoTree;
+        break;
+
+    case kIdentifier:
+        node->Identifier.V1Out = node->Identifier.V1In;
+        node->Identifier.FLOut = node->Identifier.FLIn;
+        node->Identifier.DefType = SymbolType(node->Identifier.Sym);
+        break;
+
+    case kUnmappedIdentifier:
+        node->UnmappedIdentifier.V1Out = node->UnmappedIdentifier.V1In;
+
+        if (Tree_IsType(node->UnmappedIdentifier.FLIn, kFieldList))
+            node->UnmappedIdentifier.FLOut =
+                LookupField(node->UnmappedIdentifier.Ident, node->UnmappedIdentifier.Pos,
+                            node->UnmappedIdentifier.FLIn, &node->UnmappedIdentifier.Sym);
+        else if (Tree_IsType(node->UnmappedIdentifier.FLIn, kTagProList)) {
+            LookupProtocolTag(node->UnmappedIdentifier.Ident, node->UnmappedIdentifier.Pos,
+                              node->UnmappedIdentifier.FLIn, &node->UnmappedIdentifier.Sym);
+            node->UnmappedIdentifier.FLOut = NoTree;
+        } else {
+            node->UnmappedIdentifier.FLOut = NoTree;
+            node->UnmappedIdentifier.Sym =
+                LookupSymbolInScope(node->UnmappedIdentifier.Ident, node->UnmappedIdentifier.Pos,
+                                    node->UnmappedIdentifier.Scope);
+        }
+
+        node->UnmappedIdentifier.DefType = SymbolType(node->UnmappedIdentifier.Sym);
+        break;
+
+    case kElementAccess:
+        node->ElementAccess.Next->Element.V1In = node->ElementAccess.V1In;
+        node->ElementAccess.Next->Element.FLIn = node->ElementAccess.FLIn;
+        AssignInheritedTypes(node->ElementAccess.Next);
+        node->ElementAccess.V1Out = node->ElementAccess.Next->Element.V1Out;
+        node->ElementAccess.FLOut = node->ElementAccess.Next->Element.FLOut;
+        node->ElementAccess.DefType = NoTree;
+        break;
+
+    case kSubscript:
+        node->Subscript.Next->Element.V1In = node->Subscript.V1In;
+        node->Subscript.Next->Element.FLIn = node->Subscript.FLIn;
+        AssignInheritedTypes(node->Subscript.Next);
+        node->Subscript.Expr->Expr.V1In = node->Subscript.Next->Element.V1Out;
+        node->Subscript.Expr->Expr.FLIn = GetFieldList(node->Subscript.Next->Element.DefType);
+        AssignInheritedTypes(node->Subscript.Expr);
+        node->Subscript.V1Out = node->Subscript.Expr->Expr.V1Out;
+        node->Subscript.FLOut = NoTree;
+        node->Subscript.DefType = SynthDefSubscriptType(node->Subscript.Next->Element.DefType,
+                                                        node->Subscript.Expr->Expr.FLOut);
+        break;
+
+    case kRange:
+        node->Range.Next->Element.V1In = node->Range.V1In;
+        node->Range.Next->Element.FLIn = node->Range.FLIn;
+        AssignInheritedTypes(node->Range.Next);
+        node->Range.From->Expr.V1In = node->Range.Next->Element.V1Out;
+        node->Range.From->Expr.FLIn = node->Range.Next->Element.FLOut;
+        AssignInheritedTypes(node->Range.From);
+        node->Range.For->Expr.V1In = node->Range.From->Expr.V1Out;
+        node->Range.For->Expr.FLIn = node->Range.From->Expr.FLOut;
+        AssignInheritedTypes(node->Range.For);
+        node->Range.V1Out = node->Range.For->Expr.V1Out;
+        node->Range.FLOut = node->Range.For->Expr.FLOut;
+        node->Range.DefType = node->Range.Next->Element.DefType;
+        break;
+
+    case kExprList:
+        node->ExprList.FLOut = node->ExprList.FLIn;
+        node->ExprList.V1Out = node->ExprList.V1In;
+        node->ExprList.DefType = NoTree;
+        break;
+
+    case kNoExpr:
+        node->NoExpr.FLOut = node->NoExpr.FLIn;
+        node->NoExpr.V1Out = node->NoExpr.V1In;
+        node->NoExpr.DefType = NoTree;
+        break;
+
+    case kAnExpr:
+        node->AnExpr.Next->ExprList.V1In = node->AnExpr.V1In;
+        node->AnExpr.Next->ExprList.FLIn = NoTree;
+        AssignInheritedTypes(node->AnExpr.Next);
+        node->AnExpr.Expr->Expr.V1In = node->AnExpr.Next->ExprList.V1Out;
+        node->AnExpr.Expr->Expr.FLIn = node->AnExpr.FLIn;
+        AssignInheritedTypes(node->AnExpr.Expr);
+        node->AnExpr.FLOut = node->AnExpr.Expr->Expr.FLOut;
+        node->AnExpr.V1Out = node->AnExpr.Expr->Expr.V1Out;
+        node->AnExpr.DefType = SynthDefType(node->AnExpr.Next->ExprList.DefType,
+                                            node->AnExpr.Expr->Expr.DefType, NoTree);
+        break;
+
+    case kProcess:
+        node->Process.SpecList->SpecList.V1In = node->Process.V1In;
+        AssignInheritedTypes(node->Process.SpecList);
+        node->Process.V1Out = node->Process.SpecList->SpecList.V1Out;
+        break;
+
+    case kAssign:
+        node->Assign.SpecList->SpecList.V1In = node->Assign.V1In;
+        AssignInheritedTypes(node->Assign.SpecList);
+        node->Assign.Lval->ExprList.V1In = node->Assign.SpecList->SpecList.V1Out;
+        node->Assign.Lval->ExprList.FLIn = NoTree;
+        AssignInheritedTypes(node->Assign.Lval);
+        node->Assign.Rval->ExprList.V1In = node->Assign.Lval->ExprList.V1Out;
+        node->Assign.Rval->ExprList.FLIn = NoTree;
+        AssignInheritedTypes(node->Assign.Rval);
+        node->Assign.V1Out = node->Assign.Rval->ExprList.V1Out;
+        break;
+
+    case kAltType:
+        node->AltType.SpecList->SpecList.V1In = node->AltType.V1In;
+        AssignInheritedTypes(node->AltType.SpecList);
+        node->AltType.V1Out = node->AltType.SpecList->SpecList.V1Out;
+        break;
+
+    case kAlt:
+        node->Alt.SpecList->SpecList.V1In = node->Alt.V1In;
+        AssignInheritedTypes(node->Alt.SpecList);
+        node->Alt.AltList->AltList.V1In = node->Alt.SpecList->SpecList.V1Out;
+        AssignInheritedTypes(node->Alt.AltList);
+        node->Alt.V1Out = node->Alt.AltList->AltList.V1Out;
+        break;
+
+    case kAltRep:
+        node->AltRep.SpecList->SpecList.V1In = node->AltRep.V1In;
+        AssignInheritedTypes(node->AltRep.SpecList);
+        node->AltRep.Replicator->Replicator.V1In = node->AltRep.SpecList->SpecList.V1Out;
+        AssignInheritedTypes(node->AltRep.Replicator);
+        node->AltRep.AltList->AltList.V1In = node->AltRep.Replicator->Replicator.V1Out;
+        AssignInheritedTypes(node->AltRep.AltList);
+        node->AltRep.V1Out = node->AltRep.AltList->AltList.V1Out;
+        break;
+
+    case kParType:
+        node->ParType.SpecList->SpecList.V1In = node->ParType.V1In;
+        AssignInheritedTypes(node->ParType.SpecList);
+        node->ParType.V1Out = node->ParType.SpecList->SpecList.V1Out;
+        break;
+
+    case kPar:
+        node->Par.SpecList->SpecList.V1In = node->Par.V1In;
+        AssignInheritedTypes(node->Par.SpecList);
+        node->Par.ProcList->ProcList.V1In = node->Par.SpecList->SpecList.V1Out;
+        AssignInheritedTypes(node->Par.ProcList);
+        node->Par.V1Out = node->Par.ProcList->ProcList.V1Out;
+        break;
+
+    case kParRep:
+        node->ParRep.SpecList->SpecList.V1In = node->ParRep.V1In;
+        AssignInheritedTypes(node->ParRep.SpecList);
+        node->ParRep.Replicator->Replicator.V1In = node->ParRep.SpecList->SpecList.V1Out;
+        AssignInheritedTypes(node->ParRep.Replicator);
+        node->ParRep.Process->Process.V1In = node->ParRep.Replicator->Replicator.V1Out;
+        AssignInheritedTypes(node->ParRep.Process);
+        node->ParRep.V1Out = node->ParRep.Process->Process.V1Out;
+        break;
+
+    case kProcessor:
+        node->Processor.SpecList->SpecList.V1In = node->Processor.V1In;
+        AssignInheritedTypes(node->Processor.SpecList);
+        node->Processor.Expr->Expr.V1In = node->Processor.SpecList->SpecList.V1Out;
+        node->Processor.Expr->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->Processor.Expr);
+        node->Processor.Process->Process.V1In = node->Processor.Expr->Expr.V1Out;
+        AssignInheritedTypes(node->Processor.Process);
+        node->Processor.V1Out = node->Processor.Process->Process.V1Out;
+        break;
+
+    case kIfType:
+        node->IfType.SpecList->SpecList.V1In = node->IfType.V1In;
+        AssignInheritedTypes(node->IfType.SpecList);
+        node->IfType.V1Out = node->IfType.SpecList->SpecList.V1Out;
+        break;
+
+    case kIf:
+        node->If.SpecList->SpecList.V1In = node->If.V1In;
+        AssignInheritedTypes(node->If.SpecList);
+        node->If.ChoiceList->ChoiceList.V1In = node->If.SpecList->SpecList.V1Out;
+        AssignInheritedTypes(node->If.ChoiceList);
+        node->If.V1Out = node->If.ChoiceList->ChoiceList.V1Out;
+        break;
+
+    case kIfRep:
+        node->IfRep.SpecList->SpecList.V1In = node->IfRep.V1In;
+        AssignInheritedTypes(node->IfRep.SpecList);
+        node->IfRep.Replicator->Replicator.V1In = node->IfRep.SpecList->SpecList.V1Out;
+        AssignInheritedTypes(node->IfRep.Replicator);
+        node->IfRep.ChoiceList->ChoiceList.V1In = node->IfRep.Replicator->Replicator.V1Out;
+        AssignInheritedTypes(node->IfRep.ChoiceList);
+        node->IfRep.V1Out = node->IfRep.ChoiceList->ChoiceList.V1Out;
+        break;
+
+    case kInput:
+        node->Input.SpecList->SpecList.V1In = node->Input.V1In;
+        AssignInheritedTypes(node->Input.SpecList);
+        node->Input.Element->Element.V1In = node->Input.SpecList->SpecList.V1Out;
+        node->Input.Element->Element.FLIn = NoTree;
+        AssignInheritedTypes(node->Input.Element);
+        node->Input.ExprList->ExprList.V1In = node->Input.Element->Element.V1Out;
+        node->Input.ExprList->ExprList.FLIn = GetTagProtocol(node->Input.Element->Element.DefType);
+        AssignInheritedTypes(node->Input.ExprList);
+        node->Input.V1Out = node->Input.ExprList->ExprList.V1Out;
+        break;
+
+    case kOutput:
+        node->Output.SpecList->SpecList.V1In = node->Output.V1In;
+        AssignInheritedTypes(node->Output.SpecList);
+        node->Output.Element->Element.V1In = node->Output.SpecList->SpecList.V1Out;
+        node->Output.Element->Element.FLIn = NoTree;
+        AssignInheritedTypes(node->Output.Element);
+        node->Output.ExprList->ExprList.V1In = node->Output.Element->Element.V1Out;
+        node->Output.ExprList->ExprList.FLIn =
+            GetTagProtocol(node->Output.Element->Element.DefType);
+        AssignInheritedTypes(node->Output.ExprList);
+        node->Output.V1Out = node->Output.ExprList->ExprList.V1Out;
+        break;
+
+    case kCaseIn:
+        node->CaseIn.SpecList->SpecList.V1In = node->CaseIn.V1In;
+        AssignInheritedTypes(node->CaseIn.SpecList);
+        node->CaseIn.Element->Element.V1In = node->CaseIn.SpecList->SpecList.V1Out;
+        node->CaseIn.Element->Element.FLIn = NoTree;
+        AssignInheritedTypes(node->CaseIn.Element);
+        node->CaseIn.CaseList->CaseList.V1In = node->CaseIn.Element->Element.V1Out;
+        node->CaseIn.CaseList->CaseList.FLIn =
+            GetTagProtocol(node->CaseIn.Element->Element.DefType);
+        AssignInheritedTypes(node->CaseIn.CaseList);
+        node->CaseIn.V1Out = node->CaseIn.CaseList->CaseList.V1Out;
+        break;
+
+    case kAfter:
+        node->After.SpecList->SpecList.V1In = node->After.V1In;
+        AssignInheritedTypes(node->After.SpecList);
+        node->After.Element->Element.V1In = node->After.SpecList->SpecList.V1Out;
+        node->After.Element->Element.FLIn = NoTree;
+        AssignInheritedTypes(node->After.Element);
+        node->After.Expr->Expr.V1In = node->After.Element->Element.V1Out;
+        node->After.Expr->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->After.Expr);
+        node->After.V1Out = node->After.Expr->Expr.V1Out;
+        break;
+
+    case kSeqRep:
+        node->SeqRep.SpecList->SpecList.V1In = node->SeqRep.V1In;
+        AssignInheritedTypes(node->SeqRep.SpecList);
+        node->SeqRep.Replicator->Replicator.V1In = node->SeqRep.SpecList->SpecList.V1Out;
+        AssignInheritedTypes(node->SeqRep.Replicator);
+        node->SeqRep.Process->Process.V1In = node->SeqRep.Replicator->Replicator.V1Out;
+        AssignInheritedTypes(node->SeqRep.Process);
+        node->SeqRep.V1Out = node->SeqRep.Process->Process.V1Out;
+        break;
+
+    case kSeq:
+        node->Seq.SpecList->SpecList.V1In = node->Seq.V1In;
+        AssignInheritedTypes(node->Seq.SpecList);
+        node->Seq.ProcList->ProcList.V1In = node->Seq.SpecList->SpecList.V1Out;
+        AssignInheritedTypes(node->Seq.ProcList);
+        node->Seq.V1Out = node->Seq.ProcList->ProcList.V1Out;
+        break;
+
+    case kCase:
+        node->Case.SpecList->SpecList.V1In = node->Case.V1In;
+        AssignInheritedTypes(node->Case.SpecList);
+        node->Case.Selector->Expr.V1In = node->Case.SpecList->SpecList.V1Out;
+        node->Case.Selector->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->Case.Selector);
+        node->Case.ChoiceList->ChoiceList.V1In = node->Case.Selector->Expr.V1Out;
+        AssignInheritedTypes(node->Case.ChoiceList);
+        node->Case.V1Out = node->Case.ChoiceList->ChoiceList.V1Out;
+        break;
+
+    case kWhile:
+        node->While.SpecList->SpecList.V1In = node->While.V1In;
+        AssignInheritedTypes(node->While.SpecList);
+        node->While.Expr->Expr.V1In = node->While.SpecList->SpecList.V1Out;
+        node->While.Expr->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->While.Expr);
+        node->While.Process->Process.V1In = node->While.Expr->Expr.V1Out;
+        AssignInheritedTypes(node->While.Process);
+        node->While.V1Out = node->While.Process->Process.V1Out;
+        break;
+
+    case kSkip:
+        node->Skip.SpecList->SpecList.V1In = node->Skip.V1In;
+        AssignInheritedTypes(node->Skip.SpecList);
+        node->Skip.V1Out = node->Skip.SpecList->SpecList.V1Out;
+        break;
+
+    case kStop:
+        node->Stop.SpecList->SpecList.V1In = node->Stop.V1In;
+        AssignInheritedTypes(node->Stop.SpecList);
+        node->Stop.V1Out = node->Stop.SpecList->SpecList.V1Out;
+        break;
+
+    case kInstance:
+        node->Instance.SpecList->SpecList.V1In = node->Instance.V1In;
+        AssignInheritedTypes(node->Instance.SpecList);
+        node->Instance.ExprList->ExprList.V1In = node->Instance.SpecList->SpecList.V1Out;
+        node->Instance.ExprList->ExprList.FLIn = NoTree;
+        AssignInheritedTypes(node->Instance.ExprList);
+        node->Instance.V1Out = node->Instance.ExprList->ExprList.V1Out;
+        break;
+
+    case kCCode:
+        node->CCode.SpecList->SpecList.V1In = node->CCode.V1In;
+        AssignInheritedTypes(node->CCode.SpecList);
+        node->CCode.V1Out = node->CCode.SpecList->SpecList.V1Out;
+        break;
+
+    case kNullProcess:
+        node->NullProcess.SpecList->SpecList.V1In = node->NullProcess.V1In;
+        AssignInheritedTypes(node->NullProcess.SpecList);
+        node->NullProcess.V1Out = node->NullProcess.SpecList->SpecList.V1Out;
+        break;
+
+    case kAltList:
+        node->AltList.V1Out = node->AltList.V1In;
+        break;
+
+    case kNoAlt:
+        node->NoAlt.V1Out = node->NoAlt.V1In;
+        break;
+
+    case kAnAlts:
+        node->AnAlts.SpecList->SpecList.V1In = node->AnAlts.V1In;
+        AssignInheritedTypes(node->AnAlts.SpecList);
+        node->AnAlts.Next->AltList.V1In = node->AnAlts.SpecList->SpecList.V1Out;
+        AssignInheritedTypes(node->AnAlts.Next);
+        node->AnAlts.V1Out = node->AnAlts.Next->AltList.V1Out;
+        break;
+
+    case kAnAlt:
+        node->AnAlt.SpecList->SpecList.V1In = node->AnAlt.V1In;
+        AssignInheritedTypes(node->AnAlt.SpecList);
+        node->AnAlt.Next->AltList.V1In = node->AnAlt.SpecList->SpecList.V1Out;
+        AssignInheritedTypes(node->AnAlt.Next);
+        node->AnAlt.Guard->Guard.V1In = node->AnAlt.Next->AltList.V1Out;
+        AssignInheritedTypes(node->AnAlt.Guard);
+        node->AnAlt.V1Out = node->AnAlt.Guard->Guard.V1Out;
+        break;
+
+    case kANewAlt:
+        node->ANewAlt.SpecList->SpecList.V1In = node->ANewAlt.V1In;
+        AssignInheritedTypes(node->ANewAlt.SpecList);
+        node->ANewAlt.Next->AltList.V1In = node->ANewAlt.SpecList->SpecList.V1Out;
+        AssignInheritedTypes(node->ANewAlt.Next);
+        node->ANewAlt.AltType->AltType.V1In = node->ANewAlt.Next->AltList.V1Out;
+        AssignInheritedTypes(node->ANewAlt.AltType);
+        node->ANewAlt.V1Out = node->ANewAlt.AltType->AltType.V1Out;
+        break;
+
+    case kGuard:
+        node->Guard.Expr->Expr.V1In = node->Guard.V1In;
+        node->Guard.Expr->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->Guard.Expr);
+        node->Guard.V1Out = node->Guard.Expr->Expr.V1Out;
+        break;
+
+    case kAltInput:
+        node->AltInput.Expr->Expr.V1In = node->AltInput.V1In;
+        node->AltInput.Expr->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->AltInput.Expr);
+        node->AltInput.Input->Input.V1In = node->AltInput.Expr->Expr.V1Out;
+        AssignInheritedTypes(node->AltInput.Input);
+        node->AltInput.Process->Process.V1In = node->AltInput.Input->Input.V1Out;
+        AssignInheritedTypes(node->AltInput.Process);
+        node->AltInput.V1Out = node->AltInput.Process->Process.V1Out;
+        break;
+
+    case kAltTimer:
+        node->AltTimer.Expr->Expr.V1In = node->AltTimer.V1In;
+        node->AltTimer.Expr->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->AltTimer.Expr);
+        node->AltTimer.After->After.V1In = node->AltTimer.Expr->Expr.V1Out;
+        AssignInheritedTypes(node->AltTimer.After);
+        node->AltTimer.Process->Process.V1In = node->AltTimer.After->After.V1Out;
+        AssignInheritedTypes(node->AltTimer.Process);
+        node->AltTimer.V1Out = node->AltTimer.Process->Process.V1Out;
+        break;
+
+    case kAltCaseIn:
+        node->AltCaseIn.Expr->Expr.V1In = node->AltCaseIn.V1In;
+        node->AltCaseIn.Expr->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->AltCaseIn.Expr);
+        node->AltCaseIn.CaseIn->CaseIn.V1In = node->AltCaseIn.Expr->Expr.V1Out;
+        AssignInheritedTypes(node->AltCaseIn.CaseIn);
+        node->AltCaseIn.V1Out = node->AltCaseIn.CaseIn->CaseIn.V1Out;
+        break;
+
+    case kNoInput:
+        node->NoInput.Expr->Expr.V1In = node->NoInput.V1In;
+        node->NoInput.Expr->Expr.FLIn = NoTree;
+        AssignInheritedTypes(node->NoInput.Expr);
+        node->NoInput.Process->Process.V1In = node->NoInput.Expr->Expr.V1Out;
+        AssignInheritedTypes(node->NoInput.Process);
+        node->NoInput.V1Out = node->NoInput.Process->Process.V1Out;
+        break;
+
+    case kChoiceList:
+        node->ChoiceList.DefType = NoTree;
+        node->ChoiceList.V1Out = node->ChoiceList.V1In;
+        break;
+
+    case kNoChoice:
+        node->NoChoice.DefType = NoTree;
+        node->NoChoice.V1Out = node->NoChoice.V1In;
+        break;
+
+    case kAChoices:
+        node->AChoices.DefType = NoTree;
+        node->AChoices.SpecList->SpecList.V1In = node->AChoices.V1In;
+        AssignInheritedTypes(node->AChoices.SpecList);
+        node->AChoices.Next->ChoiceList.V1In = node->AChoices.SpecList->SpecList.V1Out;
+        AssignInheritedTypes(node->AChoices.Next);
+        node->AChoices.V1Out = node->AChoices.Next->ChoiceList.V1Out;
+        break;
+
+    case kAChoice:
+        node->AChoice.DefType = NoTree;
+        node->AChoice.SpecList->SpecList.V1In = node->AChoice.V1In;
+        AssignInheritedTypes(node->AChoice.SpecList);
+        node->AChoice.Next->ChoiceList.V1In = node->AChoice.SpecList->SpecList.V1Out;
+        AssignInheritedTypes(node->AChoice.Next);
+        node->AChoice.ExprList->ExprList.V1In = node->AChoice.Next->ChoiceList.V1Out;
+        node->AChoice.ExprList->ExprList.FLIn = NoTree;
+        AssignInheritedTypes(node->AChoice.ExprList);
+        node->AChoice.Process->Process.V1In = node->AChoice.ExprList->ExprList.V1Out;
+        AssignInheritedTypes(node->AChoice.Process);
+        node->AChoice.V1Out = node->AChoice.Process->Process.V1Out;
+        break;
+
+    case kANewIf:
+        node->ANewIf.DefType = NoTree;
+        node->ANewIf.SpecList->SpecList.V1In = node->ANewIf.V1In;
+        AssignInheritedTypes(node->ANewIf.SpecList);
+        node->ANewIf.Next->ChoiceList.V1In = node->ANewIf.SpecList->SpecList.V1Out;
+        AssignInheritedTypes(node->ANewIf.Next);
+        node->ANewIf.IfType->IfType.V1In = node->ANewIf.Next->ChoiceList.V1Out;
+        AssignInheritedTypes(node->ANewIf.IfType);
+        node->ANewIf.V1Out = node->ANewIf.IfType->IfType.V1Out;
+        break;
+
+    case kProcList:
+        node->ProcList.V1Out = node->ProcList.V1In;
+        break;
+
+    case kNoProcess:
+        node->NoProcess.V1Out = node->NoProcess.V1In;
+        break;
+
+    case kAProcess:
+        node->AProcess.Next->ProcList.V1In = node->AProcess.V1In;
+        AssignInheritedTypes(node->AProcess.Next);
+        node->AProcess.Process->Process.V1In = node->AProcess.Next->ProcList.V1Out;
+        AssignInheritedTypes(node->AProcess.Process);
+        node->AProcess.V1Out = node->AProcess.Process->Process.V1Out;
+        break;
+
+    case kCaseList:
+        node->CaseList.FLOut = node->CaseList.FLIn;
+        node->CaseList.V1Out = node->CaseList.V1In;
+        break;
+
+    case kNoCase:
+        node->NoCase.FLOut = node->NoCase.FLIn;
+        node->NoCase.V1Out = node->NoCase.V1In;
+        break;
+
+    case kACase:
+        node->ACase.Next->CaseList.V1In = node->ACase.V1In;
+        node->ACase.Next->CaseList.FLIn = node->ACase.FLIn;
+        AssignInheritedTypes(node->ACase.Next);
+        node->ACase.SpecList->SpecList.V1In = node->ACase.Next->CaseList.V1Out;
+        AssignInheritedTypes(node->ACase.SpecList);
+        node->ACase.ExprList->ExprList.V1In = node->ACase.SpecList->SpecList.V1Out;
+        node->ACase.ExprList->ExprList.FLIn = node->ACase.FLIn;
+        AssignInheritedTypes(node->ACase.ExprList);
+        node->ACase.FLOut = node->ACase.ExprList->ExprList.FLOut;
+        node->ACase.Process->Process.V1In = node->ACase.ExprList->ExprList.V1Out;
+        AssignInheritedTypes(node->ACase.Process);
+        node->ACase.V1Out = node->ACase.Process->Process.V1Out;
+        break;
+    default:
+        break;
+    }
 }

@@ -19,7 +19,7 @@ SPOC ?= $(abspath ..)
 SPOC_RUNTIME ?= switch
 export SPOC SPOC_RUNTIME
 
-.PHONY: help all all-wotools develop develop-wotools select clean gmdclean generate-c generate-c-gmd lib-install
+.PHONY: help all all-wotools develop develop-wotools select clean generate-c lib-install
 #}}}
 
 #{{{  architecure selection stuff
@@ -49,7 +49,6 @@ help:
 	echo " " ;\
 	echo "Other options: " ;\
 	echo "     > make generate-c        : just regenerate C files" ;\
-	echo "     > make generate-c-gmd    : regenerate legacy GMD sources" ;\
 	echo "     > clean                  : tidy up" ;\
 	echo "" ;\
 	echo "  Once installed you will need to set SPOC=`dirname $(PWD)`" ;\
@@ -82,14 +81,8 @@ ARCH:
 clean:  
 	$(MAKE) -f Occam2C.mak clean ARCH=`cat ARCH`
 
-gmdclean:
-	$(MAKE) -f Occam2C.mak gmdclean ARCH=`cat ARCH`
-
 generate-c:
 	$(MAKE) -f Occam2C.mak frontend
-
-generate-c-gmd:
-	$(MAKE) -f Gmd.mak
 
 lib-install:
 	@echo "Library installation procedure for architecture `cat ARCH`"

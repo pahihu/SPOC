@@ -1,1727 +1,1480 @@
-# define DEP(a, b) a
-# define SELF yyt
-# include "ParUsageAg.h"
+/* Propagate usage attributes and check parallel access. */
 
-/* line 687 "" */
+#include "ParUsageAg.h"
 
-  #define IsMVAssign(EL) (Tree_IsType(EL->AnExpr.Next,kAnExpr))
-  #define BIGDEPTH 10000
+#define IsMVAssign(EL) (Tree_IsType(EL->AnExpr.Next, kAnExpr))
+#define BIGDEPTH 10000
 
+static void CheckUsageInOrder(tTree node);
 
-static char yyb;
-
-static void yyVisit1 ARGS((register tTree yyt));
-
-void ParUsageAg
-# if defined __STDC__ | defined __cplusplus
- (tTree yyt)
-# else
- (yyt) tTree yyt;
-# endif
-{ yyVisit1 (yyt); }
-
-static void yyVisit1
-# if defined __STDC__ | defined __cplusplus
- (register tTree yyt)
-# else
- (yyt) register tTree yyt;
-# endif
+void ParUsageAg(tTree node)
 {
-
- switch (yyt->Kind) {
-
-case kStart:
-/* line 709 "" */
- 
-    yyt->Start.Process->Process.PUIn = CreateUsage(yyt->Start.Process->Process.Pos);
-yyVisit1 (yyt->Start.Process);
-break;
-
-case kSpecList:
-yyt->SpecList.PUOut=yyt->SpecList.PUIn;
-break;
-
-case kNoSpec:
-yyt->NoSpec.PUOut=yyt->NoSpec.PUIn;
-break;
-
-case kASpec:
-yyt->ASpec.Spec->Spec.PUIn=yyt->ASpec.PUIn;
-yyVisit1 (yyt->ASpec.Spec);
-yyt->ASpec.Next->SpecList.PUIn=yyt->ASpec.Spec->Spec.PUOut;
-yyVisit1 (yyt->ASpec.Next);
-yyt->ASpec.PUOut=yyt->ASpec.Next->SpecList.PUOut;
-break;
-
-case kSpec:
-yyt->Spec.PUOut=yyt->Spec.PUIn;
-break;
-
-case kDeclType:
-yyt->DeclType.Type->Type.PUIn=yyt->DeclType.PUIn;
-yyVisit1 (yyt->DeclType.Type);
-yyt->DeclType.PUOut=yyt->DeclType.Type->Type.PUOut;
-break;
-
-case kDecl:
-yyt->Decl.Type->Type.PUIn=yyt->Decl.PUIn;
-yyVisit1 (yyt->Decl.Type);
-yyt->Decl.PUOut=yyt->Decl.Type->Type.PUOut;
-yyVisit1 (yyt->Decl.IdList);
-break;
-
-case kIs:
-/* line 1082 "" */
- yyt->Is.Elemental->Elemental.RVL = NoTree;
-/* line 913 "" */
- yyt->Is.Elemental->Elemental.LV = true;
-/* line 783 "" */
- 
-    yyt->Is.Elemental->Elemental.PUIn = DEP(CreateUsage(yyt->Is.Pos),yyt->Is.PUIn);
-yyVisit1 (yyt->Is.Elemental);
-/* line 784 "" */
-
-    yyt->Is.PUOut = (AddWriteUsage(yyt->Is.Elemental->Elemental.PUOut,yyt->Is.Elemental),CombineUsage(yyt->Is.PUIn,yyt->Is.Elemental->Elemental.PUOut,BIGDEPTH));
-yyt->Is.Type->Type.PUIn=yyt->Is.PUIn;
-yyVisit1 (yyt->Is.Type);
-break;
-
-case kAVal:
-yyt->AVal.Type->Type.PUIn=yyt->AVal.PUIn;
-/* line 912 "" */
- yyt->AVal.Expr->Expr.LV = false;
-yyVisit1 (yyt->AVal.Type);
-yyt->AVal.Expr->Expr.PUIn=yyt->AVal.Type->Type.PUOut;
-yyVisit1 (yyt->AVal.Expr);
-yyt->AVal.PUOut=yyt->AVal.Expr->Expr.PUOut;
-break;
-
-case kVal:
-/* line 912 "" */
- yyt->Val.Expr->Expr.LV = false;
-/* line 797 "" */
- 
-    yyt->Val.Expr->Expr.PUIn = DEP(CreateUsage(yyt->Val.Pos),yyt->Val.PUIn);
-yyVisit1 (yyt->Val.Expr);
-/* line 798 "" */
- 
-    yyt->Val.PUOut = CombineUsage(yyt->Val.PUIn,yyt->Val.Expr->Expr.PUOut,BIGDEPTH);
-yyt->Val.Type->Type.PUIn=yyt->Val.PUIn;
-yyVisit1 (yyt->Val.Type);
-break;
-
-case kValRetypes:
-/* line 912 "" */
- yyt->ValRetypes.Expr->Expr.LV = false;
-/* line 804 "" */
- 
-    yyt->ValRetypes.Expr->Expr.PUIn = DEP(CreateUsage(yyt->ValRetypes.Pos),yyt->ValRetypes.PUIn);
-yyVisit1 (yyt->ValRetypes.Expr);
-/* line 805 "" */
- 
-    yyt->ValRetypes.PUOut = CombineUsage(yyt->ValRetypes.PUIn,yyt->ValRetypes.Expr->Expr.PUOut,BIGDEPTH);
-yyt->ValRetypes.Type->Type.PUIn=yyt->ValRetypes.PUIn;
-yyVisit1 (yyt->ValRetypes.Type);
-break;
-
-case kValReshapes:
-/* line 912 "" */
- yyt->ValReshapes.Expr->Expr.LV = false;
-/* line 804 "" */
- 
-    yyt->ValReshapes.Expr->Expr.PUIn = DEP(CreateUsage(yyt->ValReshapes.Pos),yyt->ValReshapes.PUIn);
-yyVisit1 (yyt->ValReshapes.Expr);
-/* line 805 "" */
- 
-    yyt->ValReshapes.PUOut = CombineUsage(yyt->ValReshapes.PUIn,yyt->ValReshapes.Expr->Expr.PUOut,BIGDEPTH);
-yyt->ValReshapes.Type->Type.PUIn=yyt->ValReshapes.PUIn;
-yyVisit1 (yyt->ValReshapes.Type);
-break;
-
-case kRetypes:
-/* line 1083 "" */
- yyt->Retypes.Elemental->Elemental.RVL = NoTree;
-/* line 914 "" */
- yyt->Retypes.Elemental->Elemental.LV = true;
-/* line 790 "" */
- 
-    yyt->Retypes.Elemental->Elemental.PUIn = DEP(CreateUsage(yyt->Retypes.Pos),yyt->Retypes.PUIn);
-yyVisit1 (yyt->Retypes.Elemental);
-/* line 791 "" */
- 
-    yyt->Retypes.PUOut = (AddWriteUsage(yyt->Retypes.Elemental->Elemental.PUOut,yyt->Retypes.Elemental),CombineUsage(yyt->Retypes.PUIn,yyt->Retypes.Elemental->Elemental.PUOut,BIGDEPTH));
-yyt->Retypes.Type->Type.PUIn=yyt->Retypes.PUIn;
-yyVisit1 (yyt->Retypes.Type);
-break;
-
-case kReshapes:
-/* line 1083 "" */
- yyt->Reshapes.Elemental->Elemental.RVL = NoTree;
-/* line 914 "" */
- yyt->Reshapes.Elemental->Elemental.LV = true;
-/* line 790 "" */
- 
-    yyt->Reshapes.Elemental->Elemental.PUIn = DEP(CreateUsage(yyt->Reshapes.Pos),yyt->Reshapes.PUIn);
-yyVisit1 (yyt->Reshapes.Elemental);
-/* line 791 "" */
- 
-    yyt->Reshapes.PUOut = (AddWriteUsage(yyt->Reshapes.Elemental->Elemental.PUOut,yyt->Reshapes.Elemental),CombineUsage(yyt->Reshapes.PUIn,yyt->Reshapes.Elemental->Elemental.PUOut,BIGDEPTH));
-yyt->Reshapes.Type->Type.PUIn=yyt->Reshapes.PUIn;
-yyVisit1 (yyt->Reshapes.Type);
-break;
-
-case kDefAPro:
-yyt->DefAPro.PUOut=yyt->DefAPro.PUIn;
-break;
-
-case kDefSeqPro:
-yyt->DefSeqPro.SeqProList->SeqProList.PUIn=yyt->DefSeqPro.PUIn;
-yyVisit1 (yyt->DefSeqPro.SeqProList);
-yyt->DefSeqPro.PUOut=yyt->DefSeqPro.SeqProList->SeqProList.PUOut;
-break;
-
-case kDefTagPro:
-yyt->DefTagPro.TagProList->TagProList.PUIn=yyt->DefTagPro.PUIn;
-yyVisit1 (yyt->DefTagPro.TagProList);
-yyt->DefTagPro.PUOut=yyt->DefTagPro.TagProList->TagProList.PUOut;
-break;
-
-case kDefAProc:
-yyt->DefAProc.Formals->Formals.PUIn=yyt->DefAProc.PUIn;
-yyVisit1 (yyt->DefAProc.Formals);
-yyt->DefAProc.PUOut=yyt->DefAProc.Formals->Formals.PUOut;
-break;
-
-case kDefProc:
-yyt->DefProc.Formals->Formals.PUIn=yyt->DefProc.PUIn;
-yyVisit1 (yyt->DefProc.Formals);
-/* line 754 "" */
- 
-    yyt->DefProc.Process->Process.PUIn = DEP(CreateUsage(yyt->DefProc.Pos),yyt->DefProc.Formals->Formals.PUOut);
-yyVisit1 (yyt->DefProc.Process);
-/* line 755 "" */
-
-    yyt->DefProc.PUOut = CombineUsage(yyt->DefProc.PUIn,yyt->DefProc.Process->Process.PUOut,Symbol(yyt->DefProc.Sym).Depth);
-break;
-
-case kInlineDefProc:
-yyt->InlineDefProc.Formals->Formals.PUIn=yyt->InlineDefProc.PUIn;
-yyVisit1 (yyt->InlineDefProc.Formals);
-/* line 754 "" */
- 
-    yyt->InlineDefProc.Process->Process.PUIn = DEP(CreateUsage(yyt->InlineDefProc.Pos),yyt->InlineDefProc.Formals->Formals.PUOut);
-yyVisit1 (yyt->InlineDefProc.Process);
-/* line 755 "" */
-
-    yyt->InlineDefProc.PUOut = CombineUsage(yyt->InlineDefProc.PUIn,yyt->InlineDefProc.Process->Process.PUOut,Symbol(yyt->InlineDefProc.Sym).Depth);
-break;
-
-case kPrototypeProc:
-yyt->PrototypeProc.Formals->Formals.PUIn=yyt->PrototypeProc.PUIn;
-yyVisit1 (yyt->PrototypeProc.Formals);
-yyt->PrototypeProc.PUOut=yyt->PrototypeProc.Formals->Formals.PUOut;
-break;
-
-case kDefAFunc:
-yyt->DefAFunc.TypeList->TypeList.PUIn=yyt->DefAFunc.PUIn;
-yyVisit1 (yyt->DefAFunc.TypeList);
-yyt->DefAFunc.Formals->Formals.PUIn=yyt->DefAFunc.TypeList->TypeList.PUOut;
-yyVisit1 (yyt->DefAFunc.Formals);
-yyt->DefAFunc.PUOut=yyt->DefAFunc.Formals->Formals.PUOut;
-break;
-
-case kDefFunc:
-yyt->DefFunc.TypeList->TypeList.PUIn=yyt->DefFunc.PUIn;
-yyVisit1 (yyt->DefFunc.TypeList);
-yyt->DefFunc.Formals->Formals.PUIn=yyt->DefFunc.TypeList->TypeList.PUOut;
-/* line 939 "" */
- yyt->DefFunc.Valof->Valof.LV = false;
-yyVisit1 (yyt->DefFunc.Formals);
-/* line 761 "" */
-
-    yyt->DefFunc.Valof->Valof.PUIn = DEP(CreateUsage(yyt->DefFunc.Pos),yyt->DefFunc.Formals->Formals.PUOut);
-yyVisit1 (yyt->DefFunc.Valof);
-/* line 762 "" */
-
-    yyt->DefFunc.PUOut = CombineUsage(yyt->DefFunc.PUIn,yyt->DefFunc.Valof->Valof.PUOut,Symbol(yyt->DefFunc.Sym).Depth);
-break;
-
-case kInlineDefFunc:
-yyt->InlineDefFunc.TypeList->TypeList.PUIn=yyt->InlineDefFunc.PUIn;
-yyVisit1 (yyt->InlineDefFunc.TypeList);
-yyt->InlineDefFunc.Formals->Formals.PUIn=yyt->InlineDefFunc.TypeList->TypeList.PUOut;
-/* line 939 "" */
- yyt->InlineDefFunc.Valof->Valof.LV = false;
-yyVisit1 (yyt->InlineDefFunc.Formals);
-/* line 761 "" */
-
-    yyt->InlineDefFunc.Valof->Valof.PUIn = DEP(CreateUsage(yyt->InlineDefFunc.Pos),yyt->InlineDefFunc.Formals->Formals.PUOut);
-yyVisit1 (yyt->InlineDefFunc.Valof);
-/* line 762 "" */
-
-    yyt->InlineDefFunc.PUOut = CombineUsage(yyt->InlineDefFunc.PUIn,yyt->InlineDefFunc.Valof->Valof.PUOut,Symbol(yyt->InlineDefFunc.Sym).Depth);
-break;
-
-case kDefIsFunc:
-yyt->DefIsFunc.TypeList->TypeList.PUIn=yyt->DefIsFunc.PUIn;
-yyVisit1 (yyt->DefIsFunc.TypeList);
-yyt->DefIsFunc.Formals->Formals.PUIn=yyt->DefIsFunc.TypeList->TypeList.PUOut;
-yyVisit1 (yyt->DefIsFunc.Formals);
-/* line 768 "" */
-
-    yyt->DefIsFunc.ExprList->ExprList.PUIn = DEP(CreateUsage(yyt->DefIsFunc.Pos),yyt->DefIsFunc.Formals->Formals.PUOut);
-/* line 917 "" */
-AddLValues(yyt->DefIsFunc.ExprList,false,false);
-/* line 882 "" */
- yyt->DefIsFunc.ExprList->ExprList.PAR = false;
-yyVisit1 (yyt->DefIsFunc.ExprList);
-/* line 769 "" */
-
-    yyt->DefIsFunc.PUOut = CombineUsage(yyt->DefIsFunc.PUIn,yyt->DefIsFunc.ExprList->ExprList.PUOut,Symbol(yyt->DefIsFunc.Sym).Depth);
-break;
-
-case kInlineDefIsFunc:
-yyt->InlineDefIsFunc.TypeList->TypeList.PUIn=yyt->InlineDefIsFunc.PUIn;
-yyVisit1 (yyt->InlineDefIsFunc.TypeList);
-yyt->InlineDefIsFunc.Formals->Formals.PUIn=yyt->InlineDefIsFunc.TypeList->TypeList.PUOut;
-yyVisit1 (yyt->InlineDefIsFunc.Formals);
-/* line 768 "" */
-
-    yyt->InlineDefIsFunc.ExprList->ExprList.PUIn = DEP(CreateUsage(yyt->InlineDefIsFunc.Pos),yyt->InlineDefIsFunc.Formals->Formals.PUOut);
-/* line 917 "" */
-AddLValues(yyt->InlineDefIsFunc.ExprList,false,false);
-/* line 882 "" */
- yyt->InlineDefIsFunc.ExprList->ExprList.PAR = false;
-yyVisit1 (yyt->InlineDefIsFunc.ExprList);
-/* line 769 "" */
-
-    yyt->InlineDefIsFunc.PUOut = CombineUsage(yyt->InlineDefIsFunc.PUIn,yyt->InlineDefIsFunc.ExprList->ExprList.PUOut,Symbol(yyt->InlineDefIsFunc.Sym).Depth);
-break;
-
-case kPrototypeFunc:
-yyt->PrototypeFunc.TypeList->TypeList.PUIn=yyt->PrototypeFunc.PUIn;
-yyVisit1 (yyt->PrototypeFunc.TypeList);
-yyt->PrototypeFunc.Formals->Formals.PUIn=yyt->PrototypeFunc.TypeList->TypeList.PUOut;
-yyVisit1 (yyt->PrototypeFunc.Formals);
-yyt->PrototypeFunc.PUOut=yyt->PrototypeFunc.Formals->Formals.PUOut;
-break;
-
-case kNullSpec:
-yyt->NullSpec.PUOut=yyt->NullSpec.PUIn;
-break;
-
-case kHCode:
-yyt->HCode.PUOut=yyt->HCode.PUIn;
-break;
-
-case kCallFrame:
-yyt->CallFrame.PUOut=yyt->CallFrame.PUIn;
-break;
-
-case kParFrame:
-yyt->ParFrame.PUOut=yyt->ParFrame.PUIn;
-break;
-
-case kFormals:
-yyt->Formals.PUOut=yyt->Formals.PUIn;
-break;
-
-case kNoFormal:
-yyt->NoFormal.PUOut=yyt->NoFormal.PUIn;
-break;
-
-case kNoFormals:
-yyt->NoFormals.PUOut=yyt->NoFormals.PUIn;
-break;
-
-case kAFormal:
-yyt->AFormal.Next->Formals.PUIn=yyt->AFormal.PUIn;
-yyVisit1 (yyt->AFormal.Next);
-yyt->AFormal.Type->Type.PUIn=yyt->AFormal.Next->Formals.PUOut;
-yyVisit1 (yyt->AFormal.Type);
-yyVisit1 (yyt->AFormal.By);
-yyt->AFormal.PUOut=yyt->AFormal.Type->Type.PUOut;
-break;
-
-case kReplicator:
-/* line 918 "" */
- yyt->Replicator.For->Expr.LV = false;
-/* line 918 "" */
- yyt->Replicator.From->Expr.LV = false;
-yyt->Replicator.From->Expr.PUIn=yyt->Replicator.PUIn;
-yyVisit1 (yyt->Replicator.From);
-yyt->Replicator.For->Expr.PUIn=yyt->Replicator.From->Expr.PUOut;
-yyVisit1 (yyt->Replicator.For);
-/* line 986 "" */
- yyt->Replicator.SE = CheckSimpleExpr(yyt->Replicator.From) && CheckSimpleExpr(yyt->Replicator.For);
-/* line 1014 "" */
- 
-    yyt->Replicator.ForLE = (yyt->Replicator.SE)?CreateLinExpr(yyt->Replicator.For):NULL;
-/* line 1013 "" */
- 
-    yyt->Replicator.FromLE = (yyt->Replicator.SE)?CreateLinExpr(yyt->Replicator.From):NULL;
-yyt->Replicator.PUOut=yyt->Replicator.For->Expr.PUOut;
-break;
-
-case kTagProList:
-yyt->TagProList.PUOut=yyt->TagProList.PUIn;
-break;
-
-case kNoTagPro:
-yyt->NoTagPro.PUOut=yyt->NoTagPro.PUIn;
-break;
-
-case kATagPro:
-yyt->ATagPro.Next->TagProList.PUIn=yyt->ATagPro.PUIn;
-yyVisit1 (yyt->ATagPro.Next);
-yyt->ATagPro.SeqProList->SeqProList.PUIn=yyt->ATagPro.Next->TagProList.PUOut;
-yyVisit1 (yyt->ATagPro.SeqProList);
-yyt->ATagPro.PUOut=yyt->ATagPro.SeqProList->SeqProList.PUOut;
-break;
-
-case kBy:
-break;
-
-case kByVal:
-break;
-
-case kByRef:
-break;
-
-case kByUndef:
-break;
-
-case kIdList:
-break;
-
-case kNoId:
-break;
-
-case kAnId:
-yyVisit1 (yyt->AnId.Next);
-break;
-
-case kType:
-yyt->Type.PUOut=yyt->Type.PUIn;
-break;
-
-case kArray:
-/* line 919 "" */
- yyt->Array.Expr->Expr.LV = false;
-yyt->Array.Expr->Expr.PUIn=yyt->Array.PUIn;
-yyVisit1 (yyt->Array.Expr);
-yyt->Array.Type->Type.PUIn=yyt->Array.Expr->Expr.PUOut;
-yyVisit1 (yyt->Array.Type);
-yyt->Array.PUOut=yyt->Array.Type->Type.PUOut;
-/* line 966 "" */
- yyt->Array.SE = CheckSimpleExpr(yyt->Array.Expr);
-/* line 1009 "" */
- yyt->Array.LE = (yyt->Array.SE) ? CreateLinExpr(yyt->Array.Expr):NULL;
-break;
-
-case kUserArray:
-/* line 919 "" */
- yyt->UserArray.Expr->Expr.LV = false;
-yyt->UserArray.Expr->Expr.PUIn=yyt->UserArray.PUIn;
-yyVisit1 (yyt->UserArray.Expr);
-yyt->UserArray.Type->Type.PUIn=yyt->UserArray.Expr->Expr.PUOut;
-yyVisit1 (yyt->UserArray.Type);
-yyt->UserArray.PUOut=yyt->UserArray.Type->Type.PUOut;
-/* line 966 "" */
- yyt->UserArray.SE = CheckSimpleExpr(yyt->UserArray.Expr);
-/* line 1009 "" */
- yyt->UserArray.LE = (yyt->UserArray.SE) ? CreateLinExpr(yyt->UserArray.Expr):NULL;
-break;
-
-case kChan:
-yyt->Chan.Protocol->Protocol.PUIn=yyt->Chan.PUIn;
-yyVisit1 (yyt->Chan.Protocol);
-yyt->Chan.PUOut=yyt->Chan.Protocol->Protocol.PUOut;
-break;
-
-case kTimer:
-yyt->Timer.PUOut=yyt->Timer.PUIn;
-break;
-
-case kUntyped:
-yyt->Untyped.PUOut=yyt->Untyped.PUIn;
-break;
-
-case kUntypedByte:
-yyt->UntypedByte.PUOut=yyt->UntypedByte.PUIn;
-break;
-
-case kUntypedReal:
-yyt->UntypedReal.PUOut=yyt->UntypedReal.PUIn;
-break;
-
-case kUntypedInteger:
-yyt->UntypedInteger.PUOut=yyt->UntypedInteger.PUIn;
-break;
-
-case kUntypedInt:
-yyt->UntypedInt.PUOut=yyt->UntypedInt.PUIn;
-break;
-
-case kUntypedHex:
-yyt->UntypedHex.PUOut=yyt->UntypedHex.PUIn;
-break;
-
-case kPrimitive:
-yyt->Primitive.PUOut=yyt->Primitive.PUIn;
-break;
-
-case kNumeric:
-yyt->Numeric.PUOut=yyt->Numeric.PUIn;
-break;
-
-case kInteger:
-yyt->Integer.PUOut=yyt->Integer.PUIn;
-break;
-
-case kInt:
-yyt->Int.PUOut=yyt->Int.PUIn;
-break;
-
-case kUserInt:
-yyt->UserInt.PUOut=yyt->UserInt.PUIn;
-break;
-
-case kInt16:
-yyt->Int16.PUOut=yyt->Int16.PUIn;
-break;
-
-case kUserInt16:
-yyt->UserInt16.PUOut=yyt->UserInt16.PUIn;
-break;
-
-case kInt32:
-yyt->Int32.PUOut=yyt->Int32.PUIn;
-break;
-
-case kUserInt32:
-yyt->UserInt32.PUOut=yyt->UserInt32.PUIn;
-break;
-
-case kInt64:
-yyt->Int64.PUOut=yyt->Int64.PUIn;
-break;
-
-case kUserInt64:
-yyt->UserInt64.PUOut=yyt->UserInt64.PUIn;
-break;
-
-case kReal:
-yyt->Real.PUOut=yyt->Real.PUIn;
-break;
-
-case kReal32:
-yyt->Real32.PUOut=yyt->Real32.PUIn;
-break;
-
-case kUserReal32:
-yyt->UserReal32.PUOut=yyt->UserReal32.PUIn;
-break;
-
-case kReal64:
-yyt->Real64.PUOut=yyt->Real64.PUIn;
-break;
-
-case kUserReal64:
-yyt->UserReal64.PUOut=yyt->UserReal64.PUIn;
-break;
-
-case kByte:
-yyt->Byte.PUOut=yyt->Byte.PUIn;
-break;
-
-case kUserByte:
-yyt->UserByte.PUOut=yyt->UserByte.PUIn;
-break;
-
-case kBool:
-yyt->Bool.PUOut=yyt->Bool.PUIn;
-break;
-
-case kUserBool:
-yyt->UserBool.PUOut=yyt->UserBool.PUIn;
-break;
-
-case kUserStructTypes:
-yyt->UserStructTypes.FieldList->FieldList.PUIn=yyt->UserStructTypes.PUIn;
-yyVisit1 (yyt->UserStructTypes.FieldList);
-yyt->UserStructTypes.PUOut=yyt->UserStructTypes.FieldList->FieldList.PUOut;
-break;
-
-case kUserDataTypes:
-yyt->UserDataTypes.FieldList->FieldList.PUIn=yyt->UserDataTypes.PUIn;
-yyVisit1 (yyt->UserDataTypes.FieldList);
-yyt->UserDataTypes.PUOut=yyt->UserDataTypes.FieldList->FieldList.PUOut;
-break;
-
-case kUserRecord:
-yyt->UserRecord.FieldList->FieldList.PUIn=yyt->UserRecord.PUIn;
-yyVisit1 (yyt->UserRecord.FieldList);
-yyt->UserRecord.PUOut=yyt->UserRecord.FieldList->FieldList.PUOut;
-break;
-
-case kUserPackedRecord:
-yyt->UserPackedRecord.FieldList->FieldList.PUIn=yyt->UserPackedRecord.PUIn;
-yyVisit1 (yyt->UserPackedRecord.FieldList);
-yyt->UserPackedRecord.PUOut=yyt->UserPackedRecord.FieldList->FieldList.PUOut;
-break;
-
-case kUserUnion:
-yyt->UserUnion.FieldList->FieldList.PUIn=yyt->UserUnion.PUIn;
-yyVisit1 (yyt->UserUnion.FieldList);
-yyt->UserUnion.PUOut=yyt->UserUnion.FieldList->FieldList.PUOut;
-break;
-
-case kUserChanRecord:
-yyt->UserChanRecord.FieldList->FieldList.PUIn=yyt->UserChanRecord.PUIn;
-yyVisit1 (yyt->UserChanRecord.FieldList);
-yyt->UserChanRecord.PUOut=yyt->UserChanRecord.FieldList->FieldList.PUOut;
-break;
-
-case kTypeList:
-yyt->TypeList.PUOut=yyt->TypeList.PUIn;
-break;
-
-case kNoType:
-yyt->NoType.PUOut=yyt->NoType.PUIn;
-break;
-
-case kAType:
-yyt->AType.Next->TypeList.PUIn=yyt->AType.PUIn;
-yyVisit1 (yyt->AType.Next);
-yyt->AType.Type->Type.PUIn=yyt->AType.Next->TypeList.PUOut;
-yyVisit1 (yyt->AType.Type);
-yyt->AType.PUOut=yyt->AType.Type->Type.PUOut;
-break;
-
-case kFieldList:
-yyt->FieldList.PUOut=yyt->FieldList.PUIn;
-break;
-
-case kNoField:
-yyt->NoField.PUOut=yyt->NoField.PUIn;
-break;
-
-case kAField:
-yyt->AField.Next->FieldList.PUIn=yyt->AField.PUIn;
-yyVisit1 (yyt->AField.Next);
-yyt->AField.Type->Type.PUIn=yyt->AField.Next->FieldList.PUOut;
-yyVisit1 (yyt->AField.Type);
-yyt->AField.PUOut=yyt->AField.Type->Type.PUOut;
-break;
-
-case kProtocol:
-yyt->Protocol.PUOut=yyt->Protocol.PUIn;
-break;
-
-case kAny:
-yyt->Any.PUOut=yyt->Any.PUIn;
-break;
-
-case kNamed:
-yyt->Named.PUOut=yyt->Named.PUIn;
-break;
-
-case kSimple:
-yyt->Simple.Type->Type.PUIn=yyt->Simple.PUIn;
-yyVisit1 (yyt->Simple.Type);
-yyt->Simple.PUOut=yyt->Simple.Type->Type.PUOut;
-break;
-
-case kCounted:
-yyt->Counted.Length->Type.PUIn=yyt->Counted.PUIn;
-yyVisit1 (yyt->Counted.Length);
-yyt->Counted.Type->Type.PUIn=yyt->Counted.Length->Type.PUOut;
-yyVisit1 (yyt->Counted.Type);
-yyt->Counted.PUOut=yyt->Counted.Type->Type.PUOut;
-break;
-
-case kSeqProList:
-yyt->SeqProList.PUOut=yyt->SeqProList.PUIn;
-break;
-
-case kNoSeqPro:
-yyt->NoSeqPro.PUOut=yyt->NoSeqPro.PUIn;
-break;
-
-case kASeqPro:
-yyt->ASeqPro.Next->SeqProList.PUIn=yyt->ASeqPro.PUIn;
-yyVisit1 (yyt->ASeqPro.Next);
-yyt->ASeqPro.Protocol->Protocol.PUIn=yyt->ASeqPro.Next->SeqProList.PUOut;
-yyVisit1 (yyt->ASeqPro.Protocol);
-yyt->ASeqPro.PUOut=yyt->ASeqPro.Protocol->Protocol.PUOut;
-break;
-
-case kExpr:
-yyt->Expr.PUOut=yyt->Expr.PUIn;
-break;
-
-case kBinary:
-yyVisit1 (yyt->Binary.Op);
-yyt->Binary.Rop->Expr.LV=yyt->Binary.LV;
-yyt->Binary.Lop->Expr.LV=yyt->Binary.LV;
-yyt->Binary.Lop->Expr.PUIn=yyt->Binary.PUIn;
-yyVisit1 (yyt->Binary.Lop);
-yyt->Binary.Rop->Expr.PUIn=yyt->Binary.Lop->Expr.PUOut;
-yyVisit1 (yyt->Binary.Rop);
-yyt->Binary.PUOut=yyt->Binary.Rop->Expr.PUOut;
-break;
-
-case kUnary:
-yyVisit1 (yyt->Unary.Op);
-yyt->Unary.Expr->Expr.LV=yyt->Unary.LV;
-/* line 858 "" */
- 
-      if (Tree_IsType(yyt->Unary.Op,kSize)) 
-	yyt->Unary.Expr->Expr.PUIn=NoParUsage;
-      else
-	yyt->Unary.Expr->Expr.PUIn=yyt->Unary.PUIn; 
-    
-yyVisit1 (yyt->Unary.Expr);
-/* line 865 "" */
- 
-      if (Tree_IsType(yyt->Unary.Op,kSize))
-	yyt->Unary.PUOut=yyt->Unary.PUIn;
-      else
-	yyt->Unary.PUOut=yyt->Unary.Expr->Expr.PUIn;
-    
-break;
-
-case kConst:
-yyt->Const.Type->Type.PUIn=yyt->Const.PUIn;
-yyVisit1 (yyt->Const.Type);
-yyt->Const.PUOut=yyt->Const.Type->Type.PUOut;
-break;
-
-case kValof:
-yyt->Valof.ExprList->ExprList.LV=yyt->Valof.LV;
-/* line 883 "" */
- yyt->Valof.ExprList->ExprList.PAR = false;
-/* line 776 "" */
- 
-    yyt->Valof.SpecList->SpecList.PUIn = DEP(CreateUsage(yyt->Valof.Pos),yyt->Valof.PUIn);
-yyVisit1 (yyt->Valof.SpecList);
-yyt->Valof.Process->Process.PUIn=yyt->Valof.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->Valof.Process);
-yyt->Valof.ExprList->ExprList.PUIn=yyt->Valof.Process->Process.PUOut;
-yyVisit1 (yyt->Valof.ExprList);
-/* line 777 "" */
- 
-    yyt->Valof.PUOut = CombineUsage(yyt->Valof.PUIn,yyt->Valof.ExprList->ExprList.PUOut,SELF->Valof.VS);
-break;
-
-case kFuncCall:
-/* line 937 "" */
-AddLValues(yyt->FuncCall.ExprList,false,false);
-/* line 885 "" */
- yyt->FuncCall.ExprList->ExprList.PAR = false;
-yyt->FuncCall.ExprList->ExprList.PUIn=yyt->FuncCall.PUIn;
-yyVisit1 (yyt->FuncCall.ExprList);
-/* line 876 "" */
- yyt->FuncCall.PUOut = CombineFuncUsage(yyt->FuncCall.PUIn,SymbolKind(yyt->FuncCall.Sym));
-break;
-
-case kElementalExpr:
-/* line 1084 "" */
- yyt->ElementalExpr.Elemental->Elemental.RVL = NoTree;
-yyt->ElementalExpr.Elemental->Elemental.LV=yyt->ElementalExpr.LV;
-yyt->ElementalExpr.Elemental->Elemental.PUIn=yyt->ElementalExpr.PUIn;
-yyVisit1 (yyt->ElementalExpr.Elemental);
-/* line 844 "" */
-
-yyt->ElementalExpr.PUOut=yyt->ElementalExpr.Elemental->Elemental.PUOut;
-/* line 845 "" */
-if (! ( (yyt->ElementalExpr.LV) )) { AddReadUsage(yyt->ElementalExpr.PUOut, yyt->ElementalExpr.Elemental)
-    ; }
-else
-/* line 846 "" */
-if (! ( (AddWriteUsage(yyt->ElementalExpr.PUIn,yyt->ElementalExpr.Elemental)||(!yyt->ElementalExpr.PAR)) )) { Message("Violation of occam usage rules",(IS_Mode(xxUsageWarnings))?xxWarning:xxError,yyt->ElementalExpr.Elemental->Elemental.Pos); }
-break;
-
-case kDefault:
-yyt->Default.PUOut=yyt->Default.PUIn;
-break;
-
-case kConvert:
-yyt->Convert.Type->Type.PUIn=yyt->Convert.PUIn;
-yyt->Convert.Expr->Expr.LV=yyt->Convert.LV;
-yyVisit1 (yyt->Convert.Type);
-yyt->Convert.Expr->Expr.PUIn=yyt->Convert.Type->Type.PUOut;
-yyVisit1 (yyt->Convert.Expr);
-yyt->Convert.PUOut=yyt->Convert.Expr->Expr.PUOut;
-break;
-
-case kRound:
-yyt->Round.Type->Type.PUIn=yyt->Round.PUIn;
-yyt->Round.Expr->Expr.LV=yyt->Round.LV;
-yyVisit1 (yyt->Round.Type);
-yyt->Round.Expr->Expr.PUIn=yyt->Round.Type->Type.PUOut;
-yyVisit1 (yyt->Round.Expr);
-yyt->Round.PUOut=yyt->Round.Expr->Expr.PUOut;
-break;
-
-case kTrunc:
-yyt->Trunc.Type->Type.PUIn=yyt->Trunc.PUIn;
-yyt->Trunc.Expr->Expr.LV=yyt->Trunc.LV;
-yyVisit1 (yyt->Trunc.Type);
-yyt->Trunc.Expr->Expr.PUIn=yyt->Trunc.Type->Type.PUOut;
-yyVisit1 (yyt->Trunc.Expr);
-yyt->Trunc.PUOut=yyt->Trunc.Expr->Expr.PUOut;
-break;
-
-case kMostPos:
-yyt->MostPos.Type->Type.PUIn=yyt->MostPos.PUIn;
-yyVisit1 (yyt->MostPos.Type);
-yyt->MostPos.PUOut=yyt->MostPos.Type->Type.PUOut;
-break;
-
-case kMostNeg:
-yyt->MostNeg.Type->Type.PUIn=yyt->MostNeg.PUIn;
-yyVisit1 (yyt->MostNeg.Type);
-yyt->MostNeg.PUOut=yyt->MostNeg.Type->Type.PUOut;
-break;
-
-case kCountArray:
-yyt->CountArray.Expr->Expr.LV=yyt->CountArray.LV;
-yyt->CountArray.Length->Expr.LV=yyt->CountArray.LV;
-yyt->CountArray.Length->Expr.PUIn=yyt->CountArray.PUIn;
-yyVisit1 (yyt->CountArray.Length);
-yyt->CountArray.Expr->Expr.PUIn=yyt->CountArray.Length->Expr.PUOut;
-yyVisit1 (yyt->CountArray.Expr);
-yyt->CountArray.PUOut=yyt->CountArray.Expr->Expr.PUOut;
-break;
-
-case kUnBound:
-yyt->UnBound.PUOut=yyt->UnBound.PUIn;
-break;
-
-case kBytesIn:
-yyt->BytesIn.PUOut=yyt->BytesIn.PUIn;
-break;
-
-case kBytesInType:
-yyt->BytesInType.Type->Type.PUIn=yyt->BytesInType.PUIn;
-yyVisit1 (yyt->BytesInType.Type);
-yyt->BytesInType.PUOut=yyt->BytesInType.Type->Type.PUOut;
-break;
-
-case kBytesInExpr:
-yyt->BytesInExpr.Expr->Expr.LV=yyt->BytesInExpr.LV;
-yyt->BytesInExpr.Expr->Expr.PUIn=yyt->BytesInExpr.PUIn;
-yyVisit1 (yyt->BytesInExpr.Expr);
-yyt->BytesInExpr.PUOut=yyt->BytesInExpr.Expr->Expr.PUOut;
-break;
-
-case kSizeOf:
-yyt->SizeOf.Type->Type.PUIn=yyt->SizeOf.PUIn;
-yyVisit1 (yyt->SizeOf.Type);
-yyt->SizeOf.PUOut=yyt->SizeOf.Type->Type.PUOut;
-break;
-
-case kOffsetOf:
-yyt->OffsetOf.Type->Type.PUIn=yyt->OffsetOf.PUIn;
-/* line 1092 "" */
- yyt->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.RVL = NoTree;
-yyt->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.LV=yyt->OffsetOf.LV;
-yyVisit1 (yyt->OffsetOf.Type);
-yyt->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.PUIn=yyt->OffsetOf.Type->Type.PUOut;
-yyVisit1 (yyt->OffsetOf.UnmappedIdentifier);
-yyt->OffsetOf.PUOut=yyt->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.PUOut;
-break;
-
-case kStringElement:
-/* line 975 "" */
- yyt->StringElement.SE = false;
-yyt->StringElement.PUOut=yyt->StringElement.PUIn;
-break;
-
-case kString:
-/* line 976 "" */
- yyt->String.SE = CheckSimpleExpr(ExprType(SELF)->Array.Expr);
-/* line 1034 "" */
-
-    yyt->String.LE = (yyt->String.SE) ? CreateLinExpr(ExprType(SELF)->Array.Expr):NULL;
-/* line 1035 "" */
-if (! ( false )) { TransferLinExpr(ExprType(SELF),yyt->String.LE,yyt->String.SE); }
-yyt->String.Type->Type.PUIn=yyt->String.PUIn;
-yyVisit1 (yyt->String.Type);
-yyt->String.PUOut=yyt->String.Type->Type.PUOut;
-break;
-
-case kStringSubscript:
-yyt->StringSubscript.Next->StringElement.LV=yyt->StringSubscript.LV;
-yyt->StringSubscript.Next->StringElement.PUIn=yyt->StringSubscript.PUIn;
-yyVisit1 (yyt->StringSubscript.Next);
-/* line 978 "" */
-  yyt->StringSubscript.SE = CheckSimpleExpr(yyt->StringSubscript.Expr);
-/* line 1048 "" */
- 
-    yyt->StringSubscript.LE = (yyt->StringSubscript.SE) ? CreateLinExpr(yyt->StringSubscript.Expr):NULL;
-/* line 1049 "" */
-if (! ( DEP(!(yyt->StringSubscript.SE && !IsConstInt(yyt->StringSubscript.Expr)),yyt->StringSubscript.Next->StringElement.SE) )) { SubscriptCheckLinExpr(SELF,yyt->StringSubscript.LE,ExprType(yyt->StringSubscript.Next)); }
-/* line 927 "" */
- yyt->StringSubscript.Expr->Expr.LV = false;
-yyt->StringSubscript.Expr->Expr.PUIn=yyt->StringSubscript.Next->StringElement.PUOut;
-yyVisit1 (yyt->StringSubscript.Expr);
-yyt->StringSubscript.PUOut=yyt->StringSubscript.Expr->Expr.PUOut;
-break;
-
-case kStringRange:
-/* line 977 "" */
- yyt->StringRange.SE = CheckSimpleExpr(ExprType(SELF)->Array.Expr);
-/* line 1040 "" */
- yyt->StringRange.ForLE = (yyt->StringRange.SE)?CreateLinExpr(yyt->StringRange.For):NULL;
-/* line 1040 "" */
- yyt->StringRange.FromLE = (yyt->StringRange.SE)?CreateLinExpr(yyt->StringRange.From):NULL;
-/* line 1042 "" */
-if (! ( (!yyt->StringRange.SE) )) { RangeCheckLinExpr(SELF,yyt->StringRange.FromLE,yyt->StringRange.ForLE,ExprType(yyt->StringRange.Next)); }
-/* line 928 "" */
- yyt->StringRange.For->Expr.LV = false;
-/* line 928 "" */
- yyt->StringRange.From->Expr.LV = false;
-yyt->StringRange.Next->StringElement.LV=yyt->StringRange.LV;
-yyt->StringRange.Next->StringElement.PUIn=yyt->StringRange.PUIn;
-yyVisit1 (yyt->StringRange.Next);
-yyt->StringRange.From->Expr.PUIn=yyt->StringRange.Next->StringElement.PUOut;
-yyVisit1 (yyt->StringRange.From);
-yyt->StringRange.For->Expr.PUIn=yyt->StringRange.From->Expr.PUOut;
-yyVisit1 (yyt->StringRange.For);
-/* line 1041 "" */
-if (! ( DEP(false,yyt->StringRange.Next->StringElement.SE) )) { TransferLinExpr(ExprType(SELF),yyt->StringRange.ForLE,yyt->StringRange.SE); }
-yyt->StringRange.PUOut=yyt->StringRange.For->Expr.PUOut;
-break;
-
-case kElemental:
-/* line 968 "" */
- yyt->Elemental.SE = false ;
-yyt->Elemental.PUOut=yyt->Elemental.PUIn;
-break;
-
-case kTableElement:
-/* line 980 "" */
- yyt->TableElement.SE = false;
-yyt->TableElement.PUOut=yyt->TableElement.PUIn;
-break;
-
-case kTable:
-/* line 923 "" */
-AddLValues(yyt->Table.ExprList,yyt->Table.LV,yyt->Table.LV);
-/* line 982 "" */
- yyt->Table.SE = (Tree_IsType(ElementalType(SELF),kArray)) ? CheckSimpleExpr(ElementalType(SELF)->Array.Expr) : false;
-/* line 1055 "" */
- 
-    yyt->Table.LE = (yyt->Table.SE) ? CreateLinExpr(ElementalType(SELF)->Array.Expr):NULL;
-/* line 1056 "" */
-if (! ( DEP(false,yyt->Table.ExprList->ExprList.LV) )) { TransferLinExpr(ElementalType(SELF),yyt->Table.LE,yyt->Table.SE); }
-/* line 884 "" */
- yyt->Table.ExprList->ExprList.PAR = false;
-/* line 811 "" */
- 
-    yyt->Table.ExprList->ExprList.PUIn=CreateUsage(yyt->Table.Pos);
-yyVisit1 (yyt->Table.ExprList);
-/* line 812 "" */
- yyt->Table.PUOut = (yyt->Table.PUIn==NoParUsage)?NoParUsage : CombineUsage(yyt->Table.PUIn,yyt->Table.ExprList->ExprList.PUOut,BIGDEPTH); 
-break;
-
-case kUserLiteral:
-/* line 923 "" */
-AddLValues(yyt->UserLiteral.ExprList,yyt->UserLiteral.LV,yyt->UserLiteral.LV);
-/* line 981 "" */
- yyt->UserLiteral.SE = false;
-/* line 1055 "" */
- 
-    yyt->UserLiteral.LE = (yyt->UserLiteral.SE) ? CreateLinExpr(ElementalType(SELF)->Array.Expr):NULL;
-/* line 1056 "" */
-if (! ( DEP(false,yyt->UserLiteral.ExprList->ExprList.LV) )) { TransferLinExpr(ElementalType(SELF),yyt->UserLiteral.LE,yyt->UserLiteral.SE); }
-/* line 735 "" */
-
-    yyt->UserLiteral.ExprList->ExprList.PAR = false;
-/* line 811 "" */
- 
-    yyt->UserLiteral.ExprList->ExprList.PUIn=CreateUsage(yyt->UserLiteral.Pos);
-yyVisit1 (yyt->UserLiteral.ExprList);
-yyt->UserLiteral.Type->Type.PUIn=yyt->UserLiteral.ExprList->ExprList.PUOut;
-yyVisit1 (yyt->UserLiteral.Type);
-/* line 812 "" */
- yyt->UserLiteral.PUOut = (yyt->UserLiteral.PUIn==NoParUsage)?NoParUsage : CombineUsage(yyt->UserLiteral.PUIn,yyt->UserLiteral.ExprList->ExprList.PUOut,BIGDEPTH); 
-break;
-
-case kTableExpr:
-yyt->TableExpr.Expr->Expr.LV=yyt->TableExpr.LV;
-yyt->TableExpr.Expr->Expr.PUIn=yyt->TableExpr.PUIn;
-yyVisit1 (yyt->TableExpr.Expr);
-/* line 980 "" */
- yyt->TableExpr.SE = false;
-yyt->TableExpr.PUOut=yyt->TableExpr.Expr->Expr.PUOut;
-break;
-
-case kTableSubscript:
-/* line 1085 "" */
- yyt->TableSubscript.Next->TableElement.RVL = SELF;
-yyt->TableSubscript.Next->TableElement.LV=yyt->TableSubscript.LV;
-yyt->TableSubscript.Next->TableElement.PUIn=yyt->TableSubscript.PUIn;
-yyVisit1 (yyt->TableSubscript.Next);
-/* line 984 "" */
-  yyt->TableSubscript.SE = CheckSimpleExpr(yyt->TableSubscript.Expr);
-/* line 1069 "" */
- 
-    yyt->TableSubscript.LE = (yyt->TableSubscript.SE) ? CreateLinExpr(yyt->TableSubscript.Expr):NULL;
-/* line 1070 "" */
-if (! ( DEP(!(yyt->TableSubscript.SE && !IsConstInt(yyt->TableSubscript.Expr)),yyt->TableSubscript.Next->TableElement.SE) )) { SubscriptCheckLinExpr(SELF,yyt->TableSubscript.LE,ElementType(yyt->TableSubscript.Next)); }
-/* line 924 "" */
- yyt->TableSubscript.Expr->Expr.LV = false;
-yyt->TableSubscript.Expr->Expr.PUIn=yyt->TableSubscript.Next->TableElement.PUOut;
-yyVisit1 (yyt->TableSubscript.Expr);
-yyt->TableSubscript.PUOut=yyt->TableSubscript.Expr->Expr.PUOut;
-break;
-
-case kTableRange:
-/* line 983 "" */
- yyt->TableRange.SE = CheckSimpleExpr(yyt->TableRange.From) && CheckSimpleExpr(yyt->TableRange.For);
-/* line 1061 "" */
- yyt->TableRange.ForLE = (yyt->TableRange.SE)?CreateLinExpr(yyt->TableRange.For):NULL;
-/* line 1061 "" */
- yyt->TableRange.FromLE = (yyt->TableRange.SE)?CreateLinExpr(yyt->TableRange.From):NULL;
-/* line 1063 "" */
-if (! ( (!yyt->TableRange.SE) )) { RangeCheckLinExpr(SELF,yyt->TableRange.FromLE,yyt->TableRange.ForLE,ElementType(yyt->TableRange.Next)); }
-/* line 925 "" */
- yyt->TableRange.For->Expr.LV = false;
-/* line 925 "" */
- yyt->TableRange.From->Expr.LV = false;
-/* line 1086 "" */
- yyt->TableRange.Next->TableElement.RVL = SELF;
-yyt->TableRange.Next->TableElement.LV=yyt->TableRange.LV;
-yyt->TableRange.Next->TableElement.PUIn=yyt->TableRange.PUIn;
-yyVisit1 (yyt->TableRange.Next);
-yyt->TableRange.From->Expr.PUIn=yyt->TableRange.Next->TableElement.PUOut;
-yyVisit1 (yyt->TableRange.From);
-yyt->TableRange.For->Expr.PUIn=yyt->TableRange.From->Expr.PUOut;
-yyVisit1 (yyt->TableRange.For);
-/* line 1062 "" */
-if (! ( DEP(false,yyt->TableRange.Next->TableElement.SE) )) { TransferLinExpr(ElementalType(SELF),yyt->TableRange.ForLE,yyt->TableRange.SE); }
-yyt->TableRange.PUOut=yyt->TableRange.For->Expr.PUOut;
-break;
-
-case kElement:
-/* line 970 "" */
- yyt->Element.SE = false ;
-yyt->Element.PUOut=yyt->Element.PUIn;
-break;
-
-case kIdentifier:
-/* line 971 "" */
- yyt->Identifier.SE = false;
-yyt->Identifier.PUOut=yyt->Identifier.PUIn;
-break;
-
-case kUnmappedIdentifier:
-/* line 971 "" */
- yyt->UnmappedIdentifier.SE = false;
-yyt->UnmappedIdentifier.PUOut=yyt->UnmappedIdentifier.PUIn;
-break;
-
-case kElementAccess:
-/* line 1087 "" */
- yyt->ElementAccess.Next->Element.RVL = SELF;
-yyt->ElementAccess.Next->Element.LV=yyt->ElementAccess.LV;
-yyt->ElementAccess.Next->Element.PUIn=yyt->ElementAccess.PUIn;
-yyVisit1 (yyt->ElementAccess.Next);
-/* line 970 "" */
- yyt->ElementAccess.SE = false ;
-yyt->ElementAccess.PUOut=yyt->ElementAccess.Next->Element.PUOut;
-break;
-
-case kSubscript:
-/* line 1087 "" */
- yyt->Subscript.Next->Element.RVL = SELF;
-yyt->Subscript.Next->Element.LV=yyt->Subscript.LV;
-yyt->Subscript.Next->Element.PUIn=yyt->Subscript.PUIn;
-yyVisit1 (yyt->Subscript.Next);
-/* line 973 "" */
-  yyt->Subscript.SE = CheckSimpleExpr(yyt->Subscript.Expr);
-/* line 1027 "" */
- 
-    yyt->Subscript.LE = (yyt->Subscript.SE) ? CreateLinExpr(yyt->Subscript.Expr):NULL;
-/* line 1028 "" */
-if (! ( DEP(!(yyt->Subscript.SE && !IsConstInt(yyt->Subscript.Expr)),yyt->Subscript.Next->Element.SE) )) { SubscriptCheckLinExpr(SELF,yyt->Subscript.LE,ElementType(yyt->Subscript.Next)); }
-/* line 920 "" */
- yyt->Subscript.Expr->Expr.LV = false;
-yyt->Subscript.Expr->Expr.PUIn=yyt->Subscript.Next->Element.PUOut;
-yyVisit1 (yyt->Subscript.Expr);
-yyt->Subscript.PUOut=yyt->Subscript.Expr->Expr.PUOut;
-break;
-
-case kRange:
-/* line 972 "" */
- yyt->Range.SE = CheckSimpleExpr(yyt->Range.From) && CheckSimpleExpr(yyt->Range.For);
-/* line 1019 "" */
- yyt->Range.ForLE = (yyt->Range.SE)?CreateLinExpr(yyt->Range.For):NULL;
-/* line 1019 "" */
- yyt->Range.FromLE = (yyt->Range.SE)?CreateLinExpr(yyt->Range.From):NULL;
-/* line 1021 "" */
-if (! ( (!yyt->Range.SE) )) { RangeCheckLinExpr(SELF,yyt->Range.FromLE,yyt->Range.ForLE,ElementType(yyt->Range.Next)); }
-/* line 921 "" */
- yyt->Range.For->Expr.LV = false;
-/* line 921 "" */
- yyt->Range.From->Expr.LV = false;
-/* line 1087 "" */
- yyt->Range.Next->Element.RVL = SELF;
-yyt->Range.Next->Element.LV=yyt->Range.LV;
-yyt->Range.Next->Element.PUIn=yyt->Range.PUIn;
-yyVisit1 (yyt->Range.Next);
-yyt->Range.From->Expr.PUIn=yyt->Range.Next->Element.PUOut;
-yyVisit1 (yyt->Range.From);
-yyt->Range.For->Expr.PUIn=yyt->Range.From->Expr.PUOut;
-yyVisit1 (yyt->Range.For);
-/* line 1020 "" */
-if (! ( DEP(false,yyt->Range.Next->Element.SE) )) { TransferLinExpr(ElementType(SELF),yyt->Range.ForLE,yyt->Range.SE) ; }
-yyt->Range.PUOut=yyt->Range.For->Expr.PUOut;
-break;
-
-case kExprList:
-yyt->ExprList.PUOut=yyt->ExprList.PUIn;
-break;
-
-case kNoExpr:
-yyt->NoExpr.PUOut=yyt->NoExpr.PUIn;
-break;
-
-case kAnExpr:
-yyt->AnExpr.Next->ExprList.PUIn=yyt->AnExpr.PUIn;
-yyt->AnExpr.Expr->Expr.LV=yyt->AnExpr.LV;
-/* line 944 "" */
-
-yyt->AnExpr.Next->ExprList.PAR=yyt->AnExpr.PAR;
-yyVisit1 (yyt->AnExpr.Next);
-yyt->AnExpr.Expr->Expr.PUIn=yyt->AnExpr.Next->ExprList.PUOut;
-yyVisit1 (yyt->AnExpr.Expr);
-yyt->AnExpr.PUOut=yyt->AnExpr.Expr->Expr.PUOut;
-/* line 852 "" */
-if (! ( !(yyt->AnExpr.LV && AddReadUsage(yyt->AnExpr.PUOut,yyt->AnExpr.Expr->ElementalExpr.Elemental)) )) { TempRequired(SELF)=false;; }
-break;
-
-case kOp:
-break;
-
-case kRelOp:
-break;
-
-case kLess:
-break;
-
-case kGreater:
-break;
-
-case kLessEqual:
-break;
-
-case kGreaterEqual:
-break;
-
-case kEqual:
-break;
-
-case kNotEqual:
-break;
-
-case kMathsOp:
-break;
-
-case kAdd:
-break;
-
-case kSubtract:
-break;
-
-case kMultiply:
-break;
-
-case kDivide:
-break;
-
-case kRem:
-break;
-
-case kBitOp:
-break;
-
-case kBitAnd:
-break;
-
-case kBitOr:
-break;
-
-case kBitEor:
-break;
-
-case kShiftOp:
-break;
-
-case kLeftShift:
-break;
-
-case kRightShift:
-break;
-
-case kUniOp:
-break;
-
-case kSize:
-break;
-
-case kBitNot:
-break;
-
-case kNot:
-break;
-
-case kClockOp:
-break;
-
-case kPlus:
-break;
-
-case kMinus:
-break;
-
-case kTimes:
-break;
-
-case kLogOp:
-break;
-
-case kAnd:
-break;
-
-case kOr:
-break;
-
-case kAfterOp:
-break;
-
-case kProcess:
-yyt->Process.SpecList->SpecList.PUIn=yyt->Process.PUIn;
-yyVisit1 (yyt->Process.SpecList);
-yyt->Process.PUOut=yyt->Process.SpecList->SpecList.PUOut;
-break;
-
-case kAssign:
-yyt->Assign.SpecList->SpecList.PUIn=yyt->Assign.PUIn;
-yyVisit1 (yyt->Assign.SpecList);
-/* line 820 "" */
- 
-    yyt->Assign.Rval->ExprList.PUIn = DEP(CreateUsage(yyt->Assign.Pos),yyt->Assign.SpecList->SpecList.PUOut);
-/* line 910 "" */
-AddLValues(yyt->Assign.Rval,false,false);
-/* line 819 "" */
- 
-    yyt->Assign.Rval->ExprList.PAR=false;
-yyVisit1 (yyt->Assign.Rval);
-/* line 821 "" */
- 
-    yyt->Assign.Lval->ExprList.PUIn = yyt->Assign.Rval->ExprList.PUOut;
-/* line 910 "" */
-AddLValues(yyt->Assign.Lval,true,true);
-/* line 818 "" */
- 
-    yyt->Assign.Lval->ExprList.PAR = true;
-yyVisit1 (yyt->Assign.Lval);
-/* line 822 "" */
-
-    yyt->Assign.PUOut = CombineUsage(yyt->Assign.SpecList->SpecList.PUOut,yyt->Assign.Lval->ExprList.PUOut,BIGDEPTH);
-break;
-
-case kAltType:
-yyt->AltType.SpecList->SpecList.PUIn=yyt->AltType.PUIn;
-yyVisit1 (yyt->AltType.SpecList);
-yyt->AltType.PUOut=yyt->AltType.SpecList->SpecList.PUOut;
-break;
-
-case kAlt:
-yyt->Alt.SpecList->SpecList.PUIn=yyt->Alt.PUIn;
-yyVisit1 (yyt->Alt.SpecList);
-yyt->Alt.AltList->AltList.PUIn=yyt->Alt.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->Alt.AltList);
-yyt->Alt.PUOut=yyt->Alt.AltList->AltList.PUOut;
-break;
-
-case kAltRep:
-yyt->AltRep.SpecList->SpecList.PUIn=yyt->AltRep.PUIn;
-yyVisit1 (yyt->AltRep.SpecList);
-yyt->AltRep.Replicator->Replicator.PUIn=yyt->AltRep.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->AltRep.Replicator);
-yyt->AltRep.AltList->AltList.PUIn=yyt->AltRep.Replicator->Replicator.PUOut;
-yyVisit1 (yyt->AltRep.AltList);
-yyt->AltRep.PUOut=yyt->AltRep.AltList->AltList.PUOut;
-break;
-
-case kParType:
-yyt->ParType.SpecList->SpecList.PUIn=yyt->ParType.PUIn;
-yyVisit1 (yyt->ParType.SpecList);
-yyt->ParType.PUOut=yyt->ParType.SpecList->SpecList.PUOut;
-break;
-
-case kPar:
-yyt->Par.ProcList->ProcList.Pos=yyt->Par.Pos;
-/* line 721 "" */
- 
-    yyt->Par.ProcList->ProcList.PAR = true;
-yyt->Par.SpecList->SpecList.PUIn=yyt->Par.PUIn;
-yyVisit1 (yyt->Par.SpecList);
-yyt->Par.ProcList->ProcList.PUIn=yyt->Par.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->Par.ProcList);
-/* line 722 "" */
-
-    yyt->Par.PUOut = CombineUsage(yyt->Par.PUIn,yyt->Par.ProcList->ProcList.PUOut,BIGDEPTH);
-break;
-
-case kParRep:
-yyt->ParRep.SpecList->SpecList.PUIn=yyt->ParRep.PUIn;
-yyVisit1 (yyt->ParRep.SpecList);
-yyt->ParRep.Replicator->Replicator.PUIn=yyt->ParRep.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->ParRep.Replicator);
-/* line 728 "" */
- 
-    yyt->ParRep.Process->Process.PUIn = DEP(CreateUsage(yyt->ParRep.Pos),yyt->ParRep.Replicator->Replicator.PUOut);
-yyVisit1 (yyt->ParRep.Process);
-/* line 729 "" */
- 
-    yyt->ParRep.PUOut = CheckRepUsage(yyt->ParRep.PUIn, yyt->ParRep.Process->Process.PUOut, yyt->ParRep.Replicator,yyt->ParRep.Pos, Symbol(yyt->ParRep.Sym).Depth);
-break;
-
-case kProcessor:
-/* line 915 "" */
- yyt->Processor.Expr->Expr.LV = false;
-yyt->Processor.SpecList->SpecList.PUIn=yyt->Processor.PUIn;
-yyVisit1 (yyt->Processor.SpecList);
-yyt->Processor.Expr->Expr.PUIn=yyt->Processor.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->Processor.Expr);
-yyt->Processor.Process->Process.PUIn=yyt->Processor.Expr->Expr.PUOut;
-yyVisit1 (yyt->Processor.Process);
-yyt->Processor.PUOut=yyt->Processor.Process->Process.PUOut;
-break;
-
-case kIfType:
-yyt->IfType.SpecList->SpecList.PUIn=yyt->IfType.PUIn;
-yyVisit1 (yyt->IfType.SpecList);
-yyt->IfType.PUOut=yyt->IfType.SpecList->SpecList.PUOut;
-break;
-
-case kIf:
-yyt->If.SpecList->SpecList.PUIn=yyt->If.PUIn;
-yyVisit1 (yyt->If.SpecList);
-yyt->If.ChoiceList->ChoiceList.PUIn=yyt->If.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->If.ChoiceList);
-yyt->If.PUOut=yyt->If.ChoiceList->ChoiceList.PUOut;
-break;
-
-case kIfRep:
-yyt->IfRep.SpecList->SpecList.PUIn=yyt->IfRep.PUIn;
-yyVisit1 (yyt->IfRep.SpecList);
-yyt->IfRep.Replicator->Replicator.PUIn=yyt->IfRep.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->IfRep.Replicator);
-yyt->IfRep.ChoiceList->ChoiceList.PUIn=yyt->IfRep.Replicator->Replicator.PUOut;
-yyVisit1 (yyt->IfRep.ChoiceList);
-yyt->IfRep.PUOut=yyt->IfRep.ChoiceList->ChoiceList.PUOut;
-break;
-
-case kInput:
-yyt->Input.SpecList->SpecList.PUIn=yyt->Input.PUIn;
-/* line 1088 "" */
- yyt->Input.Element->Element.RVL = NoTree;
-/* line 930 "" */
- yyt->Input.Element->Element.LV = true;
-yyVisit1 (yyt->Input.SpecList);
-yyt->Input.Element->Element.PUIn=yyt->Input.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->Input.Element);
-yyt->Input.ExprList->ExprList.PUIn=yyt->Input.Element->Element.PUOut;
-/* line 930 "" */
-AddLValues(yyt->Input.ExprList,true,false);
-/* line 886 "" */
- yyt->Input.ExprList->ExprList.PAR = false;
-yyVisit1 (yyt->Input.ExprList);
-/* line 877 "" */
-if (! ( AddWriteUsage(yyt->Input.ExprList->ExprList.PUOut,yyt->Input.Element))) {; }
-yyt->Input.PUOut=yyt->Input.ExprList->ExprList.PUOut;
-break;
-
-case kOutput:
-yyt->Output.SpecList->SpecList.PUIn=yyt->Output.PUIn;
-/* line 1089 "" */
- yyt->Output.Element->Element.RVL = NoTree;
-/* line 931 "" */
- yyt->Output.Element->Element.LV = true;
-yyVisit1 (yyt->Output.SpecList);
-yyt->Output.Element->Element.PUIn=yyt->Output.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->Output.Element);
-yyt->Output.ExprList->ExprList.PUIn=yyt->Output.Element->Element.PUOut;
-/* line 931 "" */
-AddLValues(yyt->Output.ExprList,false,false);
-/* line 887 "" */
- yyt->Output.ExprList->ExprList.PAR = false;
-yyVisit1 (yyt->Output.ExprList);
-/* line 878 "" */
-if (! ( AddWriteUsage(yyt->Output.ExprList->ExprList.PUOut,yyt->Output.Element))) {; }
-yyt->Output.PUOut=yyt->Output.ExprList->ExprList.PUOut;
-break;
-
-case kCaseIn:
-yyt->CaseIn.SpecList->SpecList.PUIn=yyt->CaseIn.PUIn;
-/* line 1090 "" */
- yyt->CaseIn.Element->Element.RVL = NoTree;
-/* line 933 "" */
- yyt->CaseIn.Element->Element.LV = true;
-yyVisit1 (yyt->CaseIn.SpecList);
-yyt->CaseIn.Element->Element.PUIn=yyt->CaseIn.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->CaseIn.Element);
-yyt->CaseIn.CaseList->CaseList.PUIn=yyt->CaseIn.Element->Element.PUOut;
-yyVisit1 (yyt->CaseIn.CaseList);
-/* line 879 "" */
-if (! ( AddWriteUsage(yyt->CaseIn.CaseList->CaseList.PUOut,yyt->CaseIn.Element))) {; }
-yyt->CaseIn.PUOut=yyt->CaseIn.CaseList->CaseList.PUOut;
-break;
-
-case kAfter:
-yyt->After.SpecList->SpecList.PUIn=yyt->After.PUIn;
-/* line 932 "" */
- yyt->After.Expr->Expr.LV = false;
-/* line 1091 "" */
- yyt->After.Element->Element.RVL = NoTree;
-/* line 932 "" */
- yyt->After.Element->Element.LV = true;
-yyVisit1 (yyt->After.SpecList);
-yyt->After.Element->Element.PUIn=yyt->After.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->After.Element);
-yyt->After.Expr->Expr.PUIn=yyt->After.Element->Element.PUOut;
-yyVisit1 (yyt->After.Expr);
-/* line 880 "" */
-if (! ( AddWriteUsage(yyt->After.Expr->Expr.PUOut,yyt->After.Element))) {; }
-yyt->After.PUOut=yyt->After.Expr->Expr.PUOut;
-break;
-
-case kSeqRep:
-yyt->SeqRep.SpecList->SpecList.PUIn=yyt->SeqRep.PUIn;
-yyVisit1 (yyt->SeqRep.SpecList);
-yyt->SeqRep.Replicator->Replicator.PUIn=yyt->SeqRep.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->SeqRep.Replicator);
-yyt->SeqRep.Process->Process.PUIn=yyt->SeqRep.Replicator->Replicator.PUOut;
-yyVisit1 (yyt->SeqRep.Process);
-yyt->SeqRep.PUOut=yyt->SeqRep.Process->Process.PUOut;
-break;
-
-case kSeq:
-yyt->Seq.SpecList->SpecList.PUIn=yyt->Seq.PUIn;
-yyt->Seq.ProcList->ProcList.Pos=yyt->Seq.Pos;
-/* line 715 "" */
- 
-    yyt->Seq.ProcList->ProcList.PAR = false;
-yyVisit1 (yyt->Seq.SpecList);
-yyt->Seq.ProcList->ProcList.PUIn=yyt->Seq.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->Seq.ProcList);
-yyt->Seq.PUOut=yyt->Seq.ProcList->ProcList.PUOut;
-break;
-
-case kCase:
-yyt->Case.SpecList->SpecList.PUIn=yyt->Case.PUIn;
-/* line 934 "" */
- yyt->Case.Selector->Expr.LV = false;
-yyVisit1 (yyt->Case.SpecList);
-yyt->Case.Selector->Expr.PUIn=yyt->Case.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->Case.Selector);
-yyt->Case.ChoiceList->ChoiceList.PUIn=yyt->Case.Selector->Expr.PUOut;
-yyVisit1 (yyt->Case.ChoiceList);
-yyt->Case.PUOut=yyt->Case.ChoiceList->ChoiceList.PUOut;
-break;
-
-case kWhile:
-yyt->While.SpecList->SpecList.PUIn=yyt->While.PUIn;
-/* line 935 "" */
- yyt->While.Expr->Expr.LV = false;
-yyVisit1 (yyt->While.SpecList);
-yyt->While.Expr->Expr.PUIn=yyt->While.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->While.Expr);
-yyt->While.Process->Process.PUIn=yyt->While.Expr->Expr.PUOut;
-yyVisit1 (yyt->While.Process);
-yyt->While.PUOut=yyt->While.Process->Process.PUOut;
-break;
-
-case kSkip:
-yyt->Skip.SpecList->SpecList.PUIn=yyt->Skip.PUIn;
-yyVisit1 (yyt->Skip.SpecList);
-yyt->Skip.PUOut=yyt->Skip.SpecList->SpecList.PUOut;
-break;
-
-case kStop:
-yyt->Stop.SpecList->SpecList.PUIn=yyt->Stop.PUIn;
-yyVisit1 (yyt->Stop.SpecList);
-yyt->Stop.PUOut=yyt->Stop.SpecList->SpecList.PUOut;
-break;
-
-case kInstance:
-yyt->Instance.SpecList->SpecList.PUIn=yyt->Instance.PUIn;
-yyVisit1 (yyt->Instance.SpecList);
-/* line 829 "" */
-
-    yyt->Instance.ExprList->ExprList.PUIn = DEP(CreateUsage(yyt->Instance.Pos),yyt->Instance.SpecList->SpecList.PUOut);
-/* line 936 "" */
-AddInstanceLValues(SymbolKind(yyt->Instance.Sym)->DefAProc.Formals,yyt->Instance.ExprList);
-/* line 828 "" */
- 
-    yyt->Instance.ExprList->ExprList.PAR = true;
-yyVisit1 (yyt->Instance.ExprList);
-/* line 830 "" */
-
-      if (Tree_IsType(SymbolKind(yyt->Instance.Sym),kDefProc)) 
-      {
-	AllowNoAbbrevInProc(yyt->Instance.Sym,yyt->Instance.Scope, SymbolKind(yyt->Instance.Sym)->DefProc.Process->Process.PUOut,yyt->Instance.Pos);
-	yyt->Instance.PUOut = CheckUsage(yyt->Instance.ExprList->ExprList.PUOut,SymbolKind(yyt->Instance.Sym)->DefProc.Process->Process.PUOut,yyt->Instance.Pos,Symbol(yyt->Instance.Sym).Depth);
-      } ; 
-      yyt->Instance.PUOut = CombineUsage(yyt->Instance.SpecList->SpecList.PUOut,yyt->Instance.ExprList->ExprList.PUOut,BIGDEPTH); 
-    
-break;
-
-case kCCode:
-yyt->CCode.SpecList->SpecList.PUIn=yyt->CCode.PUIn;
-yyVisit1 (yyt->CCode.SpecList);
-yyt->CCode.PUOut=yyt->CCode.SpecList->SpecList.PUOut;
-break;
-
-case kNullProcess:
-yyt->NullProcess.SpecList->SpecList.PUIn=yyt->NullProcess.PUIn;
-yyVisit1 (yyt->NullProcess.SpecList);
-yyt->NullProcess.PUOut=yyt->NullProcess.SpecList->SpecList.PUOut;
-break;
-
-case kAltList:
-yyt->AltList.PUOut=yyt->AltList.PUIn;
-break;
-
-case kNoAlt:
-yyt->NoAlt.PUOut=yyt->NoAlt.PUIn;
-break;
-
-case kAnAlts:
-yyt->AnAlts.SpecList->SpecList.PUIn=yyt->AnAlts.PUIn;
-yyVisit1 (yyt->AnAlts.SpecList);
-yyt->AnAlts.Next->AltList.PUIn=yyt->AnAlts.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->AnAlts.Next);
-yyt->AnAlts.PUOut=yyt->AnAlts.Next->AltList.PUOut;
-break;
-
-case kAnAlt:
-yyt->AnAlt.SpecList->SpecList.PUIn=yyt->AnAlt.PUIn;
-yyVisit1 (yyt->AnAlt.SpecList);
-yyt->AnAlt.Next->AltList.PUIn=yyt->AnAlt.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->AnAlt.Next);
-yyt->AnAlt.Guard->Guard.PUIn=yyt->AnAlt.Next->AltList.PUOut;
-yyVisit1 (yyt->AnAlt.Guard);
-yyt->AnAlt.PUOut=yyt->AnAlt.Guard->Guard.PUOut;
-break;
-
-case kANewAlt:
-yyt->ANewAlt.SpecList->SpecList.PUIn=yyt->ANewAlt.PUIn;
-yyVisit1 (yyt->ANewAlt.SpecList);
-yyt->ANewAlt.Next->AltList.PUIn=yyt->ANewAlt.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->ANewAlt.Next);
-yyt->ANewAlt.AltType->AltType.PUIn=yyt->ANewAlt.Next->AltList.PUOut;
-yyVisit1 (yyt->ANewAlt.AltType);
-yyt->ANewAlt.PUOut=yyt->ANewAlt.AltType->AltType.PUOut;
-break;
-
-case kGuard:
-/* line 940 "" */
- yyt->Guard.Expr->Expr.LV = false;
-yyt->Guard.Expr->Expr.PUIn=yyt->Guard.PUIn;
-yyVisit1 (yyt->Guard.Expr);
-yyt->Guard.PUOut=yyt->Guard.Expr->Expr.PUOut;
-break;
-
-case kAltInput:
-/* line 940 "" */
- yyt->AltInput.Expr->Expr.LV = false;
-yyt->AltInput.Expr->Expr.PUIn=yyt->AltInput.PUIn;
-yyVisit1 (yyt->AltInput.Expr);
-yyt->AltInput.Input->Input.PUIn=yyt->AltInput.Expr->Expr.PUOut;
-yyVisit1 (yyt->AltInput.Input);
-yyt->AltInput.Process->Process.PUIn=yyt->AltInput.Input->Input.PUOut;
-yyVisit1 (yyt->AltInput.Process);
-yyt->AltInput.PUOut=yyt->AltInput.Process->Process.PUOut;
-break;
-
-case kAltTimer:
-/* line 940 "" */
- yyt->AltTimer.Expr->Expr.LV = false;
-yyt->AltTimer.Expr->Expr.PUIn=yyt->AltTimer.PUIn;
-yyVisit1 (yyt->AltTimer.Expr);
-yyt->AltTimer.After->After.PUIn=yyt->AltTimer.Expr->Expr.PUOut;
-yyVisit1 (yyt->AltTimer.After);
-yyt->AltTimer.Process->Process.PUIn=yyt->AltTimer.After->After.PUOut;
-yyVisit1 (yyt->AltTimer.Process);
-yyt->AltTimer.PUOut=yyt->AltTimer.Process->Process.PUOut;
-break;
-
-case kAltCaseIn:
-/* line 940 "" */
- yyt->AltCaseIn.Expr->Expr.LV = false;
-yyt->AltCaseIn.Expr->Expr.PUIn=yyt->AltCaseIn.PUIn;
-yyVisit1 (yyt->AltCaseIn.Expr);
-yyt->AltCaseIn.CaseIn->CaseIn.PUIn=yyt->AltCaseIn.Expr->Expr.PUOut;
-yyVisit1 (yyt->AltCaseIn.CaseIn);
-yyt->AltCaseIn.PUOut=yyt->AltCaseIn.CaseIn->CaseIn.PUOut;
-break;
-
-case kNoInput:
-/* line 940 "" */
- yyt->NoInput.Expr->Expr.LV = false;
-yyt->NoInput.Expr->Expr.PUIn=yyt->NoInput.PUIn;
-yyVisit1 (yyt->NoInput.Expr);
-yyt->NoInput.Process->Process.PUIn=yyt->NoInput.Expr->Expr.PUOut;
-yyVisit1 (yyt->NoInput.Process);
-yyt->NoInput.PUOut=yyt->NoInput.Process->Process.PUOut;
-break;
-
-case kChoiceList:
-yyt->ChoiceList.PUOut=yyt->ChoiceList.PUIn;
-break;
-
-case kNoChoice:
-yyt->NoChoice.PUOut=yyt->NoChoice.PUIn;
-break;
-
-case kAChoices:
-yyt->AChoices.SpecList->SpecList.PUIn=yyt->AChoices.PUIn;
-yyVisit1 (yyt->AChoices.SpecList);
-yyt->AChoices.Next->ChoiceList.PUIn=yyt->AChoices.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->AChoices.Next);
-yyt->AChoices.PUOut=yyt->AChoices.Next->ChoiceList.PUOut;
-break;
-
-case kAChoice:
-yyt->AChoice.SpecList->SpecList.PUIn=yyt->AChoice.PUIn;
-yyVisit1 (yyt->AChoice.SpecList);
-yyt->AChoice.Next->ChoiceList.PUIn=yyt->AChoice.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->AChoice.Next);
-yyt->AChoice.ExprList->ExprList.PUIn=yyt->AChoice.Next->ChoiceList.PUOut;
-/* line 941 "" */
-AddLValues(yyt->AChoice.ExprList,false,false);
-/* line 888 "" */
- yyt->AChoice.ExprList->ExprList.PAR = false;
-yyVisit1 (yyt->AChoice.ExprList);
-yyt->AChoice.Process->Process.PUIn=yyt->AChoice.ExprList->ExprList.PUOut;
-yyVisit1 (yyt->AChoice.Process);
-yyt->AChoice.PUOut=yyt->AChoice.Process->Process.PUOut;
-break;
-
-case kANewIf:
-yyt->ANewIf.SpecList->SpecList.PUIn=yyt->ANewIf.PUIn;
-yyVisit1 (yyt->ANewIf.SpecList);
-yyt->ANewIf.Next->ChoiceList.PUIn=yyt->ANewIf.SpecList->SpecList.PUOut;
-yyVisit1 (yyt->ANewIf.Next);
-yyt->ANewIf.IfType->IfType.PUIn=yyt->ANewIf.Next->ChoiceList.PUOut;
-yyVisit1 (yyt->ANewIf.IfType);
-yyt->ANewIf.PUOut=yyt->ANewIf.IfType->IfType.PUOut;
-break;
-
-case kProcList:
-yyt->ProcList.PUOut=yyt->ProcList.PUIn;
-break;
-
-case kNoProcess:
-/* line 748 "" */
- 
-    yyt->NoProcess.PUOut = (yyt->NoProcess.PAR) ? CreateUsage(yyt->NoProcess.Pos) : yyt->NoProcess.PUIn;
-break;
-
-case kAProcess:
-yyt->AProcess.Next->ProcList.Pos=yyt->AProcess.Pos;
-yyt->AProcess.Next->ProcList.PAR=yyt->AProcess.PAR;
-yyt->AProcess.Next->ProcList.PUIn=yyt->AProcess.PUIn;
-yyVisit1 (yyt->AProcess.Next);
-/* line 741 "" */
- 
-    yyt->AProcess.Process->Process.PUIn = (yyt->AProcess.PAR) ? CreateUsage(yyt->AProcess.Pos) : yyt->AProcess.Next->ProcList.PUOut;
-yyVisit1 (yyt->AProcess.Process);
-/* line 742 "" */
- 
-    yyt->AProcess.PUOut = (yyt->AProcess.PAR) ? CheckUsage(yyt->AProcess.Next->ProcList.PUOut,yyt->AProcess.Process->Process.PUOut,yyt->AProcess.Process->Process.Pos,Symbol(yyt->AProcess.Sym).Depth) : yyt->AProcess.Next->ProcList.PUOut;
-break;
-
-case kCaseList:
-yyt->CaseList.PUOut=yyt->CaseList.PUIn;
-break;
-
-case kNoCase:
-yyt->NoCase.PUOut=yyt->NoCase.PUIn;
-break;
-
-case kACase:
-yyt->ACase.Next->CaseList.PUIn=yyt->ACase.PUIn;
-yyVisit1 (yyt->ACase.Next);
-yyt->ACase.SpecList->SpecList.PUIn=yyt->ACase.Next->CaseList.PUOut;
-yyVisit1 (yyt->ACase.SpecList);
-yyt->ACase.ExprList->ExprList.PUIn=yyt->ACase.SpecList->SpecList.PUOut;
-/* line 942 "" */
-AddLValues(yyt->ACase.ExprList,false,false);
-/* line 889 "" */
- yyt->ACase.ExprList->ExprList.PAR = false;
-yyVisit1 (yyt->ACase.ExprList);
-yyt->ACase.Process->Process.PUIn=yyt->ACase.ExprList->ExprList.PUOut;
-yyVisit1 (yyt->ACase.Process);
-yyt->ACase.PUOut=yyt->ACase.Process->Process.PUOut;
-break;
-
-case kAccessList:
-break;
-
-case kAnAccess:
-yyVisit1 (yyt->AnAccess.ElementList);
-yyVisit1 (yyt->AnAccess.Next);
-break;
-
-case kNoAccess:
-break;
-
-case kElementList:
-break;
-
-case kAnElement:
-yyVisit1 (yyt->AnElement.Next);
-/* line 1093 "" */
- yyt->AnElement.Element->Element.RVL = NoTree;
-/* line 945 "" */
-
-/* line 875 "" */
- Message("internal error- traversed AnElement node",xxFatal,yyt->AnElement.Element->Element.Pos); 
-yyVisit1 (yyt->AnElement.Element);
-break;
-
-case kNoElement:
-break;
- default: ;
- }
+    BeginParUsage();
+    InitOmega();
+    CheckUsageInOrder(node);
 }
 
-void BeginParUsageAg ()
+static void CheckUsageInOrder(tTree node)
 {
-/* line 694 "" */
+    switch (node->Kind) {    case kStart:
 
-  BeginParUsage();
+        node->Start.Process->Process.PUIn = CreateUsage(node->Start.Process->Process.Pos);
+        CheckUsageInOrder(node->Start.Process);
+        break;
 
-/* line 1004 "" */
+    case kSpecList:
+        node->SpecList.PUOut = node->SpecList.PUIn;
+        break;
 
-  InitOmega();
+    case kNoSpec:
+        node->NoSpec.PUOut = node->NoSpec.PUIn;
+        break;
 
-}
+    case kASpec:
+        node->ASpec.Spec->Spec.PUIn = node->ASpec.PUIn;
+        CheckUsageInOrder(node->ASpec.Spec);
+        node->ASpec.Next->SpecList.PUIn = node->ASpec.Spec->Spec.PUOut;
+        CheckUsageInOrder(node->ASpec.Next);
+        node->ASpec.PUOut = node->ASpec.Next->SpecList.PUOut;
+        break;
 
-void CloseParUsageAg ()
-{
-/* line 700 "" */
+    case kSpec:
+        node->Spec.PUOut = node->Spec.PUIn;
+        break;
 
-  CloseParUsage();
+    case kDeclType:
+        node->DeclType.Type->Type.PUIn = node->DeclType.PUIn;
+        CheckUsageInOrder(node->DeclType.Type);
+        node->DeclType.PUOut = node->DeclType.Type->Type.PUOut;
+        break;
 
+    case kDecl:
+        node->Decl.Type->Type.PUIn = node->Decl.PUIn;
+        CheckUsageInOrder(node->Decl.Type);
+        node->Decl.PUOut = node->Decl.Type->Type.PUOut;
+        CheckUsageInOrder(node->Decl.IdList);
+        break;
+
+    case kIs:
+        node->Is.Elemental->Elemental.RVL = NoTree;
+        node->Is.Elemental->Elemental.LV = true;
+
+        node->Is.Elemental->Elemental.PUIn = CreateUsage(node->Is.Pos);
+        CheckUsageInOrder(node->Is.Elemental);
+
+        node->Is.PUOut =
+            (AddWriteUsage(node->Is.Elemental->Elemental.PUOut, node->Is.Elemental),
+             CombineUsage(node->Is.PUIn, node->Is.Elemental->Elemental.PUOut, BIGDEPTH));
+        node->Is.Type->Type.PUIn = node->Is.PUIn;
+        CheckUsageInOrder(node->Is.Type);
+        break;
+
+    case kAVal:
+        node->AVal.Type->Type.PUIn = node->AVal.PUIn;
+        node->AVal.Expr->Expr.LV = false;
+        CheckUsageInOrder(node->AVal.Type);
+        node->AVal.Expr->Expr.PUIn = node->AVal.Type->Type.PUOut;
+        CheckUsageInOrder(node->AVal.Expr);
+        node->AVal.PUOut = node->AVal.Expr->Expr.PUOut;
+        break;
+
+    case kVal:
+        node->Val.Expr->Expr.LV = false;
+
+        node->Val.Expr->Expr.PUIn = CreateUsage(node->Val.Pos);
+        CheckUsageInOrder(node->Val.Expr);
+
+        node->Val.PUOut = CombineUsage(node->Val.PUIn, node->Val.Expr->Expr.PUOut, BIGDEPTH);
+        node->Val.Type->Type.PUIn = node->Val.PUIn;
+        CheckUsageInOrder(node->Val.Type);
+        break;
+
+    case kValRetypes:
+        node->ValRetypes.Expr->Expr.LV = false;
+
+        node->ValRetypes.Expr->Expr.PUIn = CreateUsage(node->ValRetypes.Pos);
+        CheckUsageInOrder(node->ValRetypes.Expr);
+
+        node->ValRetypes.PUOut =
+            CombineUsage(node->ValRetypes.PUIn, node->ValRetypes.Expr->Expr.PUOut, BIGDEPTH);
+        node->ValRetypes.Type->Type.PUIn = node->ValRetypes.PUIn;
+        CheckUsageInOrder(node->ValRetypes.Type);
+        break;
+
+    case kValReshapes:
+        node->ValReshapes.Expr->Expr.LV = false;
+
+        node->ValReshapes.Expr->Expr.PUIn = CreateUsage(node->ValReshapes.Pos);
+        CheckUsageInOrder(node->ValReshapes.Expr);
+
+        node->ValReshapes.PUOut =
+            CombineUsage(node->ValReshapes.PUIn, node->ValReshapes.Expr->Expr.PUOut, BIGDEPTH);
+        node->ValReshapes.Type->Type.PUIn = node->ValReshapes.PUIn;
+        CheckUsageInOrder(node->ValReshapes.Type);
+        break;
+
+    case kRetypes:
+        node->Retypes.Elemental->Elemental.RVL = NoTree;
+        node->Retypes.Elemental->Elemental.LV = true;
+
+        node->Retypes.Elemental->Elemental.PUIn = CreateUsage(node->Retypes.Pos);
+        CheckUsageInOrder(node->Retypes.Elemental);
+
+        node->Retypes.PUOut =
+            (AddWriteUsage(node->Retypes.Elemental->Elemental.PUOut, node->Retypes.Elemental),
+             CombineUsage(node->Retypes.PUIn, node->Retypes.Elemental->Elemental.PUOut, BIGDEPTH));
+        node->Retypes.Type->Type.PUIn = node->Retypes.PUIn;
+        CheckUsageInOrder(node->Retypes.Type);
+        break;
+
+    case kReshapes:
+        node->Reshapes.Elemental->Elemental.RVL = NoTree;
+        node->Reshapes.Elemental->Elemental.LV = true;
+
+        node->Reshapes.Elemental->Elemental.PUIn = CreateUsage(node->Reshapes.Pos);
+        CheckUsageInOrder(node->Reshapes.Elemental);
+
+        node->Reshapes.PUOut =
+            (AddWriteUsage(node->Reshapes.Elemental->Elemental.PUOut, node->Reshapes.Elemental),
+             CombineUsage(node->Reshapes.PUIn, node->Reshapes.Elemental->Elemental.PUOut,
+                          BIGDEPTH));
+        node->Reshapes.Type->Type.PUIn = node->Reshapes.PUIn;
+        CheckUsageInOrder(node->Reshapes.Type);
+        break;
+
+    case kDefAPro:
+        node->DefAPro.PUOut = node->DefAPro.PUIn;
+        break;
+
+    case kDefSeqPro:
+        node->DefSeqPro.SeqProList->SeqProList.PUIn = node->DefSeqPro.PUIn;
+        CheckUsageInOrder(node->DefSeqPro.SeqProList);
+        node->DefSeqPro.PUOut = node->DefSeqPro.SeqProList->SeqProList.PUOut;
+        break;
+
+    case kDefTagPro:
+        node->DefTagPro.TagProList->TagProList.PUIn = node->DefTagPro.PUIn;
+        CheckUsageInOrder(node->DefTagPro.TagProList);
+        node->DefTagPro.PUOut = node->DefTagPro.TagProList->TagProList.PUOut;
+        break;
+
+    case kDefAProc:
+        node->DefAProc.Formals->Formals.PUIn = node->DefAProc.PUIn;
+        CheckUsageInOrder(node->DefAProc.Formals);
+        node->DefAProc.PUOut = node->DefAProc.Formals->Formals.PUOut;
+        break;
+
+    case kDefProc:
+        node->DefProc.Formals->Formals.PUIn = node->DefProc.PUIn;
+        CheckUsageInOrder(node->DefProc.Formals);
+
+        node->DefProc.Process->Process.PUIn = CreateUsage(node->DefProc.Pos);
+        CheckUsageInOrder(node->DefProc.Process);
+
+        node->DefProc.PUOut = CombineUsage(node->DefProc.PUIn, node->DefProc.Process->Process.PUOut,
+                                           Symbol(node->DefProc.Sym).Depth);
+        break;
+
+    case kInlineDefProc:
+        node->InlineDefProc.Formals->Formals.PUIn = node->InlineDefProc.PUIn;
+        CheckUsageInOrder(node->InlineDefProc.Formals);
+
+        node->InlineDefProc.Process->Process.PUIn = CreateUsage(node->InlineDefProc.Pos);
+        CheckUsageInOrder(node->InlineDefProc.Process);
+
+        node->InlineDefProc.PUOut =
+            CombineUsage(node->InlineDefProc.PUIn, node->InlineDefProc.Process->Process.PUOut,
+                         Symbol(node->InlineDefProc.Sym).Depth);
+        break;
+
+    case kPrototypeProc:
+        node->PrototypeProc.Formals->Formals.PUIn = node->PrototypeProc.PUIn;
+        CheckUsageInOrder(node->PrototypeProc.Formals);
+        node->PrototypeProc.PUOut = node->PrototypeProc.Formals->Formals.PUOut;
+        break;
+
+    case kDefAFunc:
+        node->DefAFunc.TypeList->TypeList.PUIn = node->DefAFunc.PUIn;
+        CheckUsageInOrder(node->DefAFunc.TypeList);
+        node->DefAFunc.Formals->Formals.PUIn = node->DefAFunc.TypeList->TypeList.PUOut;
+        CheckUsageInOrder(node->DefAFunc.Formals);
+        node->DefAFunc.PUOut = node->DefAFunc.Formals->Formals.PUOut;
+        break;
+
+    case kDefFunc:
+        node->DefFunc.TypeList->TypeList.PUIn = node->DefFunc.PUIn;
+        CheckUsageInOrder(node->DefFunc.TypeList);
+        node->DefFunc.Formals->Formals.PUIn = node->DefFunc.TypeList->TypeList.PUOut;
+        node->DefFunc.Valof->Valof.LV = false;
+        CheckUsageInOrder(node->DefFunc.Formals);
+
+        node->DefFunc.Valof->Valof.PUIn = CreateUsage(node->DefFunc.Pos);
+        CheckUsageInOrder(node->DefFunc.Valof);
+
+        node->DefFunc.PUOut = CombineUsage(node->DefFunc.PUIn, node->DefFunc.Valof->Valof.PUOut,
+                                           Symbol(node->DefFunc.Sym).Depth);
+        break;
+
+    case kInlineDefFunc:
+        node->InlineDefFunc.TypeList->TypeList.PUIn = node->InlineDefFunc.PUIn;
+        CheckUsageInOrder(node->InlineDefFunc.TypeList);
+        node->InlineDefFunc.Formals->Formals.PUIn = node->InlineDefFunc.TypeList->TypeList.PUOut;
+        node->InlineDefFunc.Valof->Valof.LV = false;
+        CheckUsageInOrder(node->InlineDefFunc.Formals);
+
+        node->InlineDefFunc.Valof->Valof.PUIn = CreateUsage(node->InlineDefFunc.Pos);
+        CheckUsageInOrder(node->InlineDefFunc.Valof);
+
+        node->InlineDefFunc.PUOut =
+            CombineUsage(node->InlineDefFunc.PUIn, node->InlineDefFunc.Valof->Valof.PUOut,
+                         Symbol(node->InlineDefFunc.Sym).Depth);
+        break;
+
+    case kDefIsFunc:
+        node->DefIsFunc.TypeList->TypeList.PUIn = node->DefIsFunc.PUIn;
+        CheckUsageInOrder(node->DefIsFunc.TypeList);
+        node->DefIsFunc.Formals->Formals.PUIn = node->DefIsFunc.TypeList->TypeList.PUOut;
+        CheckUsageInOrder(node->DefIsFunc.Formals);
+
+        node->DefIsFunc.ExprList->ExprList.PUIn = CreateUsage(node->DefIsFunc.Pos);
+        AddLValues(node->DefIsFunc.ExprList, false, false);
+        node->DefIsFunc.ExprList->ExprList.PAR = false;
+        CheckUsageInOrder(node->DefIsFunc.ExprList);
+
+        node->DefIsFunc.PUOut =
+            CombineUsage(node->DefIsFunc.PUIn, node->DefIsFunc.ExprList->ExprList.PUOut,
+                         Symbol(node->DefIsFunc.Sym).Depth);
+        break;
+
+    case kInlineDefIsFunc:
+        node->InlineDefIsFunc.TypeList->TypeList.PUIn = node->InlineDefIsFunc.PUIn;
+        CheckUsageInOrder(node->InlineDefIsFunc.TypeList);
+        node->InlineDefIsFunc.Formals->Formals.PUIn =
+            node->InlineDefIsFunc.TypeList->TypeList.PUOut;
+        CheckUsageInOrder(node->InlineDefIsFunc.Formals);
+
+        node->InlineDefIsFunc.ExprList->ExprList.PUIn = CreateUsage(node->InlineDefIsFunc.Pos);
+        AddLValues(node->InlineDefIsFunc.ExprList, false, false);
+        node->InlineDefIsFunc.ExprList->ExprList.PAR = false;
+        CheckUsageInOrder(node->InlineDefIsFunc.ExprList);
+
+        node->InlineDefIsFunc.PUOut =
+            CombineUsage(node->InlineDefIsFunc.PUIn, node->InlineDefIsFunc.ExprList->ExprList.PUOut,
+                         Symbol(node->InlineDefIsFunc.Sym).Depth);
+        break;
+
+    case kPrototypeFunc:
+        node->PrototypeFunc.TypeList->TypeList.PUIn = node->PrototypeFunc.PUIn;
+        CheckUsageInOrder(node->PrototypeFunc.TypeList);
+        node->PrototypeFunc.Formals->Formals.PUIn = node->PrototypeFunc.TypeList->TypeList.PUOut;
+        CheckUsageInOrder(node->PrototypeFunc.Formals);
+        node->PrototypeFunc.PUOut = node->PrototypeFunc.Formals->Formals.PUOut;
+        break;
+
+    case kNullSpec:
+        node->NullSpec.PUOut = node->NullSpec.PUIn;
+        break;
+
+    case kHCode:
+        node->HCode.PUOut = node->HCode.PUIn;
+        break;
+
+    case kCallFrame:
+        node->CallFrame.PUOut = node->CallFrame.PUIn;
+        break;
+
+    case kParFrame:
+        node->ParFrame.PUOut = node->ParFrame.PUIn;
+        break;
+
+    case kFormals:
+        node->Formals.PUOut = node->Formals.PUIn;
+        break;
+
+    case kNoFormal:
+        node->NoFormal.PUOut = node->NoFormal.PUIn;
+        break;
+
+    case kNoFormals:
+        node->NoFormals.PUOut = node->NoFormals.PUIn;
+        break;
+
+    case kAFormal:
+        node->AFormal.Next->Formals.PUIn = node->AFormal.PUIn;
+        CheckUsageInOrder(node->AFormal.Next);
+        node->AFormal.Type->Type.PUIn = node->AFormal.Next->Formals.PUOut;
+        CheckUsageInOrder(node->AFormal.Type);
+        CheckUsageInOrder(node->AFormal.By);
+        node->AFormal.PUOut = node->AFormal.Type->Type.PUOut;
+        break;
+
+    case kReplicator:
+        node->Replicator.For->Expr.LV = false;
+        node->Replicator.From->Expr.LV = false;
+        node->Replicator.From->Expr.PUIn = node->Replicator.PUIn;
+        CheckUsageInOrder(node->Replicator.From);
+        node->Replicator.For->Expr.PUIn = node->Replicator.From->Expr.PUOut;
+        CheckUsageInOrder(node->Replicator.For);
+        node->Replicator.SE =
+            CheckSimpleExpr(node->Replicator.From) && CheckSimpleExpr(node->Replicator.For);
+
+        node->Replicator.ForLE = (node->Replicator.SE) ? CreateLinExpr(node->Replicator.For) : NULL;
+
+        node->Replicator.FromLE =
+            (node->Replicator.SE) ? CreateLinExpr(node->Replicator.From) : NULL;
+        node->Replicator.PUOut = node->Replicator.For->Expr.PUOut;
+        break;
+
+    case kTagProList:
+        node->TagProList.PUOut = node->TagProList.PUIn;
+        break;
+
+    case kNoTagPro:
+        node->NoTagPro.PUOut = node->NoTagPro.PUIn;
+        break;
+
+    case kATagPro:
+        node->ATagPro.Next->TagProList.PUIn = node->ATagPro.PUIn;
+        CheckUsageInOrder(node->ATagPro.Next);
+        node->ATagPro.SeqProList->SeqProList.PUIn = node->ATagPro.Next->TagProList.PUOut;
+        CheckUsageInOrder(node->ATagPro.SeqProList);
+        node->ATagPro.PUOut = node->ATagPro.SeqProList->SeqProList.PUOut;
+        break;
+
+    case kAnId:
+        CheckUsageInOrder(node->AnId.Next);
+        break;
+
+    case kType:
+        node->Type.PUOut = node->Type.PUIn;
+        break;
+
+    case kArray:
+        node->Array.Expr->Expr.LV = false;
+        node->Array.Expr->Expr.PUIn = node->Array.PUIn;
+        CheckUsageInOrder(node->Array.Expr);
+        node->Array.Type->Type.PUIn = node->Array.Expr->Expr.PUOut;
+        CheckUsageInOrder(node->Array.Type);
+        node->Array.PUOut = node->Array.Type->Type.PUOut;
+        node->Array.SE = CheckSimpleExpr(node->Array.Expr);
+        node->Array.LE = (node->Array.SE) ? CreateLinExpr(node->Array.Expr) : NULL;
+        break;
+
+    case kUserArray:
+        node->UserArray.Expr->Expr.LV = false;
+        node->UserArray.Expr->Expr.PUIn = node->UserArray.PUIn;
+        CheckUsageInOrder(node->UserArray.Expr);
+        node->UserArray.Type->Type.PUIn = node->UserArray.Expr->Expr.PUOut;
+        CheckUsageInOrder(node->UserArray.Type);
+        node->UserArray.PUOut = node->UserArray.Type->Type.PUOut;
+        node->UserArray.SE = CheckSimpleExpr(node->UserArray.Expr);
+        node->UserArray.LE = (node->UserArray.SE) ? CreateLinExpr(node->UserArray.Expr) : NULL;
+        break;
+
+    case kChan:
+        node->Chan.Protocol->Protocol.PUIn = node->Chan.PUIn;
+        CheckUsageInOrder(node->Chan.Protocol);
+        node->Chan.PUOut = node->Chan.Protocol->Protocol.PUOut;
+        break;
+
+    case kTimer:
+        node->Timer.PUOut = node->Timer.PUIn;
+        break;
+
+    case kUntyped:
+        node->Untyped.PUOut = node->Untyped.PUIn;
+        break;
+
+    case kUntypedByte:
+        node->UntypedByte.PUOut = node->UntypedByte.PUIn;
+        break;
+
+    case kUntypedReal:
+        node->UntypedReal.PUOut = node->UntypedReal.PUIn;
+        break;
+
+    case kUntypedInteger:
+        node->UntypedInteger.PUOut = node->UntypedInteger.PUIn;
+        break;
+
+    case kUntypedInt:
+        node->UntypedInt.PUOut = node->UntypedInt.PUIn;
+        break;
+
+    case kUntypedHex:
+        node->UntypedHex.PUOut = node->UntypedHex.PUIn;
+        break;
+
+    case kPrimitive:
+        node->Primitive.PUOut = node->Primitive.PUIn;
+        break;
+
+    case kNumeric:
+        node->Numeric.PUOut = node->Numeric.PUIn;
+        break;
+
+    case kInteger:
+        node->Integer.PUOut = node->Integer.PUIn;
+        break;
+
+    case kInt:
+        node->Int.PUOut = node->Int.PUIn;
+        break;
+
+    case kUserInt:
+        node->UserInt.PUOut = node->UserInt.PUIn;
+        break;
+
+    case kInt16:
+        node->Int16.PUOut = node->Int16.PUIn;
+        break;
+
+    case kUserInt16:
+        node->UserInt16.PUOut = node->UserInt16.PUIn;
+        break;
+
+    case kInt32:
+        node->Int32.PUOut = node->Int32.PUIn;
+        break;
+
+    case kUserInt32:
+        node->UserInt32.PUOut = node->UserInt32.PUIn;
+        break;
+
+    case kInt64:
+        node->Int64.PUOut = node->Int64.PUIn;
+        break;
+
+    case kUserInt64:
+        node->UserInt64.PUOut = node->UserInt64.PUIn;
+        break;
+
+    case kReal:
+        node->Real.PUOut = node->Real.PUIn;
+        break;
+
+    case kReal32:
+        node->Real32.PUOut = node->Real32.PUIn;
+        break;
+
+    case kUserReal32:
+        node->UserReal32.PUOut = node->UserReal32.PUIn;
+        break;
+
+    case kReal64:
+        node->Real64.PUOut = node->Real64.PUIn;
+        break;
+
+    case kUserReal64:
+        node->UserReal64.PUOut = node->UserReal64.PUIn;
+        break;
+
+    case kByte:
+        node->Byte.PUOut = node->Byte.PUIn;
+        break;
+
+    case kUserByte:
+        node->UserByte.PUOut = node->UserByte.PUIn;
+        break;
+
+    case kBool:
+        node->Bool.PUOut = node->Bool.PUIn;
+        break;
+
+    case kUserBool:
+        node->UserBool.PUOut = node->UserBool.PUIn;
+        break;
+
+    case kUserStructTypes:
+        node->UserStructTypes.FieldList->FieldList.PUIn = node->UserStructTypes.PUIn;
+        CheckUsageInOrder(node->UserStructTypes.FieldList);
+        node->UserStructTypes.PUOut = node->UserStructTypes.FieldList->FieldList.PUOut;
+        break;
+
+    case kUserDataTypes:
+        node->UserDataTypes.FieldList->FieldList.PUIn = node->UserDataTypes.PUIn;
+        CheckUsageInOrder(node->UserDataTypes.FieldList);
+        node->UserDataTypes.PUOut = node->UserDataTypes.FieldList->FieldList.PUOut;
+        break;
+
+    case kUserRecord:
+        node->UserRecord.FieldList->FieldList.PUIn = node->UserRecord.PUIn;
+        CheckUsageInOrder(node->UserRecord.FieldList);
+        node->UserRecord.PUOut = node->UserRecord.FieldList->FieldList.PUOut;
+        break;
+
+    case kUserPackedRecord:
+        node->UserPackedRecord.FieldList->FieldList.PUIn = node->UserPackedRecord.PUIn;
+        CheckUsageInOrder(node->UserPackedRecord.FieldList);
+        node->UserPackedRecord.PUOut = node->UserPackedRecord.FieldList->FieldList.PUOut;
+        break;
+
+    case kUserUnion:
+        node->UserUnion.FieldList->FieldList.PUIn = node->UserUnion.PUIn;
+        CheckUsageInOrder(node->UserUnion.FieldList);
+        node->UserUnion.PUOut = node->UserUnion.FieldList->FieldList.PUOut;
+        break;
+
+    case kUserChanRecord:
+        node->UserChanRecord.FieldList->FieldList.PUIn = node->UserChanRecord.PUIn;
+        CheckUsageInOrder(node->UserChanRecord.FieldList);
+        node->UserChanRecord.PUOut = node->UserChanRecord.FieldList->FieldList.PUOut;
+        break;
+
+    case kTypeList:
+        node->TypeList.PUOut = node->TypeList.PUIn;
+        break;
+
+    case kNoType:
+        node->NoType.PUOut = node->NoType.PUIn;
+        break;
+
+    case kAType:
+        node->AType.Next->TypeList.PUIn = node->AType.PUIn;
+        CheckUsageInOrder(node->AType.Next);
+        node->AType.Type->Type.PUIn = node->AType.Next->TypeList.PUOut;
+        CheckUsageInOrder(node->AType.Type);
+        node->AType.PUOut = node->AType.Type->Type.PUOut;
+        break;
+
+    case kFieldList:
+        node->FieldList.PUOut = node->FieldList.PUIn;
+        break;
+
+    case kNoField:
+        node->NoField.PUOut = node->NoField.PUIn;
+        break;
+
+    case kAField:
+        node->AField.Next->FieldList.PUIn = node->AField.PUIn;
+        CheckUsageInOrder(node->AField.Next);
+        node->AField.Type->Type.PUIn = node->AField.Next->FieldList.PUOut;
+        CheckUsageInOrder(node->AField.Type);
+        node->AField.PUOut = node->AField.Type->Type.PUOut;
+        break;
+
+    case kProtocol:
+        node->Protocol.PUOut = node->Protocol.PUIn;
+        break;
+
+    case kAny:
+        node->Any.PUOut = node->Any.PUIn;
+        break;
+
+    case kNamed:
+        node->Named.PUOut = node->Named.PUIn;
+        break;
+
+    case kSimple:
+        node->Simple.Type->Type.PUIn = node->Simple.PUIn;
+        CheckUsageInOrder(node->Simple.Type);
+        node->Simple.PUOut = node->Simple.Type->Type.PUOut;
+        break;
+
+    case kCounted:
+        node->Counted.Length->Type.PUIn = node->Counted.PUIn;
+        CheckUsageInOrder(node->Counted.Length);
+        node->Counted.Type->Type.PUIn = node->Counted.Length->Type.PUOut;
+        CheckUsageInOrder(node->Counted.Type);
+        node->Counted.PUOut = node->Counted.Type->Type.PUOut;
+        break;
+
+    case kSeqProList:
+        node->SeqProList.PUOut = node->SeqProList.PUIn;
+        break;
+
+    case kNoSeqPro:
+        node->NoSeqPro.PUOut = node->NoSeqPro.PUIn;
+        break;
+
+    case kASeqPro:
+        node->ASeqPro.Next->SeqProList.PUIn = node->ASeqPro.PUIn;
+        CheckUsageInOrder(node->ASeqPro.Next);
+        node->ASeqPro.Protocol->Protocol.PUIn = node->ASeqPro.Next->SeqProList.PUOut;
+        CheckUsageInOrder(node->ASeqPro.Protocol);
+        node->ASeqPro.PUOut = node->ASeqPro.Protocol->Protocol.PUOut;
+        break;
+
+    case kExpr:
+        node->Expr.PUOut = node->Expr.PUIn;
+        break;
+
+    case kBinary:
+        CheckUsageInOrder(node->Binary.Op);
+        node->Binary.Rop->Expr.LV = node->Binary.LV;
+        node->Binary.Lop->Expr.LV = node->Binary.LV;
+        node->Binary.Lop->Expr.PUIn = node->Binary.PUIn;
+        CheckUsageInOrder(node->Binary.Lop);
+        node->Binary.Rop->Expr.PUIn = node->Binary.Lop->Expr.PUOut;
+        CheckUsageInOrder(node->Binary.Rop);
+        node->Binary.PUOut = node->Binary.Rop->Expr.PUOut;
+        break;
+
+    case kUnary:
+        CheckUsageInOrder(node->Unary.Op);
+        node->Unary.Expr->Expr.LV = node->Unary.LV;
+
+        if (Tree_IsType(node->Unary.Op, kSize))
+            node->Unary.Expr->Expr.PUIn = NoParUsage;
+        else
+            node->Unary.Expr->Expr.PUIn = node->Unary.PUIn;
+
+        CheckUsageInOrder(node->Unary.Expr);
+
+        if (Tree_IsType(node->Unary.Op, kSize))
+            node->Unary.PUOut = node->Unary.PUIn;
+        else
+            node->Unary.PUOut = node->Unary.Expr->Expr.PUIn;
+
+        break;
+
+    case kConst:
+        node->Const.Type->Type.PUIn = node->Const.PUIn;
+        CheckUsageInOrder(node->Const.Type);
+        node->Const.PUOut = node->Const.Type->Type.PUOut;
+        break;
+
+    case kValof:
+        node->Valof.ExprList->ExprList.LV = node->Valof.LV;
+        node->Valof.ExprList->ExprList.PAR = false;
+
+        node->Valof.SpecList->SpecList.PUIn = CreateUsage(node->Valof.Pos);
+        CheckUsageInOrder(node->Valof.SpecList);
+        node->Valof.Process->Process.PUIn = node->Valof.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->Valof.Process);
+        node->Valof.ExprList->ExprList.PUIn = node->Valof.Process->Process.PUOut;
+        CheckUsageInOrder(node->Valof.ExprList);
+
+        node->Valof.PUOut =
+            CombineUsage(node->Valof.PUIn, node->Valof.ExprList->ExprList.PUOut, node->Valof.VS);
+        break;
+
+    case kFuncCall:
+        AddLValues(node->FuncCall.ExprList, false, false);
+        node->FuncCall.ExprList->ExprList.PAR = false;
+        node->FuncCall.ExprList->ExprList.PUIn = node->FuncCall.PUIn;
+        CheckUsageInOrder(node->FuncCall.ExprList);
+        node->FuncCall.PUOut =
+            CombineFuncUsage(node->FuncCall.PUIn, SymbolKind(node->FuncCall.Sym));
+        break;
+
+    case kElementalExpr:
+        node->ElementalExpr.Elemental->Elemental.RVL = NoTree;
+        node->ElementalExpr.Elemental->Elemental.LV = node->ElementalExpr.LV;
+        node->ElementalExpr.Elemental->Elemental.PUIn = node->ElementalExpr.PUIn;
+        CheckUsageInOrder(node->ElementalExpr.Elemental);
+
+        node->ElementalExpr.PUOut = node->ElementalExpr.Elemental->Elemental.PUOut;
+        if (!((node->ElementalExpr.LV))) {
+            AddReadUsage(node->ElementalExpr.PUOut, node->ElementalExpr.Elemental);
+        } else if (!((AddWriteUsage(node->ElementalExpr.PUIn, node->ElementalExpr.Elemental) ||
+                      (!node->ElementalExpr.PAR)))) {
+            Message("Violation of occam usage rules",
+                    (IS_Mode(xxUsageWarnings)) ? xxWarning : xxError,
+                    node->ElementalExpr.Elemental->Elemental.Pos);
+        }
+        break;
+
+    case kDefault:
+        node->Default.PUOut = node->Default.PUIn;
+        break;
+
+    case kConvert:
+        node->Convert.Type->Type.PUIn = node->Convert.PUIn;
+        node->Convert.Expr->Expr.LV = node->Convert.LV;
+        CheckUsageInOrder(node->Convert.Type);
+        node->Convert.Expr->Expr.PUIn = node->Convert.Type->Type.PUOut;
+        CheckUsageInOrder(node->Convert.Expr);
+        node->Convert.PUOut = node->Convert.Expr->Expr.PUOut;
+        break;
+
+    case kRound:
+        node->Round.Type->Type.PUIn = node->Round.PUIn;
+        node->Round.Expr->Expr.LV = node->Round.LV;
+        CheckUsageInOrder(node->Round.Type);
+        node->Round.Expr->Expr.PUIn = node->Round.Type->Type.PUOut;
+        CheckUsageInOrder(node->Round.Expr);
+        node->Round.PUOut = node->Round.Expr->Expr.PUOut;
+        break;
+
+    case kTrunc:
+        node->Trunc.Type->Type.PUIn = node->Trunc.PUIn;
+        node->Trunc.Expr->Expr.LV = node->Trunc.LV;
+        CheckUsageInOrder(node->Trunc.Type);
+        node->Trunc.Expr->Expr.PUIn = node->Trunc.Type->Type.PUOut;
+        CheckUsageInOrder(node->Trunc.Expr);
+        node->Trunc.PUOut = node->Trunc.Expr->Expr.PUOut;
+        break;
+
+    case kMostPos:
+        node->MostPos.Type->Type.PUIn = node->MostPos.PUIn;
+        CheckUsageInOrder(node->MostPos.Type);
+        node->MostPos.PUOut = node->MostPos.Type->Type.PUOut;
+        break;
+
+    case kMostNeg:
+        node->MostNeg.Type->Type.PUIn = node->MostNeg.PUIn;
+        CheckUsageInOrder(node->MostNeg.Type);
+        node->MostNeg.PUOut = node->MostNeg.Type->Type.PUOut;
+        break;
+
+    case kCountArray:
+        node->CountArray.Expr->Expr.LV = node->CountArray.LV;
+        node->CountArray.Length->Expr.LV = node->CountArray.LV;
+        node->CountArray.Length->Expr.PUIn = node->CountArray.PUIn;
+        CheckUsageInOrder(node->CountArray.Length);
+        node->CountArray.Expr->Expr.PUIn = node->CountArray.Length->Expr.PUOut;
+        CheckUsageInOrder(node->CountArray.Expr);
+        node->CountArray.PUOut = node->CountArray.Expr->Expr.PUOut;
+        break;
+
+    case kUnBound:
+        node->UnBound.PUOut = node->UnBound.PUIn;
+        break;
+
+    case kBytesIn:
+        node->BytesIn.PUOut = node->BytesIn.PUIn;
+        break;
+
+    case kBytesInType:
+        node->BytesInType.Type->Type.PUIn = node->BytesInType.PUIn;
+        CheckUsageInOrder(node->BytesInType.Type);
+        node->BytesInType.PUOut = node->BytesInType.Type->Type.PUOut;
+        break;
+
+    case kBytesInExpr:
+        node->BytesInExpr.Expr->Expr.LV = node->BytesInExpr.LV;
+        node->BytesInExpr.Expr->Expr.PUIn = node->BytesInExpr.PUIn;
+        CheckUsageInOrder(node->BytesInExpr.Expr);
+        node->BytesInExpr.PUOut = node->BytesInExpr.Expr->Expr.PUOut;
+        break;
+
+    case kSizeOf:
+        node->SizeOf.Type->Type.PUIn = node->SizeOf.PUIn;
+        CheckUsageInOrder(node->SizeOf.Type);
+        node->SizeOf.PUOut = node->SizeOf.Type->Type.PUOut;
+        break;
+
+    case kOffsetOf:
+        node->OffsetOf.Type->Type.PUIn = node->OffsetOf.PUIn;
+        node->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.RVL = NoTree;
+        node->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.LV = node->OffsetOf.LV;
+        CheckUsageInOrder(node->OffsetOf.Type);
+        node->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.PUIn =
+            node->OffsetOf.Type->Type.PUOut;
+        CheckUsageInOrder(node->OffsetOf.UnmappedIdentifier);
+        node->OffsetOf.PUOut = node->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.PUOut;
+        break;
+
+    case kStringElement:
+        node->StringElement.SE = false;
+        node->StringElement.PUOut = node->StringElement.PUIn;
+        break;
+
+    case kString:
+        node->String.SE = CheckSimpleExpr(ExprType(node)->Array.Expr);
+
+        node->String.LE = (node->String.SE) ? CreateLinExpr(ExprType(node)->Array.Expr) : NULL;
+        TransferLinExpr(ExprType(node), node->String.LE, node->String.SE);
+        node->String.Type->Type.PUIn = node->String.PUIn;
+        CheckUsageInOrder(node->String.Type);
+        node->String.PUOut = node->String.Type->Type.PUOut;
+        break;
+
+    case kStringSubscript:
+        node->StringSubscript.Next->StringElement.LV = node->StringSubscript.LV;
+        node->StringSubscript.Next->StringElement.PUIn = node->StringSubscript.PUIn;
+        CheckUsageInOrder(node->StringSubscript.Next);
+        node->StringSubscript.SE = CheckSimpleExpr(node->StringSubscript.Expr);
+
+        node->StringSubscript.LE =
+            (node->StringSubscript.SE) ? CreateLinExpr(node->StringSubscript.Expr) : NULL;
+        if (!(!(node->StringSubscript.SE && !IsConstInt(node->StringSubscript.Expr)))) {
+            SubscriptCheckLinExpr(node, node->StringSubscript.LE,
+                                  ExprType(node->StringSubscript.Next));
+        }
+        node->StringSubscript.Expr->Expr.LV = false;
+        node->StringSubscript.Expr->Expr.PUIn = node->StringSubscript.Next->StringElement.PUOut;
+        CheckUsageInOrder(node->StringSubscript.Expr);
+        node->StringSubscript.PUOut = node->StringSubscript.Expr->Expr.PUOut;
+        break;
+
+    case kStringRange:
+        node->StringRange.SE = CheckSimpleExpr(ExprType(node)->Array.Expr);
+        node->StringRange.ForLE =
+            (node->StringRange.SE) ? CreateLinExpr(node->StringRange.For) : NULL;
+        node->StringRange.FromLE =
+            (node->StringRange.SE) ? CreateLinExpr(node->StringRange.From) : NULL;
+        if (!((!node->StringRange.SE))) {
+            RangeCheckLinExpr(node, node->StringRange.FromLE, node->StringRange.ForLE,
+                              ExprType(node->StringRange.Next));
+        }
+        node->StringRange.For->Expr.LV = false;
+        node->StringRange.From->Expr.LV = false;
+        node->StringRange.Next->StringElement.LV = node->StringRange.LV;
+        node->StringRange.Next->StringElement.PUIn = node->StringRange.PUIn;
+        CheckUsageInOrder(node->StringRange.Next);
+        node->StringRange.From->Expr.PUIn = node->StringRange.Next->StringElement.PUOut;
+        CheckUsageInOrder(node->StringRange.From);
+        node->StringRange.For->Expr.PUIn = node->StringRange.From->Expr.PUOut;
+        CheckUsageInOrder(node->StringRange.For);
+        TransferLinExpr(ExprType(node), node->StringRange.ForLE, node->StringRange.SE);
+        node->StringRange.PUOut = node->StringRange.For->Expr.PUOut;
+        break;
+
+    case kElemental:
+        node->Elemental.SE = false;
+        node->Elemental.PUOut = node->Elemental.PUIn;
+        break;
+
+    case kTableElement:
+        node->TableElement.SE = false;
+        node->TableElement.PUOut = node->TableElement.PUIn;
+        break;
+
+    case kTable:
+        AddLValues(node->Table.ExprList, node->Table.LV, node->Table.LV);
+        node->Table.SE = (Tree_IsType(ElementalType(node), kArray))
+                             ? CheckSimpleExpr(ElementalType(node)->Array.Expr)
+                             : false;
+
+        node->Table.LE = (node->Table.SE) ? CreateLinExpr(ElementalType(node)->Array.Expr) : NULL;
+        TransferLinExpr(ElementalType(node), node->Table.LE, node->Table.SE);
+        node->Table.ExprList->ExprList.PAR = false;
+
+        node->Table.ExprList->ExprList.PUIn = CreateUsage(node->Table.Pos);
+        CheckUsageInOrder(node->Table.ExprList);
+        node->Table.PUOut =
+            (node->Table.PUIn == NoParUsage)
+                ? NoParUsage
+                : CombineUsage(node->Table.PUIn, node->Table.ExprList->ExprList.PUOut, BIGDEPTH);
+        break;
+
+    case kUserLiteral:
+        AddLValues(node->UserLiteral.ExprList, node->UserLiteral.LV, node->UserLiteral.LV);
+        node->UserLiteral.SE = false;
+
+        node->UserLiteral.LE =
+            (node->UserLiteral.SE) ? CreateLinExpr(ElementalType(node)->Array.Expr) : NULL;
+        TransferLinExpr(ElementalType(node), node->UserLiteral.LE, node->UserLiteral.SE);
+
+        node->UserLiteral.ExprList->ExprList.PAR = false;
+
+        node->UserLiteral.ExprList->ExprList.PUIn = CreateUsage(node->UserLiteral.Pos);
+        CheckUsageInOrder(node->UserLiteral.ExprList);
+        node->UserLiteral.Type->Type.PUIn = node->UserLiteral.ExprList->ExprList.PUOut;
+        CheckUsageInOrder(node->UserLiteral.Type);
+        node->UserLiteral.PUOut =
+            (node->UserLiteral.PUIn == NoParUsage)
+                ? NoParUsage
+                : CombineUsage(node->UserLiteral.PUIn, node->UserLiteral.ExprList->ExprList.PUOut,
+                               BIGDEPTH);
+        break;
+
+    case kTableExpr:
+        node->TableExpr.Expr->Expr.LV = node->TableExpr.LV;
+        node->TableExpr.Expr->Expr.PUIn = node->TableExpr.PUIn;
+        CheckUsageInOrder(node->TableExpr.Expr);
+        node->TableExpr.SE = false;
+        node->TableExpr.PUOut = node->TableExpr.Expr->Expr.PUOut;
+        break;
+
+    case kTableSubscript:
+        node->TableSubscript.Next->TableElement.RVL = node;
+        node->TableSubscript.Next->TableElement.LV = node->TableSubscript.LV;
+        node->TableSubscript.Next->TableElement.PUIn = node->TableSubscript.PUIn;
+        CheckUsageInOrder(node->TableSubscript.Next);
+        node->TableSubscript.SE = CheckSimpleExpr(node->TableSubscript.Expr);
+
+        node->TableSubscript.LE =
+            (node->TableSubscript.SE) ? CreateLinExpr(node->TableSubscript.Expr) : NULL;
+        if (!(!(node->TableSubscript.SE && !IsConstInt(node->TableSubscript.Expr)))) {
+            SubscriptCheckLinExpr(node, node->TableSubscript.LE,
+                                  ElementType(node->TableSubscript.Next));
+        }
+        node->TableSubscript.Expr->Expr.LV = false;
+        node->TableSubscript.Expr->Expr.PUIn = node->TableSubscript.Next->TableElement.PUOut;
+        CheckUsageInOrder(node->TableSubscript.Expr);
+        node->TableSubscript.PUOut = node->TableSubscript.Expr->Expr.PUOut;
+        break;
+
+    case kTableRange:
+        node->TableRange.SE =
+            CheckSimpleExpr(node->TableRange.From) && CheckSimpleExpr(node->TableRange.For);
+        node->TableRange.ForLE = (node->TableRange.SE) ? CreateLinExpr(node->TableRange.For) : NULL;
+        node->TableRange.FromLE =
+            (node->TableRange.SE) ? CreateLinExpr(node->TableRange.From) : NULL;
+        if (!((!node->TableRange.SE))) {
+            RangeCheckLinExpr(node, node->TableRange.FromLE, node->TableRange.ForLE,
+                              ElementType(node->TableRange.Next));
+        }
+        node->TableRange.For->Expr.LV = false;
+        node->TableRange.From->Expr.LV = false;
+        node->TableRange.Next->TableElement.RVL = node;
+        node->TableRange.Next->TableElement.LV = node->TableRange.LV;
+        node->TableRange.Next->TableElement.PUIn = node->TableRange.PUIn;
+        CheckUsageInOrder(node->TableRange.Next);
+        node->TableRange.From->Expr.PUIn = node->TableRange.Next->TableElement.PUOut;
+        CheckUsageInOrder(node->TableRange.From);
+        node->TableRange.For->Expr.PUIn = node->TableRange.From->Expr.PUOut;
+        CheckUsageInOrder(node->TableRange.For);
+        TransferLinExpr(ElementalType(node), node->TableRange.ForLE, node->TableRange.SE);
+        node->TableRange.PUOut = node->TableRange.For->Expr.PUOut;
+        break;
+
+    case kElement:
+        node->Element.SE = false;
+        node->Element.PUOut = node->Element.PUIn;
+        break;
+
+    case kIdentifier:
+        node->Identifier.SE = false;
+        node->Identifier.PUOut = node->Identifier.PUIn;
+        break;
+
+    case kUnmappedIdentifier:
+        node->UnmappedIdentifier.SE = false;
+        node->UnmappedIdentifier.PUOut = node->UnmappedIdentifier.PUIn;
+        break;
+
+    case kElementAccess:
+        node->ElementAccess.Next->Element.RVL = node;
+        node->ElementAccess.Next->Element.LV = node->ElementAccess.LV;
+        node->ElementAccess.Next->Element.PUIn = node->ElementAccess.PUIn;
+        CheckUsageInOrder(node->ElementAccess.Next);
+        node->ElementAccess.SE = false;
+        node->ElementAccess.PUOut = node->ElementAccess.Next->Element.PUOut;
+        break;
+
+    case kSubscript:
+        node->Subscript.Next->Element.RVL = node;
+        node->Subscript.Next->Element.LV = node->Subscript.LV;
+        node->Subscript.Next->Element.PUIn = node->Subscript.PUIn;
+        CheckUsageInOrder(node->Subscript.Next);
+        node->Subscript.SE = CheckSimpleExpr(node->Subscript.Expr);
+
+        node->Subscript.LE = (node->Subscript.SE) ? CreateLinExpr(node->Subscript.Expr) : NULL;
+        if (!(!(node->Subscript.SE && !IsConstInt(node->Subscript.Expr)))) {
+            SubscriptCheckLinExpr(node, node->Subscript.LE, ElementType(node->Subscript.Next));
+        }
+        node->Subscript.Expr->Expr.LV = false;
+        node->Subscript.Expr->Expr.PUIn = node->Subscript.Next->Element.PUOut;
+        CheckUsageInOrder(node->Subscript.Expr);
+        node->Subscript.PUOut = node->Subscript.Expr->Expr.PUOut;
+        break;
+
+    case kRange:
+        node->Range.SE = CheckSimpleExpr(node->Range.From) && CheckSimpleExpr(node->Range.For);
+        node->Range.ForLE = (node->Range.SE) ? CreateLinExpr(node->Range.For) : NULL;
+        node->Range.FromLE = (node->Range.SE) ? CreateLinExpr(node->Range.From) : NULL;
+        if (!((!node->Range.SE))) {
+            RangeCheckLinExpr(node, node->Range.FromLE, node->Range.ForLE,
+                              ElementType(node->Range.Next));
+        }
+        node->Range.For->Expr.LV = false;
+        node->Range.From->Expr.LV = false;
+        node->Range.Next->Element.RVL = node;
+        node->Range.Next->Element.LV = node->Range.LV;
+        node->Range.Next->Element.PUIn = node->Range.PUIn;
+        CheckUsageInOrder(node->Range.Next);
+        node->Range.From->Expr.PUIn = node->Range.Next->Element.PUOut;
+        CheckUsageInOrder(node->Range.From);
+        node->Range.For->Expr.PUIn = node->Range.From->Expr.PUOut;
+        CheckUsageInOrder(node->Range.For);
+        TransferLinExpr(ElementType(node), node->Range.ForLE, node->Range.SE);
+        node->Range.PUOut = node->Range.For->Expr.PUOut;
+        break;
+
+    case kExprList:
+        node->ExprList.PUOut = node->ExprList.PUIn;
+        break;
+
+    case kNoExpr:
+        node->NoExpr.PUOut = node->NoExpr.PUIn;
+        break;
+
+    case kAnExpr:
+        node->AnExpr.Next->ExprList.PUIn = node->AnExpr.PUIn;
+        node->AnExpr.Expr->Expr.LV = node->AnExpr.LV;
+
+        node->AnExpr.Next->ExprList.PAR = node->AnExpr.PAR;
+        CheckUsageInOrder(node->AnExpr.Next);
+        node->AnExpr.Expr->Expr.PUIn = node->AnExpr.Next->ExprList.PUOut;
+        CheckUsageInOrder(node->AnExpr.Expr);
+        node->AnExpr.PUOut = node->AnExpr.Expr->Expr.PUOut;
+        if (!(!(node->AnExpr.LV &&
+                AddReadUsage(node->AnExpr.PUOut, node->AnExpr.Expr->ElementalExpr.Elemental)))) {
+            TempRequired(node) = false;
+            ;
+        }
+        break;
+
+    case kProcess:
+        node->Process.SpecList->SpecList.PUIn = node->Process.PUIn;
+        CheckUsageInOrder(node->Process.SpecList);
+        node->Process.PUOut = node->Process.SpecList->SpecList.PUOut;
+        break;
+
+    case kAssign:
+        node->Assign.SpecList->SpecList.PUIn = node->Assign.PUIn;
+        CheckUsageInOrder(node->Assign.SpecList);
+
+        node->Assign.Rval->ExprList.PUIn = CreateUsage(node->Assign.Pos);
+        AddLValues(node->Assign.Rval, false, false);
+
+        node->Assign.Rval->ExprList.PAR = false;
+        CheckUsageInOrder(node->Assign.Rval);
+
+        node->Assign.Lval->ExprList.PUIn = node->Assign.Rval->ExprList.PUOut;
+        AddLValues(node->Assign.Lval, true, true);
+
+        node->Assign.Lval->ExprList.PAR = true;
+        CheckUsageInOrder(node->Assign.Lval);
+
+        node->Assign.PUOut = CombineUsage(node->Assign.SpecList->SpecList.PUOut,
+                                          node->Assign.Lval->ExprList.PUOut, BIGDEPTH);
+        break;
+
+    case kAltType:
+        node->AltType.SpecList->SpecList.PUIn = node->AltType.PUIn;
+        CheckUsageInOrder(node->AltType.SpecList);
+        node->AltType.PUOut = node->AltType.SpecList->SpecList.PUOut;
+        break;
+
+    case kAlt:
+        node->Alt.SpecList->SpecList.PUIn = node->Alt.PUIn;
+        CheckUsageInOrder(node->Alt.SpecList);
+        node->Alt.AltList->AltList.PUIn = node->Alt.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->Alt.AltList);
+        node->Alt.PUOut = node->Alt.AltList->AltList.PUOut;
+        break;
+
+    case kAltRep:
+        node->AltRep.SpecList->SpecList.PUIn = node->AltRep.PUIn;
+        CheckUsageInOrder(node->AltRep.SpecList);
+        node->AltRep.Replicator->Replicator.PUIn = node->AltRep.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->AltRep.Replicator);
+        node->AltRep.AltList->AltList.PUIn = node->AltRep.Replicator->Replicator.PUOut;
+        CheckUsageInOrder(node->AltRep.AltList);
+        node->AltRep.PUOut = node->AltRep.AltList->AltList.PUOut;
+        break;
+
+    case kParType:
+        node->ParType.SpecList->SpecList.PUIn = node->ParType.PUIn;
+        CheckUsageInOrder(node->ParType.SpecList);
+        node->ParType.PUOut = node->ParType.SpecList->SpecList.PUOut;
+        break;
+
+    case kPar:
+        node->Par.ProcList->ProcList.Pos = node->Par.Pos;
+
+        node->Par.ProcList->ProcList.PAR = true;
+        node->Par.SpecList->SpecList.PUIn = node->Par.PUIn;
+        CheckUsageInOrder(node->Par.SpecList);
+        node->Par.ProcList->ProcList.PUIn = node->Par.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->Par.ProcList);
+
+        node->Par.PUOut =
+            CombineUsage(node->Par.PUIn, node->Par.ProcList->ProcList.PUOut, BIGDEPTH);
+        break;
+
+    case kParRep:
+        node->ParRep.SpecList->SpecList.PUIn = node->ParRep.PUIn;
+        CheckUsageInOrder(node->ParRep.SpecList);
+        node->ParRep.Replicator->Replicator.PUIn = node->ParRep.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->ParRep.Replicator);
+
+        node->ParRep.Process->Process.PUIn = CreateUsage(node->ParRep.Pos);
+        CheckUsageInOrder(node->ParRep.Process);
+
+        node->ParRep.PUOut = CheckRepUsage(node->ParRep.PUIn, node->ParRep.Process->Process.PUOut,
+                                           node->ParRep.Replicator, node->ParRep.Pos,
+                                           Symbol(node->ParRep.Sym).Depth);
+        break;
+
+    case kProcessor:
+        node->Processor.Expr->Expr.LV = false;
+        node->Processor.SpecList->SpecList.PUIn = node->Processor.PUIn;
+        CheckUsageInOrder(node->Processor.SpecList);
+        node->Processor.Expr->Expr.PUIn = node->Processor.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->Processor.Expr);
+        node->Processor.Process->Process.PUIn = node->Processor.Expr->Expr.PUOut;
+        CheckUsageInOrder(node->Processor.Process);
+        node->Processor.PUOut = node->Processor.Process->Process.PUOut;
+        break;
+
+    case kIfType:
+        node->IfType.SpecList->SpecList.PUIn = node->IfType.PUIn;
+        CheckUsageInOrder(node->IfType.SpecList);
+        node->IfType.PUOut = node->IfType.SpecList->SpecList.PUOut;
+        break;
+
+    case kIf:
+        node->If.SpecList->SpecList.PUIn = node->If.PUIn;
+        CheckUsageInOrder(node->If.SpecList);
+        node->If.ChoiceList->ChoiceList.PUIn = node->If.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->If.ChoiceList);
+        node->If.PUOut = node->If.ChoiceList->ChoiceList.PUOut;
+        break;
+
+    case kIfRep:
+        node->IfRep.SpecList->SpecList.PUIn = node->IfRep.PUIn;
+        CheckUsageInOrder(node->IfRep.SpecList);
+        node->IfRep.Replicator->Replicator.PUIn = node->IfRep.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->IfRep.Replicator);
+        node->IfRep.ChoiceList->ChoiceList.PUIn = node->IfRep.Replicator->Replicator.PUOut;
+        CheckUsageInOrder(node->IfRep.ChoiceList);
+        node->IfRep.PUOut = node->IfRep.ChoiceList->ChoiceList.PUOut;
+        break;
+
+    case kInput:
+        node->Input.SpecList->SpecList.PUIn = node->Input.PUIn;
+        node->Input.Element->Element.RVL = NoTree;
+        node->Input.Element->Element.LV = true;
+        CheckUsageInOrder(node->Input.SpecList);
+        node->Input.Element->Element.PUIn = node->Input.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->Input.Element);
+        node->Input.ExprList->ExprList.PUIn = node->Input.Element->Element.PUOut;
+        AddLValues(node->Input.ExprList, true, false);
+        node->Input.ExprList->ExprList.PAR = false;
+        CheckUsageInOrder(node->Input.ExprList);
+        if (!(AddWriteUsage(node->Input.ExprList->ExprList.PUOut, node->Input.Element))) {
+            ;
+        }
+        node->Input.PUOut = node->Input.ExprList->ExprList.PUOut;
+        break;
+
+    case kOutput:
+        node->Output.SpecList->SpecList.PUIn = node->Output.PUIn;
+        node->Output.Element->Element.RVL = NoTree;
+        node->Output.Element->Element.LV = true;
+        CheckUsageInOrder(node->Output.SpecList);
+        node->Output.Element->Element.PUIn = node->Output.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->Output.Element);
+        node->Output.ExprList->ExprList.PUIn = node->Output.Element->Element.PUOut;
+        AddLValues(node->Output.ExprList, false, false);
+        node->Output.ExprList->ExprList.PAR = false;
+        CheckUsageInOrder(node->Output.ExprList);
+        if (!(AddWriteUsage(node->Output.ExprList->ExprList.PUOut, node->Output.Element))) {
+            ;
+        }
+        node->Output.PUOut = node->Output.ExprList->ExprList.PUOut;
+        break;
+
+    case kCaseIn:
+        node->CaseIn.SpecList->SpecList.PUIn = node->CaseIn.PUIn;
+        node->CaseIn.Element->Element.RVL = NoTree;
+        node->CaseIn.Element->Element.LV = true;
+        CheckUsageInOrder(node->CaseIn.SpecList);
+        node->CaseIn.Element->Element.PUIn = node->CaseIn.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->CaseIn.Element);
+        node->CaseIn.CaseList->CaseList.PUIn = node->CaseIn.Element->Element.PUOut;
+        CheckUsageInOrder(node->CaseIn.CaseList);
+        if (!(AddWriteUsage(node->CaseIn.CaseList->CaseList.PUOut, node->CaseIn.Element))) {
+            ;
+        }
+        node->CaseIn.PUOut = node->CaseIn.CaseList->CaseList.PUOut;
+        break;
+
+    case kAfter:
+        node->After.SpecList->SpecList.PUIn = node->After.PUIn;
+        node->After.Expr->Expr.LV = false;
+        node->After.Element->Element.RVL = NoTree;
+        node->After.Element->Element.LV = true;
+        CheckUsageInOrder(node->After.SpecList);
+        node->After.Element->Element.PUIn = node->After.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->After.Element);
+        node->After.Expr->Expr.PUIn = node->After.Element->Element.PUOut;
+        CheckUsageInOrder(node->After.Expr);
+        if (!(AddWriteUsage(node->After.Expr->Expr.PUOut, node->After.Element))) {
+            ;
+        }
+        node->After.PUOut = node->After.Expr->Expr.PUOut;
+        break;
+
+    case kSeqRep:
+        node->SeqRep.SpecList->SpecList.PUIn = node->SeqRep.PUIn;
+        CheckUsageInOrder(node->SeqRep.SpecList);
+        node->SeqRep.Replicator->Replicator.PUIn = node->SeqRep.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->SeqRep.Replicator);
+        node->SeqRep.Process->Process.PUIn = node->SeqRep.Replicator->Replicator.PUOut;
+        CheckUsageInOrder(node->SeqRep.Process);
+        node->SeqRep.PUOut = node->SeqRep.Process->Process.PUOut;
+        break;
+
+    case kSeq:
+        node->Seq.SpecList->SpecList.PUIn = node->Seq.PUIn;
+        node->Seq.ProcList->ProcList.Pos = node->Seq.Pos;
+
+        node->Seq.ProcList->ProcList.PAR = false;
+        CheckUsageInOrder(node->Seq.SpecList);
+        node->Seq.ProcList->ProcList.PUIn = node->Seq.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->Seq.ProcList);
+        node->Seq.PUOut = node->Seq.ProcList->ProcList.PUOut;
+        break;
+
+    case kCase:
+        node->Case.SpecList->SpecList.PUIn = node->Case.PUIn;
+        node->Case.Selector->Expr.LV = false;
+        CheckUsageInOrder(node->Case.SpecList);
+        node->Case.Selector->Expr.PUIn = node->Case.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->Case.Selector);
+        node->Case.ChoiceList->ChoiceList.PUIn = node->Case.Selector->Expr.PUOut;
+        CheckUsageInOrder(node->Case.ChoiceList);
+        node->Case.PUOut = node->Case.ChoiceList->ChoiceList.PUOut;
+        break;
+
+    case kWhile:
+        node->While.SpecList->SpecList.PUIn = node->While.PUIn;
+        node->While.Expr->Expr.LV = false;
+        CheckUsageInOrder(node->While.SpecList);
+        node->While.Expr->Expr.PUIn = node->While.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->While.Expr);
+        node->While.Process->Process.PUIn = node->While.Expr->Expr.PUOut;
+        CheckUsageInOrder(node->While.Process);
+        node->While.PUOut = node->While.Process->Process.PUOut;
+        break;
+
+    case kSkip:
+        node->Skip.SpecList->SpecList.PUIn = node->Skip.PUIn;
+        CheckUsageInOrder(node->Skip.SpecList);
+        node->Skip.PUOut = node->Skip.SpecList->SpecList.PUOut;
+        break;
+
+    case kStop:
+        node->Stop.SpecList->SpecList.PUIn = node->Stop.PUIn;
+        CheckUsageInOrder(node->Stop.SpecList);
+        node->Stop.PUOut = node->Stop.SpecList->SpecList.PUOut;
+        break;
+
+    case kInstance:
+        node->Instance.SpecList->SpecList.PUIn = node->Instance.PUIn;
+        CheckUsageInOrder(node->Instance.SpecList);
+
+        node->Instance.ExprList->ExprList.PUIn = CreateUsage(node->Instance.Pos);
+        AddInstanceLValues(SymbolKind(node->Instance.Sym)->DefAProc.Formals,
+                           node->Instance.ExprList);
+
+        node->Instance.ExprList->ExprList.PAR = true;
+        CheckUsageInOrder(node->Instance.ExprList);
+
+        if (Tree_IsType(SymbolKind(node->Instance.Sym), kDefProc)) {
+            AllowNoAbbrevInProc(node->Instance.Sym, node->Instance.Scope,
+                                SymbolKind(node->Instance.Sym)->DefProc.Process->Process.PUOut,
+                                node->Instance.Pos);
+            node->Instance.PUOut =
+                CheckUsage(node->Instance.ExprList->ExprList.PUOut,
+                           SymbolKind(node->Instance.Sym)->DefProc.Process->Process.PUOut,
+                           node->Instance.Pos, Symbol(node->Instance.Sym).Depth);
+        };
+        node->Instance.PUOut = CombineUsage(node->Instance.SpecList->SpecList.PUOut,
+                                            node->Instance.ExprList->ExprList.PUOut, BIGDEPTH);
+
+        break;
+
+    case kCCode:
+        node->CCode.SpecList->SpecList.PUIn = node->CCode.PUIn;
+        CheckUsageInOrder(node->CCode.SpecList);
+        node->CCode.PUOut = node->CCode.SpecList->SpecList.PUOut;
+        break;
+
+    case kNullProcess:
+        node->NullProcess.SpecList->SpecList.PUIn = node->NullProcess.PUIn;
+        CheckUsageInOrder(node->NullProcess.SpecList);
+        node->NullProcess.PUOut = node->NullProcess.SpecList->SpecList.PUOut;
+        break;
+
+    case kAltList:
+        node->AltList.PUOut = node->AltList.PUIn;
+        break;
+
+    case kNoAlt:
+        node->NoAlt.PUOut = node->NoAlt.PUIn;
+        break;
+
+    case kAnAlts:
+        node->AnAlts.SpecList->SpecList.PUIn = node->AnAlts.PUIn;
+        CheckUsageInOrder(node->AnAlts.SpecList);
+        node->AnAlts.Next->AltList.PUIn = node->AnAlts.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->AnAlts.Next);
+        node->AnAlts.PUOut = node->AnAlts.Next->AltList.PUOut;
+        break;
+
+    case kAnAlt:
+        node->AnAlt.SpecList->SpecList.PUIn = node->AnAlt.PUIn;
+        CheckUsageInOrder(node->AnAlt.SpecList);
+        node->AnAlt.Next->AltList.PUIn = node->AnAlt.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->AnAlt.Next);
+        node->AnAlt.Guard->Guard.PUIn = node->AnAlt.Next->AltList.PUOut;
+        CheckUsageInOrder(node->AnAlt.Guard);
+        node->AnAlt.PUOut = node->AnAlt.Guard->Guard.PUOut;
+        break;
+
+    case kANewAlt:
+        node->ANewAlt.SpecList->SpecList.PUIn = node->ANewAlt.PUIn;
+        CheckUsageInOrder(node->ANewAlt.SpecList);
+        node->ANewAlt.Next->AltList.PUIn = node->ANewAlt.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->ANewAlt.Next);
+        node->ANewAlt.AltType->AltType.PUIn = node->ANewAlt.Next->AltList.PUOut;
+        CheckUsageInOrder(node->ANewAlt.AltType);
+        node->ANewAlt.PUOut = node->ANewAlt.AltType->AltType.PUOut;
+        break;
+
+    case kGuard:
+        node->Guard.Expr->Expr.LV = false;
+        node->Guard.Expr->Expr.PUIn = node->Guard.PUIn;
+        CheckUsageInOrder(node->Guard.Expr);
+        node->Guard.PUOut = node->Guard.Expr->Expr.PUOut;
+        break;
+
+    case kAltInput:
+        node->AltInput.Expr->Expr.LV = false;
+        node->AltInput.Expr->Expr.PUIn = node->AltInput.PUIn;
+        CheckUsageInOrder(node->AltInput.Expr);
+        node->AltInput.Input->Input.PUIn = node->AltInput.Expr->Expr.PUOut;
+        CheckUsageInOrder(node->AltInput.Input);
+        node->AltInput.Process->Process.PUIn = node->AltInput.Input->Input.PUOut;
+        CheckUsageInOrder(node->AltInput.Process);
+        node->AltInput.PUOut = node->AltInput.Process->Process.PUOut;
+        break;
+
+    case kAltTimer:
+        node->AltTimer.Expr->Expr.LV = false;
+        node->AltTimer.Expr->Expr.PUIn = node->AltTimer.PUIn;
+        CheckUsageInOrder(node->AltTimer.Expr);
+        node->AltTimer.After->After.PUIn = node->AltTimer.Expr->Expr.PUOut;
+        CheckUsageInOrder(node->AltTimer.After);
+        node->AltTimer.Process->Process.PUIn = node->AltTimer.After->After.PUOut;
+        CheckUsageInOrder(node->AltTimer.Process);
+        node->AltTimer.PUOut = node->AltTimer.Process->Process.PUOut;
+        break;
+
+    case kAltCaseIn:
+        node->AltCaseIn.Expr->Expr.LV = false;
+        node->AltCaseIn.Expr->Expr.PUIn = node->AltCaseIn.PUIn;
+        CheckUsageInOrder(node->AltCaseIn.Expr);
+        node->AltCaseIn.CaseIn->CaseIn.PUIn = node->AltCaseIn.Expr->Expr.PUOut;
+        CheckUsageInOrder(node->AltCaseIn.CaseIn);
+        node->AltCaseIn.PUOut = node->AltCaseIn.CaseIn->CaseIn.PUOut;
+        break;
+
+    case kNoInput:
+        node->NoInput.Expr->Expr.LV = false;
+        node->NoInput.Expr->Expr.PUIn = node->NoInput.PUIn;
+        CheckUsageInOrder(node->NoInput.Expr);
+        node->NoInput.Process->Process.PUIn = node->NoInput.Expr->Expr.PUOut;
+        CheckUsageInOrder(node->NoInput.Process);
+        node->NoInput.PUOut = node->NoInput.Process->Process.PUOut;
+        break;
+
+    case kChoiceList:
+        node->ChoiceList.PUOut = node->ChoiceList.PUIn;
+        break;
+
+    case kNoChoice:
+        node->NoChoice.PUOut = node->NoChoice.PUIn;
+        break;
+
+    case kAChoices:
+        node->AChoices.SpecList->SpecList.PUIn = node->AChoices.PUIn;
+        CheckUsageInOrder(node->AChoices.SpecList);
+        node->AChoices.Next->ChoiceList.PUIn = node->AChoices.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->AChoices.Next);
+        node->AChoices.PUOut = node->AChoices.Next->ChoiceList.PUOut;
+        break;
+
+    case kAChoice:
+        node->AChoice.SpecList->SpecList.PUIn = node->AChoice.PUIn;
+        CheckUsageInOrder(node->AChoice.SpecList);
+        node->AChoice.Next->ChoiceList.PUIn = node->AChoice.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->AChoice.Next);
+        node->AChoice.ExprList->ExprList.PUIn = node->AChoice.Next->ChoiceList.PUOut;
+        AddLValues(node->AChoice.ExprList, false, false);
+        node->AChoice.ExprList->ExprList.PAR = false;
+        CheckUsageInOrder(node->AChoice.ExprList);
+        node->AChoice.Process->Process.PUIn = node->AChoice.ExprList->ExprList.PUOut;
+        CheckUsageInOrder(node->AChoice.Process);
+        node->AChoice.PUOut = node->AChoice.Process->Process.PUOut;
+        break;
+
+    case kANewIf:
+        node->ANewIf.SpecList->SpecList.PUIn = node->ANewIf.PUIn;
+        CheckUsageInOrder(node->ANewIf.SpecList);
+        node->ANewIf.Next->ChoiceList.PUIn = node->ANewIf.SpecList->SpecList.PUOut;
+        CheckUsageInOrder(node->ANewIf.Next);
+        node->ANewIf.IfType->IfType.PUIn = node->ANewIf.Next->ChoiceList.PUOut;
+        CheckUsageInOrder(node->ANewIf.IfType);
+        node->ANewIf.PUOut = node->ANewIf.IfType->IfType.PUOut;
+        break;
+
+    case kProcList:
+        node->ProcList.PUOut = node->ProcList.PUIn;
+        break;
+
+    case kNoProcess:
+
+        node->NoProcess.PUOut =
+            (node->NoProcess.PAR) ? CreateUsage(node->NoProcess.Pos) : node->NoProcess.PUIn;
+        break;
+
+    case kAProcess:
+        node->AProcess.Next->ProcList.Pos = node->AProcess.Pos;
+        node->AProcess.Next->ProcList.PAR = node->AProcess.PAR;
+        node->AProcess.Next->ProcList.PUIn = node->AProcess.PUIn;
+        CheckUsageInOrder(node->AProcess.Next);
+
+        node->AProcess.Process->Process.PUIn = (node->AProcess.PAR)
+                                                   ? CreateUsage(node->AProcess.Pos)
+                                                   : node->AProcess.Next->ProcList.PUOut;
+        CheckUsageInOrder(node->AProcess.Process);
+
+        node->AProcess.PUOut =
+            (node->AProcess.PAR)
+                ? CheckUsage(node->AProcess.Next->ProcList.PUOut,
+                             node->AProcess.Process->Process.PUOut,
+                             node->AProcess.Process->Process.Pos, Symbol(node->AProcess.Sym).Depth)
+                : node->AProcess.Next->ProcList.PUOut;
+        break;
+
+    case kCaseList:
+        node->CaseList.PUOut = node->CaseList.PUIn;
+        break;
+
+    case kNoCase:
+        node->NoCase.PUOut = node->NoCase.PUIn;
+        break;
+
+    case kACase:
+        node->ACase.Next->CaseList.PUIn = node->ACase.PUIn;
+        CheckUsageInOrder(node->ACase.Next);
+        node->ACase.SpecList->SpecList.PUIn = node->ACase.Next->CaseList.PUOut;
+        CheckUsageInOrder(node->ACase.SpecList);
+        node->ACase.ExprList->ExprList.PUIn = node->ACase.SpecList->SpecList.PUOut;
+        AddLValues(node->ACase.ExprList, false, false);
+        node->ACase.ExprList->ExprList.PAR = false;
+        CheckUsageInOrder(node->ACase.ExprList);
+        node->ACase.Process->Process.PUIn = node->ACase.ExprList->ExprList.PUOut;
+        CheckUsageInOrder(node->ACase.Process);
+        node->ACase.PUOut = node->ACase.Process->Process.PUOut;
+        break;
+
+    case kAnAccess:
+        CheckUsageInOrder(node->AnAccess.ElementList);
+        CheckUsageInOrder(node->AnAccess.Next);
+        break;
+
+    case kAnElement:
+        CheckUsageInOrder(node->AnElement.Next);
+        node->AnElement.Element->Element.RVL = NoTree;
+
+        Message("internal error- traversed AnElement node", xxFatal,
+                node->AnElement.Element->Element.Pos);
+        CheckUsageInOrder(node->AnElement.Element);
+        break;
+
+    case kNoElement:
+        break;
+    default:
+        break;
+    }
 }

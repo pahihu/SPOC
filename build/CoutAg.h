@@ -1,21 +1,10 @@
-# ifndef yyCoutAg
-# define yyCoutAg
+#ifndef SPOC_COUTAG_H
+#define SPOC_COUTAG_H
 
-# if defined __STDC__ | defined __cplusplus
-# define ARGS(parameters)	parameters
-# else
-# define ARGS(parameters)	()
-# endif
+#include "Tree.h"
 
-# include "Tree.h"
+#include "Cout.h"
 
-/* line 776 "" */
+extern void CoutAg(tTree node);
 
-  #include "Cout.h"
-
-
-extern void CoutAg ARGS((tTree yyt));
-extern void BeginCoutAg ();
-extern void CloseCoutAg ();
-
-# endif
+#endif

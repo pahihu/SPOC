@@ -1,17 +1,8 @@
-# ifndef yyParUsageAg
-# define yyParUsageAg
+#ifndef SPOC_PARUSAGEAG_H
+#define SPOC_PARUSAGEAG_H
 
-# if defined __STDC__ | defined __cplusplus
-# define ARGS(parameters)	parameters
-# else
-# define ARGS(parameters)	()
-# endif
+#include "Tree.h"
 
-# include "Tree.h"
+extern void ParUsageAg(tTree node);
 
-
-extern void ParUsageAg ARGS((tTree yyt));
-extern void BeginParUsageAg ();
-extern void CloseParUsageAg ();
-
-# endif
+#endif

@@ -22,13 +22,12 @@
 - The active grammar and token matcher are `source/c/occam.y` and
   `source/c/occam.l`. The indentation-aware scanner is `source/c/Lexer.c`.
 - Compiler allocation, strings, identifier interning, and sets are implemented
-  in `source/c/Compiler*.c`. Keep normal build and clean targets independent
-  of the historical `gmdtools/` directory.
+  in `source/c/Compiler*.c`. The table of scanner keywords is
+  `source/c/KeyTable.h`.
 - The AST is defined in `build/TreeNodes.def` and implemented in `build/Tree.c`.
   Keep kind IDs and shared field offsets compatible with the semantic passes.
-  The checked-in pass and emitter C remains the behavioral reference. The
-  historical specifications in `source/gmd/` can differ from that C. Legacy
-  `generate-c-gmd` and `gmdclean` can overwrite or remove the tracked passes.
+  The pass visitors, lowering, and emitters in `build/` are maintained C
+  sources. Their statement order carries dependencies between attributes.
 - Preserve the compiler pass order, including retyping after lowering. Check
   diagnostics, generated headers and library interfaces, and runtime results
   when changing an AST representation or pass.

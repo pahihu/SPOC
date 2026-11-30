@@ -110,7 +110,7 @@ $(LIB)$(S)OccamPthreads.c: $(LIBSRC)$(S)OccamPthreads.c
 $(SUPPORT): %.o: $(CSRC)/%.c
 	$(COMPILE.c) $< -o $@
 
-#{{{  object dependencies of generated C
+#{{{  compiler passes and generated frontend
 CoutAg.o:       CoutAg.h CoutAg.c $(TREE.H)
 	$(COMPILE.c) CoutAg.c -o CoutAg.o
 Cout.o:         Cout.h Cout.c $(TREE.H) Transform.h TypeChk.h
@@ -157,7 +157,7 @@ Fopenenv.o: $(CSRC)$(S)Fopenenv.c $(CSRC)$(S)Fopenenv.h ARCH
 	$(COMPILE.c) $(CSRC)$(S)Fopenenv.c -o Fopenenv.o
 #}}}
 #{{{  Lexer MODULE
-Lexer.o:        KeyTable.h OccamParser.h $(CSRC)/TokenMatcher.h $(TREE.H)  $(CSRC)$(S)Lexer.c $(CSRC)$(S)Fopenenv.h
+Lexer.o:        $(CSRC)/KeyTable.h OccamParser.h $(CSRC)/TokenMatcher.h $(TREE.H)  $(CSRC)$(S)Lexer.c $(CSRC)$(S)Fopenenv.h
 	$(COMPILE.c) $(CSRC)$(S)Lexer.c -o Lexer.o
 
 #}}}
@@ -185,10 +185,6 @@ ip.o:	$(CSRC)$(S)ip.h $(CSRC)$(S)flags.h $(CSRC)$(S)portable.h $(CSRC)$(S)ip.c A
 	$(COMPILE.c) $(OMEGAOPTS) -o ip.o $(CSRC)$(S)ip.c
 #}}}
 #{{{  clean RULE
-gmdclean: clean
-	rm -f $(filter-out Tree.c Tree.h Version.c,$(wildcard *.c *.h)) \
-	    core *.w extoccam.P extoccam.TS occam.P occam.TS occam.lalr
-
 clean:  cleano
 	rm -Rf $(BIN) $(LIB)
 	rm -f  _Debug ARCH

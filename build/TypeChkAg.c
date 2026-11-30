@@ -1,2207 +1,1930 @@
-# define DEP(a, b) a
-# define SELF yyt
-# include "TypeChkAg.h"
+/* Evaluate type attributes in dependency order. */
 
-/* line 657 "" */
- 
-  #define FALSE 0 
-  static tTree T;
-  static int ag_phase=0;
+#include "TypeChkAg.h"
 
+static tTree T;
+/* Range-check attributes computed before lowering survive the second pass. */
+static bool initial_type_check = true;
 
-static char yyb;
+static void CheckTypesInOrder(tTree node);
 
-static void yyVisit1 ARGS((register tTree yyt));
-
-void TypeChkAg
-# if defined __STDC__ | defined __cplusplus
- (tTree yyt)
-# else
- (yyt) tTree yyt;
-# endif
-{ yyVisit1 (yyt); }
-
-static void yyVisit1
-# if defined __STDC__ | defined __cplusplus
- (register tTree yyt)
-# else
- (yyt) register tTree yyt;
-# endif
+void TypeChkAg(tTree node)
 {
-
- switch (yyt->Kind) {
-
-case kStart:
-/* line 1037 "" */
- yyt->Start.Process->Process.VIn = 0;
-/* line 1027 "" */
- yyt->Start.Process->Process.VS = 0;
-yyVisit1 (yyt->Start.Process);
-break;
-
-case kSpecList:
-yyt->SpecList.VOut=yyt->SpecList.VIn;
-break;
-
-case kNoSpec:
-yyt->NoSpec.VOut=yyt->NoSpec.VIn;
-break;
-
-case kASpec:
-yyt->ASpec.Spec->Spec.VS=yyt->ASpec.VS;
-yyt->ASpec.Next->SpecList.VS=yyt->ASpec.VS;
-yyt->ASpec.Spec->Spec.VIn=yyt->ASpec.VIn;
-yyVisit1 (yyt->ASpec.Spec);
-yyt->ASpec.Next->SpecList.VIn=yyt->ASpec.Spec->Spec.VOut;
-yyVisit1 (yyt->ASpec.Next);
-yyt->ASpec.VOut=yyt->ASpec.Next->SpecList.VOut;
-break;
-
-case kSpec:
-yyt->Spec.VOut=yyt->Spec.VIn;
-break;
-
-case kDeclType:
-yyt->DeclType.Type->Type.VIn=yyt->DeclType.VIn;
-yyVisit1 (yyt->DeclType.Type);
-yyt->DeclType.VOut=yyt->DeclType.Type->Type.VOut;
-/* line 824 "" */
-if (! ( CheckValidDeclType(yyt->DeclType.Type) )) { Message("Invalid type for named type",xxError,yyt->DeclType.Pos)
-	       ; }
-else
-/* line 825 "" */
-if (! ( CheckValidUserType(yyt->DeclType.Type) )) { Message("User struct has fields of inappropriate type",xxError,yyt->DeclType.Pos); }
-break;
-
-case kDecl:
-yyt->Decl.Type->Type.VIn=yyt->Decl.VIn;
-yyVisit1 (yyt->Decl.Type);
-yyt->Decl.VOut=yyt->Decl.Type->Type.VOut;
-yyVisit1 (yyt->Decl.IdList);
-/* line 823 "" */
-if (! ( CheckValidDeclType(yyt->Decl.Type) )) { Message("Invalid type for declaration",xxError,yyt->Decl.Pos); }
-break;
-
-case kIs:
-yyt->Is.Type->Type.VIn=yyt->Is.VIn;
-yyVisit1 (yyt->Is.Type);
-yyt->Is.Elemental->Elemental.VIn=yyt->Is.Type->Type.VOut;
-/* line 1212 "" */
-yyt->Is.Elemental->Elemental.U = xxUsed;
-/* line 962 "" */
- yyt->Is.Elemental->Elemental.InhType = NoTree;
-yyVisit1 (yyt->Is.Elemental);
-yyt->Is.VOut=yyt->Is.Elemental->Elemental.VOut;
-/* line 1237 "" */
- yyt->Is.U =xxUnused;
-/* line 807 "" */
-if (! ( FALSE )) { SymbolType(yyt->Is.Sym)=TypeAbbrev(yyt->Is.Type,yyt->Is.Elemental->Elemental.SynType,yyt->Is.Pos);; }
-/* line 808 "" */
-if (! ( (yyt->Is.Elemental->Elemental.W) )) { Message("Abbreviated element is not assignable",xxError,yyt->Is.Pos); }
-/* line 1196 "" */
-if (! ( DEP(FALSE,yyt->Is.Elemental->Elemental.SynType) )) { yyt->Is.Elemental = ReduceElemental(yyt->Is.Elemental);; }
-break;
-
-case kAVal:
-yyt->AVal.Type->Type.VIn=yyt->AVal.VIn;
-yyVisit1 (yyt->AVal.Type);
-yyt->AVal.Expr->Expr.VIn=yyt->AVal.Type->Type.VOut;
-/* line 977 "" */
- yyt->AVal.Expr->Expr.InhType = DefaultType(yyt->AVal.Expr);
-yyVisit1 (yyt->AVal.Expr);
-yyt->AVal.VOut=yyt->AVal.Expr->Expr.VOut;
-break;
-
-case kVal:
-yyt->Val.Type->Type.VIn=yyt->Val.VIn;
-yyVisit1 (yyt->Val.Type);
-yyt->Val.Expr->Expr.VIn=yyt->Val.Type->Type.VOut;
-/* line 978 "" */
- yyt->Val.Expr->Expr.InhType = InheritLhsType(yyt->Val.Type,DefaultType(yyt->Val.Expr));
-yyVisit1 (yyt->Val.Expr);
-yyt->Val.VOut=yyt->Val.Expr->Expr.VOut;
-/* line 805 "" */
-if (! ( (!IsChanOrTimerType(yyt->Val.Expr->Expr.SynType)) )) { Message("Cannot VAL abbreviate a CHAN or TIMER",xxError,yyt->Val.Pos); }
-/* line 806 "" */
-if (! ( FALSE )) { SymbolType(yyt->Val.Sym)=TypeAbbrev(yyt->Val.Type,yyt->Val.Expr->Expr.SynType,yyt->Val.Pos);; }
-break;
-
-case kValRetypes:
-yyt->ValRetypes.Type->Type.VIn=yyt->ValRetypes.VIn;
-yyVisit1 (yyt->ValRetypes.Type);
-yyt->ValRetypes.Expr->Expr.VIn=yyt->ValRetypes.Type->Type.VOut;
-/* line 977 "" */
- yyt->ValRetypes.Expr->Expr.InhType = DefaultType(yyt->ValRetypes.Expr);
-yyVisit1 (yyt->ValRetypes.Expr);
-yyt->ValRetypes.VOut=yyt->ValRetypes.Expr->Expr.VOut;
-/* line 813 "" */
-if (! ( FALSE )) { TypeCheckRetypes(SELF,yyt->ValRetypes.Type,yyt->ValRetypes.Expr->Expr.SynType,yyt->ValRetypes.Pos); }
-break;
-
-case kValReshapes:
-yyt->ValReshapes.Type->Type.VIn=yyt->ValReshapes.VIn;
-yyVisit1 (yyt->ValReshapes.Type);
-yyt->ValReshapes.Expr->Expr.VIn=yyt->ValReshapes.Type->Type.VOut;
-/* line 977 "" */
- yyt->ValReshapes.Expr->Expr.InhType = DefaultType(yyt->ValReshapes.Expr);
-yyVisit1 (yyt->ValReshapes.Expr);
-yyt->ValReshapes.VOut=yyt->ValReshapes.Expr->Expr.VOut;
-/* line 814 "" */
-if (! ( (IsArrayType(yyt->ValReshapes.Type) && IsArrayType(yyt->ValReshapes.Expr->Expr.SynType) && SameBaseType(yyt->ValReshapes.Type,yyt->ValReshapes.Expr->Expr.SynType)) )) {
-		 Message("Only allowed to reshape arrays to same base type",xxError,yyt->ValReshapes.Pos); }
-/* line 813 "" */
-if (! ( FALSE )) { TypeCheckRetypes(SELF,yyt->ValReshapes.Type,yyt->ValReshapes.Expr->Expr.SynType,yyt->ValReshapes.Pos); }
-break;
-
-case kRetypes:
-yyt->Retypes.Type->Type.VIn=yyt->Retypes.VIn;
-yyVisit1 (yyt->Retypes.Type);
-yyt->Retypes.Elemental->Elemental.VIn=yyt->Retypes.Type->Type.VOut;
-/* line 1213 "" */
-yyt->Retypes.Elemental->Elemental.U = xxUsed;
-/* line 963 "" */
- yyt->Retypes.Elemental->Elemental.InhType = NoTree;
-yyVisit1 (yyt->Retypes.Elemental);
-yyt->Retypes.VOut=yyt->Retypes.Elemental->Elemental.VOut;
-/* line 809 "" */
-if (! ( FALSE )) { TypeCheckRetypes(SELF,yyt->Retypes.Type,yyt->Retypes.Elemental->Elemental.SynType,yyt->Retypes.Pos); }
-/* line 810 "" */
-if (! ( (yyt->Retypes.Elemental->Elemental.W) )) { Message("Retyped element is not assignable",xxError,yyt->Retypes.Pos); }
-/* line 1197 "" */
-if (! ( DEP(FALSE,yyt->Retypes.Elemental->Elemental.SynType) )) { yyt->Retypes.Elemental = ReduceElemental(yyt->Retypes.Elemental);; }
-break;
-
-case kReshapes:
-yyt->Reshapes.Type->Type.VIn=yyt->Reshapes.VIn;
-yyVisit1 (yyt->Reshapes.Type);
-yyt->Reshapes.Elemental->Elemental.VIn=yyt->Reshapes.Type->Type.VOut;
-/* line 1213 "" */
-yyt->Reshapes.Elemental->Elemental.U = xxUsed;
-/* line 963 "" */
- yyt->Reshapes.Elemental->Elemental.InhType = NoTree;
-yyVisit1 (yyt->Reshapes.Elemental);
-yyt->Reshapes.VOut=yyt->Reshapes.Elemental->Elemental.VOut;
-/* line 811 "" */
-if (! ( (IsArrayType(yyt->Reshapes.Type) && IsArrayType(yyt->Reshapes.Elemental->Elemental.SynType) && SameBaseType(yyt->Reshapes.Type,yyt->Reshapes.Elemental->Elemental.SynType)) )) {
-		   Message("Only allowed to reshape arrays to same base type",xxError,yyt->Reshapes.Pos); }
-/* line 809 "" */
-if (! ( FALSE )) { TypeCheckRetypes(SELF,yyt->Reshapes.Type,yyt->Reshapes.Elemental->Elemental.SynType,yyt->Reshapes.Pos); }
-/* line 810 "" */
-if (! ( (yyt->Reshapes.Elemental->Elemental.W) )) { Message("Retyped element is not assignable",xxError,yyt->Reshapes.Pos); }
-/* line 1197 "" */
-if (! ( DEP(FALSE,yyt->Reshapes.Elemental->Elemental.SynType) )) { yyt->Reshapes.Elemental = ReduceElemental(yyt->Reshapes.Elemental);; }
-break;
-
-case kDefAPro:
-yyt->DefAPro.VOut=yyt->DefAPro.VIn;
-break;
-
-case kDefSeqPro:
-yyt->DefSeqPro.VOut=yyt->DefSeqPro.VIn;
-yyVisit1 (yyt->DefSeqPro.SeqProList);
-break;
-
-case kDefTagPro:
-yyt->DefTagPro.VOut=yyt->DefTagPro.VIn;
-yyVisit1 (yyt->DefTagPro.TagProList);
-break;
-
-case kDefAProc:
-yyt->DefAProc.Formals->Formals.VIn=yyt->DefAProc.VIn;
-/* line 1224 "" */
- yyt->DefAProc.Formals->Formals.InPrototype = false;
-yyVisit1 (yyt->DefAProc.Formals);
-yyt->DefAProc.VOut=yyt->DefAProc.Formals->Formals.VOut;
-/* line 1224 "" */
- yyt->DefAProc.U = xxUnused;
-break;
-
-case kDefProc:
-yyt->DefProc.Formals->Formals.VIn=yyt->DefProc.VIn;
-/* line 1224 "" */
- yyt->DefProc.Formals->Formals.InPrototype = false;
-yyVisit1 (yyt->DefProc.Formals);
-yyt->DefProc.Process->Process.VIn=yyt->DefProc.Formals->Formals.VOut;
-yyt->DefProc.Process->Process.VS=yyt->DefProc.VS;
-yyVisit1 (yyt->DefProc.Process);
-yyt->DefProc.VOut=yyt->DefProc.Process->Process.VOut;
-/* line 1303 "" */
- yyt->DefProc.ATOMIC = yyt->DefProc.Process->Process.ATOMIC;
-/* line 1224 "" */
- yyt->DefProc.U = xxUnused;
-break;
-
-case kInlineDefProc:
-yyt->InlineDefProc.Formals->Formals.VIn=yyt->InlineDefProc.VIn;
-/* line 1224 "" */
- yyt->InlineDefProc.Formals->Formals.InPrototype = false;
-yyVisit1 (yyt->InlineDefProc.Formals);
-yyt->InlineDefProc.Process->Process.VIn=yyt->InlineDefProc.Formals->Formals.VOut;
-yyt->InlineDefProc.Process->Process.VS=yyt->InlineDefProc.VS;
-yyVisit1 (yyt->InlineDefProc.Process);
-yyt->InlineDefProc.VOut=yyt->InlineDefProc.Process->Process.VOut;
-/* line 1303 "" */
- yyt->InlineDefProc.ATOMIC = yyt->InlineDefProc.Process->Process.ATOMIC;
-/* line 1224 "" */
- yyt->InlineDefProc.U = xxUnused;
-break;
-
-case kPrototypeProc:
-yyt->PrototypeProc.Formals->Formals.VIn=yyt->PrototypeProc.VIn;
-/* line 1225 "" */
- yyt->PrototypeProc.Formals->Formals.InPrototype = true;
-yyVisit1 (yyt->PrototypeProc.Formals);
-yyt->PrototypeProc.VOut=yyt->PrototypeProc.Formals->Formals.VOut;
-/* line 1224 "" */
- yyt->PrototypeProc.U = xxUnused;
-break;
-
-case kDefAFunc:
-yyt->DefAFunc.TypeList->TypeList.VIn=yyt->DefAFunc.VIn;
-yyVisit1 (yyt->DefAFunc.TypeList);
-yyt->DefAFunc.Formals->Formals.VIn=yyt->DefAFunc.TypeList->TypeList.VOut;
-/* line 1226 "" */
- yyt->DefAFunc.Formals->Formals.InPrototype = false;
-yyVisit1 (yyt->DefAFunc.Formals);
-yyt->DefAFunc.VOut=yyt->DefAFunc.Formals->Formals.VOut;
-/* line 1226 "" */
- yyt->DefAFunc.U = xxUnused;
-/* line 818 "" */
-if (! ( CheckForVals(yyt->DefAFunc.Formals) )) { Message("All formal parameters of functions must be passed by value",xxError,yyt->DefAFunc.Pos); }
-/* line 819 "" */
-if (! ( CheckFuncType(yyt->DefAFunc.TypeList) )) { Message("Function returns invalid type",xxError,yyt->DefAFunc.Pos); }
-break;
-
-case kDefFunc:
-yyt->DefFunc.TypeList->TypeList.VIn=yyt->DefFunc.VIn;
-yyVisit1 (yyt->DefFunc.TypeList);
-yyt->DefFunc.Formals->Formals.VIn=yyt->DefFunc.TypeList->TypeList.VOut;
-/* line 1226 "" */
- yyt->DefFunc.Formals->Formals.InPrototype = false;
-yyVisit1 (yyt->DefFunc.Formals);
-yyt->DefFunc.Valof->Valof.VIn=yyt->DefFunc.Formals->Formals.VOut;
-/* line 974 "" */
- yyt->DefFunc.Valof->Valof.InhType = yyt->DefFunc.TypeList;
-yyVisit1 (yyt->DefFunc.Valof);
-yyt->DefFunc.VOut=yyt->DefFunc.Valof->Valof.VOut;
-/* line 1304 "" */
- yyt->DefFunc.ATOMIC = true;
-/* line 822 "" */
-if (! ( FALSE )) { TypeCheckResults(yyt->DefFunc.TypeList,yyt->DefFunc.Valof->Valof.ExprList,yyt->DefFunc.Pos); }
-/* line 1226 "" */
- yyt->DefFunc.U = xxUnused;
-/* line 818 "" */
-if (! ( CheckForVals(yyt->DefFunc.Formals) )) { Message("All formal parameters of functions must be passed by value",xxError,yyt->DefFunc.Pos); }
-/* line 819 "" */
-if (! ( CheckFuncType(yyt->DefFunc.TypeList) )) { Message("Function returns invalid type",xxError,yyt->DefFunc.Pos); }
-break;
-
-case kInlineDefFunc:
-yyt->InlineDefFunc.TypeList->TypeList.VIn=yyt->InlineDefFunc.VIn;
-yyVisit1 (yyt->InlineDefFunc.TypeList);
-yyt->InlineDefFunc.Formals->Formals.VIn=yyt->InlineDefFunc.TypeList->TypeList.VOut;
-/* line 1226 "" */
- yyt->InlineDefFunc.Formals->Formals.InPrototype = false;
-yyVisit1 (yyt->InlineDefFunc.Formals);
-yyt->InlineDefFunc.Valof->Valof.VIn=yyt->InlineDefFunc.Formals->Formals.VOut;
-/* line 974 "" */
- yyt->InlineDefFunc.Valof->Valof.InhType = yyt->InlineDefFunc.TypeList;
-yyVisit1 (yyt->InlineDefFunc.Valof);
-yyt->InlineDefFunc.VOut=yyt->InlineDefFunc.Valof->Valof.VOut;
-/* line 1304 "" */
- yyt->InlineDefFunc.ATOMIC = true;
-/* line 822 "" */
-if (! ( FALSE )) { TypeCheckResults(yyt->InlineDefFunc.TypeList,yyt->InlineDefFunc.Valof->Valof.ExprList,yyt->InlineDefFunc.Pos); }
-/* line 1226 "" */
- yyt->InlineDefFunc.U = xxUnused;
-/* line 818 "" */
-if (! ( CheckForVals(yyt->InlineDefFunc.Formals) )) { Message("All formal parameters of functions must be passed by value",xxError,yyt->InlineDefFunc.Pos); }
-/* line 819 "" */
-if (! ( CheckFuncType(yyt->InlineDefFunc.TypeList) )) { Message("Function returns invalid type",xxError,yyt->InlineDefFunc.Pos); }
-break;
-
-case kDefIsFunc:
-yyt->DefIsFunc.TypeList->TypeList.VIn=yyt->DefIsFunc.VIn;
-yyVisit1 (yyt->DefIsFunc.TypeList);
-yyt->DefIsFunc.Formals->Formals.VIn=yyt->DefIsFunc.TypeList->TypeList.VOut;
-/* line 944 "" */
-InheritFromType(yyt->DefIsFunc.TypeList,yyt->DefIsFunc.ExprList);
-/* line 1226 "" */
- yyt->DefIsFunc.Formals->Formals.InPrototype = false;
-yyVisit1 (yyt->DefIsFunc.Formals);
-yyt->DefIsFunc.ExprList->ExprList.VIn=yyt->DefIsFunc.Formals->Formals.VOut;
-yyVisit1 (yyt->DefIsFunc.ExprList);
-yyt->DefIsFunc.VOut=yyt->DefIsFunc.ExprList->ExprList.VOut;
-/* line 1305 "" */
- yyt->DefIsFunc.ATOMIC = true;
-/* line 821 "" */
-if (! ( FALSE )) { TypeCheckResults(yyt->DefIsFunc.TypeList,DEP(yyt->DefIsFunc.ExprList,yyt->DefIsFunc.ExprList->ExprList.SynType),yyt->DefIsFunc.Pos); }
-/* line 1226 "" */
- yyt->DefIsFunc.U = xxUnused;
-/* line 818 "" */
-if (! ( CheckForVals(yyt->DefIsFunc.Formals) )) { Message("All formal parameters of functions must be passed by value",xxError,yyt->DefIsFunc.Pos); }
-/* line 819 "" */
-if (! ( CheckFuncType(yyt->DefIsFunc.TypeList) )) { Message("Function returns invalid type",xxError,yyt->DefIsFunc.Pos); }
-break;
-
-case kInlineDefIsFunc:
-yyt->InlineDefIsFunc.TypeList->TypeList.VIn=yyt->InlineDefIsFunc.VIn;
-yyVisit1 (yyt->InlineDefIsFunc.TypeList);
-yyt->InlineDefIsFunc.Formals->Formals.VIn=yyt->InlineDefIsFunc.TypeList->TypeList.VOut;
-/* line 944 "" */
-InheritFromType(yyt->InlineDefIsFunc.TypeList,yyt->InlineDefIsFunc.ExprList);
-/* line 1226 "" */
- yyt->InlineDefIsFunc.Formals->Formals.InPrototype = false;
-yyVisit1 (yyt->InlineDefIsFunc.Formals);
-yyt->InlineDefIsFunc.ExprList->ExprList.VIn=yyt->InlineDefIsFunc.Formals->Formals.VOut;
-yyVisit1 (yyt->InlineDefIsFunc.ExprList);
-yyt->InlineDefIsFunc.VOut=yyt->InlineDefIsFunc.ExprList->ExprList.VOut;
-/* line 1305 "" */
- yyt->InlineDefIsFunc.ATOMIC = true;
-/* line 821 "" */
-if (! ( FALSE )) { TypeCheckResults(yyt->InlineDefIsFunc.TypeList,DEP(yyt->InlineDefIsFunc.ExprList,yyt->InlineDefIsFunc.ExprList->ExprList.SynType),yyt->InlineDefIsFunc.Pos); }
-/* line 1226 "" */
- yyt->InlineDefIsFunc.U = xxUnused;
-/* line 818 "" */
-if (! ( CheckForVals(yyt->InlineDefIsFunc.Formals) )) { Message("All formal parameters of functions must be passed by value",xxError,yyt->InlineDefIsFunc.Pos); }
-/* line 819 "" */
-if (! ( CheckFuncType(yyt->InlineDefIsFunc.TypeList) )) { Message("Function returns invalid type",xxError,yyt->InlineDefIsFunc.Pos); }
-break;
-
-case kPrototypeFunc:
-yyt->PrototypeFunc.TypeList->TypeList.VIn=yyt->PrototypeFunc.VIn;
-yyVisit1 (yyt->PrototypeFunc.TypeList);
-yyt->PrototypeFunc.Formals->Formals.VIn=yyt->PrototypeFunc.TypeList->TypeList.VOut;
-/* line 1226 "" */
- yyt->PrototypeFunc.Formals->Formals.InPrototype = false;
-yyVisit1 (yyt->PrototypeFunc.Formals);
-yyt->PrototypeFunc.VOut=yyt->PrototypeFunc.Formals->Formals.VOut;
-/* line 1226 "" */
- yyt->PrototypeFunc.U = xxUnused;
-/* line 818 "" */
-if (! ( CheckForVals(yyt->PrototypeFunc.Formals) )) { Message("All formal parameters of functions must be passed by value",xxError,yyt->PrototypeFunc.Pos); }
-/* line 819 "" */
-if (! ( CheckFuncType(yyt->PrototypeFunc.TypeList) )) { Message("Function returns invalid type",xxError,yyt->PrototypeFunc.Pos); }
-break;
-
-case kNullSpec:
-yyt->NullSpec.VOut=yyt->NullSpec.VIn;
-break;
-
-case kHCode:
-yyt->HCode.VOut=yyt->HCode.VIn;
-break;
-
-case kCallFrame:
-yyt->CallFrame.VOut=yyt->CallFrame.VIn;
-break;
-
-case kParFrame:
-yyt->ParFrame.VOut=yyt->ParFrame.VIn;
-break;
-
-case kFormals:
-yyt->Formals.VOut=yyt->Formals.VIn;
-break;
-
-case kNoFormal:
-yyt->NoFormal.VOut=yyt->NoFormal.VIn;
-break;
-
-case kNoFormals:
-yyt->NoFormals.VOut=yyt->NoFormals.VIn;
-break;
-
-case kAFormal:
-yyt->AFormal.Next->Formals.VIn=yyt->AFormal.VIn;
-yyt->AFormal.Next->Formals.InPrototype=yyt->AFormal.InPrototype;
-yyVisit1 (yyt->AFormal.Next);
-yyt->AFormal.Type->Type.VIn=yyt->AFormal.Next->Formals.VOut;
-yyVisit1 (yyt->AFormal.Type);
-yyt->AFormal.VOut=yyt->AFormal.Type->Type.VOut;
-yyVisit1 (yyt->AFormal.By);
-/* line 1227 "" */
-
-		     if (yyt->AFormal.InPrototype)
-		     {
-		       if (MakeIdent("out",3)==Symbol(yyt->AFormal.Sym).Id) yyt->AFormal.U=xxOutput;
-		       if (MakeIdent("in",2)==Symbol(yyt->AFormal.Sym).Id) yyt->AFormal.U=xxInput;
-		     }
-		     else 
-		       yyt->AFormal.U=xxUnused;
-		   
-break;
-
-case kReplicator:
-yyt->Replicator.From->Expr.VIn=yyt->Replicator.VIn;
-/* line 979 "" */
- yyt->Replicator.From->Expr.InhType = mInt();
-yyVisit1 (yyt->Replicator.From);
-yyt->Replicator.For->Expr.VIn=yyt->Replicator.From->Expr.VOut;
-/* line 979 "" */
- yyt->Replicator.For->Expr.InhType = mInt();
-yyVisit1 (yyt->Replicator.For);
-/* line 931 "" */
-if (! ( Tree_IsType(yyt->Replicator.For->Expr.SynType,kInt) )) { Message("Replicator FOR expression not of type INT",xxError,yyt->Replicator.For->Expr.Pos); }
-yyt->Replicator.VOut=yyt->Replicator.For->Expr.VOut;
-/* line 930 "" */
-if (! ( Tree_IsType(yyt->Replicator.From->Expr.SynType,kInt) )) { Message("Replicator FROM expression not of type INT",xxError,yyt->Replicator.From->Expr.Pos); }
-break;
-
-case kTagProList:
-break;
-
-case kNoTagPro:
-break;
-
-case kATagPro:
-yyVisit1 (yyt->ATagPro.SeqProList);
-yyVisit1 (yyt->ATagPro.Next);
-break;
-
-case kBy:
-break;
-
-case kByVal:
-break;
-
-case kByRef:
-break;
-
-case kByUndef:
-break;
-
-case kIdList:
-break;
-
-case kNoId:
-break;
-
-case kAnId:
-yyVisit1 (yyt->AnId.Next);
-/* line 1236 "" */
- yyt->AnId.U = xxUnused;
-break;
-
-case kType:
-yyt->Type.VOut=yyt->Type.VIn;
-break;
-
-case kArray:
-yyt->Array.Expr->Expr.VIn=yyt->Array.VIn;
-/* line 980 "" */
- yyt->Array.Expr->Expr.InhType = mInt();
-yyVisit1 (yyt->Array.Expr);
-yyt->Array.Type->Type.VIn=yyt->Array.Expr->Expr.VOut;
-yyVisit1 (yyt->Array.Type);
-yyt->Array.VOut=yyt->Array.Type->Type.VOut;
-break;
-
-case kUserArray:
-yyt->UserArray.Expr->Expr.VIn=yyt->UserArray.VIn;
-/* line 980 "" */
- yyt->UserArray.Expr->Expr.InhType = mInt();
-yyVisit1 (yyt->UserArray.Expr);
-yyt->UserArray.Type->Type.VIn=yyt->UserArray.Expr->Expr.VOut;
-yyVisit1 (yyt->UserArray.Type);
-yyt->UserArray.VOut=yyt->UserArray.Type->Type.VOut;
-break;
-
-case kChan:
-yyt->Chan.VOut=yyt->Chan.VIn;
-yyVisit1 (yyt->Chan.Protocol);
-break;
-
-case kTimer:
-yyt->Timer.VOut=yyt->Timer.VIn;
-break;
-
-case kUntyped:
-yyt->Untyped.VOut=yyt->Untyped.VIn;
-break;
-
-case kUntypedByte:
-yyt->UntypedByte.VOut=yyt->UntypedByte.VIn;
-break;
-
-case kUntypedReal:
-yyt->UntypedReal.VOut=yyt->UntypedReal.VIn;
-break;
-
-case kUntypedInteger:
-yyt->UntypedInteger.VOut=yyt->UntypedInteger.VIn;
-break;
-
-case kUntypedInt:
-yyt->UntypedInt.VOut=yyt->UntypedInt.VIn;
-break;
-
-case kUntypedHex:
-yyt->UntypedHex.VOut=yyt->UntypedHex.VIn;
-break;
-
-case kPrimitive:
-yyt->Primitive.VOut=yyt->Primitive.VIn;
-break;
-
-case kNumeric:
-yyt->Numeric.VOut=yyt->Numeric.VIn;
-break;
-
-case kInteger:
-yyt->Integer.VOut=yyt->Integer.VIn;
-break;
-
-case kInt:
-yyt->Int.VOut=yyt->Int.VIn;
-break;
-
-case kUserInt:
-yyt->UserInt.VOut=yyt->UserInt.VIn;
-break;
-
-case kInt16:
-yyt->Int16.VOut=yyt->Int16.VIn;
-break;
-
-case kUserInt16:
-yyt->UserInt16.VOut=yyt->UserInt16.VIn;
-break;
-
-case kInt32:
-yyt->Int32.VOut=yyt->Int32.VIn;
-break;
-
-case kUserInt32:
-yyt->UserInt32.VOut=yyt->UserInt32.VIn;
-break;
-
-case kInt64:
-yyt->Int64.VOut=yyt->Int64.VIn;
-break;
-
-case kUserInt64:
-yyt->UserInt64.VOut=yyt->UserInt64.VIn;
-break;
-
-case kReal:
-yyt->Real.VOut=yyt->Real.VIn;
-break;
-
-case kReal32:
-yyt->Real32.VOut=yyt->Real32.VIn;
-break;
-
-case kUserReal32:
-yyt->UserReal32.VOut=yyt->UserReal32.VIn;
-break;
-
-case kReal64:
-yyt->Real64.VOut=yyt->Real64.VIn;
-break;
-
-case kUserReal64:
-yyt->UserReal64.VOut=yyt->UserReal64.VIn;
-break;
-
-case kByte:
-yyt->Byte.VOut=yyt->Byte.VIn;
-break;
-
-case kUserByte:
-yyt->UserByte.VOut=yyt->UserByte.VIn;
-break;
-
-case kBool:
-yyt->Bool.VOut=yyt->Bool.VIn;
-break;
-
-case kUserBool:
-yyt->UserBool.VOut=yyt->UserBool.VIn;
-break;
-
-case kUserStructTypes:
-yyt->UserStructTypes.VOut=yyt->UserStructTypes.VIn;
-yyVisit1 (yyt->UserStructTypes.FieldList);
-break;
-
-case kUserDataTypes:
-yyt->UserDataTypes.VOut=yyt->UserDataTypes.VIn;
-yyVisit1 (yyt->UserDataTypes.FieldList);
-break;
-
-case kUserRecord:
-yyt->UserRecord.VOut=yyt->UserRecord.VIn;
-yyVisit1 (yyt->UserRecord.FieldList);
-break;
-
-case kUserPackedRecord:
-yyt->UserPackedRecord.VOut=yyt->UserPackedRecord.VIn;
-yyVisit1 (yyt->UserPackedRecord.FieldList);
-break;
-
-case kUserUnion:
-yyt->UserUnion.VOut=yyt->UserUnion.VIn;
-yyVisit1 (yyt->UserUnion.FieldList);
-break;
-
-case kUserChanRecord:
-yyt->UserChanRecord.VOut=yyt->UserChanRecord.VIn;
-yyVisit1 (yyt->UserChanRecord.FieldList);
-break;
-
-case kTypeList:
-yyt->TypeList.VOut=yyt->TypeList.VIn;
-break;
-
-case kNoType:
-yyt->NoType.VOut=yyt->NoType.VIn;
-break;
-
-case kAType:
-yyt->AType.Next->TypeList.VIn=yyt->AType.VIn;
-yyVisit1 (yyt->AType.Next);
-yyt->AType.Type->Type.VIn=yyt->AType.Next->TypeList.VOut;
-yyVisit1 (yyt->AType.Type);
-yyt->AType.VOut=yyt->AType.Type->Type.VOut;
-break;
-
-case kFieldList:
-break;
-
-case kNoField:
-break;
-
-case kAField:
-/* line 1036 "" */
-yyt->AField.Type->Type.VIn = 0;
-yyVisit1 (yyt->AField.Type);
-yyVisit1 (yyt->AField.Next);
-break;
-
-case kProtocol:
-break;
-
-case kAny:
-break;
-
-case kNamed:
-/* line 816 "" */
-if (! ( Tree_IsType(SymbolKind(yyt->Named.Sym),kDefAPro) )) { Message("Channel protocol not declared as a protocol",xxError,yyt->Named.Pos); }
-break;
-
-case kSimple:
-/* line 926 "" */
-if (! ( (!IsChanOrTimerType(yyt->Simple.Type)) )) { Message("CHAN and TIMER cannot be part of PROTOCOL",xxError,yyt->Simple.Pos); }
-/* line 1038 "" */
-yyt->Simple.Type->Type.VIn = 0;
-yyVisit1 (yyt->Simple.Type);
-break;
-
-case kCounted:
-/* line 1039 "" */
-yyt->Counted.Length->Type.VIn = 0;
-yyVisit1 (yyt->Counted.Length);
-yyt->Counted.Type->Type.VIn=yyt->Counted.Length->Type.VOut;
-yyVisit1 (yyt->Counted.Type);
-break;
-
-case kSeqProList:
-break;
-
-case kNoSeqPro:
-break;
-
-case kASeqPro:
-yyVisit1 (yyt->ASeqPro.Next);
-yyVisit1 (yyt->ASeqPro.Protocol);
-break;
-
-case kExpr:
-yyt->Expr.VOut=yyt->Expr.VIn;
-/* line 795 "" */
- yyt->Expr.SynType = NoTree;
-/* line 1049 "" */
- yyt->Expr.C = false;
-/* line 1049 "" */
- yyt->Expr.CV.Number = 0; 
-break;
-
-case kBinary:
-yyt->Binary.Lop->Expr.VIn=yyt->Binary.VIn;
-/* line 985 "" */
- 
-    yyt->Binary.Lop->Expr.InhType = ((Tree_IsType(yyt->Binary.Op,kRelOp)) ? DefaultType(SELF) :yyt->Binary.InhType);
-yyVisit1 (yyt->Binary.Lop);
-yyt->Binary.Rop->Expr.VIn=yyt->Binary.Lop->Expr.VOut;
-/* line 986 "" */
-
-    yyt->Binary.Rop->Expr.InhType = ((Tree_IsType(yyt->Binary.Op,kShiftOp)) ? mInt() : ((Tree_IsType(yyt->Binary.Op,kRelOp)) ? DefaultType(SELF) :yyt->Binary.InhType));
-yyVisit1 (yyt->Binary.Rop);
-yyt->Binary.VOut=yyt->Binary.Rop->Expr.VOut;
-yyVisit1 (yyt->Binary.Op);
-/* line 855 "" */
- yyt->Binary.SynType = TypeBinary(yyt->Binary.Lop->Expr.SynType,yyt->Binary.Op,yyt->Binary.Rop->Expr.SynType,yyt->Binary.Pos);
-/* line 1076 "" */
- yyt->Binary.C =  yyt->Binary.Lop->Expr.C && yyt->Binary.Rop->Expr.C && CheckEvalBiOp(yyt->Binary.Op,yyt->Binary.SynType) ;
-/* line 1077 "" */
- if (yyt->Binary.C) yyt->Binary.CV=EvalBiExpr(yyt->Binary.Pos,yyt->Binary.Lop->Expr.SynType,yyt->Binary.Lop->Expr.CV,yyt->Binary.Op,yyt->Binary.Rop->Expr.CV); else yyt->Binary.CV.Number=0; 
-break;
-
-case kUnary:
-yyt->Unary.Expr->Expr.VIn=yyt->Unary.VIn;
-yyt->Unary.Expr->Expr.InhType=yyt->Unary.InhType;
-yyVisit1 (yyt->Unary.Expr);
-yyt->Unary.VOut=yyt->Unary.Expr->Expr.VOut;
-yyVisit1 (yyt->Unary.Op);
-/* line 856 "" */
- yyt->Unary.SynType = TypeUnary(yyt->Unary.Op,yyt->Unary.Expr->Expr.SynType,yyt->Unary.Pos);
-/* line 1079 "" */
- yyt->Unary.C = CheckEvalUniOp(ExprType(yyt->Unary.Expr),yyt->Unary.Op,yyt->Unary.Expr);
-/* line 1080 "" */
- if (yyt->Unary.C) yyt->Unary.CV=EvalUniExpr(ExprType(yyt->Unary.Expr),yyt->Unary.Op,yyt->Unary.Expr); else yyt->Unary.CV.Number=0;
-break;
-
-case kConst:
-yyt->Const.Type->Type.VIn=yyt->Const.VIn;
-yyVisit1 (yyt->Const.Type);
-yyt->Const.VOut=yyt->Const.Type->Type.VOut;
-/* line 858 "" */
- yyt->Const.SynType = InheritLhsType(yyt->Const.Type,yyt->Const.InhType);
-/* line 859 "" */
-if (! ( (!Tree_IsType(yyt->Const.Type,kUntypedReal) || Tree_IsType(yyt->Const.SynType,kReal)) )) { Message("Implied type of real constant not a real data type",xxError,yyt->Const.Pos); }
-/* line 1051 "" */
- yyt->Const.C = true;
-/* line 1051 "" */
- 
-     if (Tree_IsType(yyt->Const.Type,kUntypedInteger)) {
-       yyt->Const.CV = CheckConst(yyt->Const.Pos,yyt->Const.SynType,yyt->Const.Value.Number,Tree_IsType(yyt->Const.Type,kUntypedHex));
-     } else {
-       yyt->Const.CV = yyt->Const.Value;
-     } 
-  
-break;
-
-case kValof:
-yyt->Valof.SpecList->SpecList.VS=yyt->Valof.VS;
-yyt->Valof.SpecList->SpecList.VIn=yyt->Valof.VIn;
-yyVisit1 (yyt->Valof.SpecList);
-yyt->Valof.Process->Process.VIn=yyt->Valof.SpecList->SpecList.VOut;
-/* line 947 "" */
-InheritFromType(yyt->Valof.InhType,yyt->Valof.ExprList);
-/* line 1026 "" */
- yyt->Valof.Process->Process.VS = yyt->Valof.VS;
-yyVisit1 (yyt->Valof.Process);
-yyt->Valof.ExprList->ExprList.VIn=yyt->Valof.Process->Process.VOut;
-yyVisit1 (yyt->Valof.ExprList);
-yyt->Valof.VOut=yyt->Valof.ExprList->ExprList.VOut;
-/* line 1307 "" */
-if (! ( (yyt->Valof.Process->Process.ATOMIC) )) { Message("Function process must be atomic",xxError,yyt->Valof.Pos); }
-/* line 862 "" */
- yyt->Valof.SynType = DEP(TypeExprList(yyt->Valof.ExprList),yyt->Valof.ExprList->ExprList.SynType);
-/* line 1059 "" */
- yyt->Valof.C = yyt->Valof.ExprList->ExprList.C && (CountExprs(yyt->Valof.ExprList)==1);
-/* line 1060 "" */
- if (yyt->Valof.C) yyt->Valof.CV=yyt->Valof.ExprList->AnExpr.Expr->Expr.CV; 
-break;
-
-case kFuncCall:
-/* line 946 "" */
-InheritFromFormals(SymbolKind(yyt->FuncCall.Sym),yyt->FuncCall.ExprList);
-yyt->FuncCall.ExprList->ExprList.VIn=yyt->FuncCall.VIn;
-yyVisit1 (yyt->FuncCall.ExprList);
-yyt->FuncCall.VOut=yyt->FuncCall.ExprList->ExprList.VOut;
-/* line 863 "" */
-if (! ( Tree_IsType(SymbolKind(yyt->FuncCall.Sym),kDefAFunc) )) { Message("Not declared as a Function",xxError,yyt->FuncCall.Pos) ; }
-/* line 864 "" */
-if (! ( DEP(FALSE,yyt->FuncCall.ExprList->ExprList.SynType) )) { TypeCheckParameters(SymbolKind(yyt->FuncCall.Sym)->DefAFunc.Formals,yyt->FuncCall.ExprList,yyt->FuncCall.Pos,0); }
-/* line 865 "" */
-if (! ( (yyt->FuncCall.Depth>0) )) { Message("Only inline functions can be called at outermost scope",xxError,yyt->FuncCall.Pos) ; }
-/* line 1239 "" */
-if (! ( DEP(FALSE,SpecList) )) { SymbolKind(yyt->FuncCall.Sym)->DefAFunc.U=xxUsed; ; }
-/* line 866 "" */
-
-	       yyt->FuncCall.SynType = StripTypeList(SymbolType(yyt->FuncCall.Sym));
-/* line 1049 "" */
- yyt->FuncCall.C = false;
-/* line 1049 "" */
- yyt->FuncCall.CV.Number = 0; 
-break;
-
-case kElementalExpr:
-yyt->ElementalExpr.Elemental->Elemental.VIn=yyt->ElementalExpr.VIn;
-/* line 1214 "" */
-yyt->ElementalExpr.Elemental->Elemental.U = xxUsed;
-/* line 970 "" */
- yyt->ElementalExpr.Elemental=TransformUserLiterals(yyt->ElementalExpr.InhType,yyt->ElementalExpr.Elemental); yyt->ElementalExpr.Elemental->Elemental.InhType = yyt->ElementalExpr.InhType;
-yyVisit1 (yyt->ElementalExpr.Elemental);
-yyt->ElementalExpr.VOut=yyt->ElementalExpr.Elemental->Elemental.VOut;
-/* line 1198 "" */
-if (! ( DEP(FALSE,yyt->ElementalExpr.Elemental->Elemental.SynType) )) { yyt->ElementalExpr.Elemental = ReduceElemental(yyt->ElementalExpr.Elemental);; }
-/* line 868 "" */
- yyt->ElementalExpr.SynType = yyt->ElementalExpr.Elemental->Elemental.SynType;
-/* line 1082 "" */
- yyt->ElementalExpr.C = yyt->ElementalExpr.Elemental->Elemental.C;
-/* line 1082 "" */
- yyt->ElementalExpr.CV = yyt->ElementalExpr.Elemental->Elemental.CV;
-break;
-
-case kDefault:
-yyt->Default.VOut=yyt->Default.VIn;
-/* line 795 "" */
- yyt->Default.SynType = NoTree;
-/* line 1049 "" */
- yyt->Default.C = false;
-/* line 1049 "" */
- yyt->Default.CV.Number = 0; 
-break;
-
-case kConvert:
-yyt->Convert.Type->Type.VIn=yyt->Convert.VIn;
-yyVisit1 (yyt->Convert.Type);
-yyt->Convert.Expr->Expr.VIn=yyt->Convert.Type->Type.VOut;
-/* line 981 "" */
- yyt->Convert.Expr->Expr.InhType = DefaultType(yyt->Convert.Expr);
-yyVisit1 (yyt->Convert.Expr);
-yyt->Convert.VOut=yyt->Convert.Expr->Expr.VOut;
-/* line 879 "" */
-if (! ( !(Tree_IsType(yyt->Convert.Type,kReal64)&&Tree_IsType(yyt->Convert.Expr->Expr.SynType,kReal)) )) {
-	      ; }
-else
-/* line 880 "" */
-if (! ( !(Tree_IsType(yyt->Convert.Type,kReal32)&&Tree_IsType(yyt->Convert.Expr->Expr.SynType,kReal32)) )) {
-	      ; }
-else
-/* line 881 "" */
-if (! ( (Tree_IsType(yyt->Convert.Type,kPrimitive)&&(!Tree_IsType(yyt->Convert.Type,kReal))) )) { Message("Attempted conversion to type other than integer, boolean or byte",xxError,yyt->Convert.Pos)
-	      ; }
-else
-/* line 882 "" */
-if (! ( (Tree_IsType(yyt->Convert.Expr->Expr.SynType,kPrimitive)&&(!Tree_IsType(yyt->Convert.Expr->Expr.SynType,kReal))) )) { Message("Attempted conversion from type other than Integer, BOOL or BYTE",xxError,yyt->Convert.Expr->Expr.Pos); }
-/* line 878 "" */
- yyt->Convert.SynType = yyt->Convert.Type;
-/* line 1067 "" */
- yyt->Convert.C = yyt->Convert.Expr->Expr.C && CheckConstConvert(yyt->Convert.Type);
-/* line 1068 "" */
- if (yyt->Convert.C) yyt->Convert.CV=EvalConstConvert(yyt->Convert.Pos,yyt->Convert.Type,yyt->Convert.Expr); else yyt->Convert.CV.Number=0;
-break;
-
-case kRound:
-yyt->Round.Type->Type.VIn=yyt->Round.VIn;
-yyVisit1 (yyt->Round.Type);
-yyt->Round.Expr->Expr.VIn=yyt->Round.Type->Type.VOut;
-/* line 982 "" */
- yyt->Round.Expr->Expr.InhType = DefaultType(yyt->Round.Expr);
-yyVisit1 (yyt->Round.Expr);
-yyt->Round.VOut=yyt->Round.Expr->Expr.VOut;
-/* line 871 "" */
-if (! ( IsComputableType(yyt->Round.Type)||Tree_IsType(yyt->Round.Type,kReal) )) { Message("Attempted ROUND to non-numeric type",xxError,yyt->Round.Pos) 
-	    ; }
-else
-/* line 872 "" */
-if (! ( IsComputableType(yyt->Round.Expr->Expr.SynType)||Tree_IsType(yyt->Round.Expr->Expr.SynType,kReal) )) { Message("Attempted ROUND of non-numeric type",xxError,yyt->Round.Expr->Expr.Pos)
-	    ; }
-else
-/* line 873 "" */
-if (! ( Tree_IsType(yyt->Round.Type,kReal)||Tree_IsType(yyt->Round.Expr->Expr.SynType,kReal) )) { Message("Attempted ROUND without involving real type",xxError,yyt->Round.Pos); }
-/* line 870 "" */
- yyt->Round.SynType = yyt->Round.Type;
-/* line 1070 "" */
- yyt->Round.C = yyt->Round.Expr->Expr.C && CheckConstRoundTrunc(yyt->Round.Type,ExprType(yyt->Round.Expr));
-/* line 1071 "" */
- if (yyt->Round.C) yyt->Round.CV=EvalConstRound(yyt->Round.Pos,yyt->Round.Type,ExprType(yyt->Round.Expr),yyt->Round.Expr->Expr.CV); else yyt->Round.CV.Number=0;
-break;
-
-case kTrunc:
-yyt->Trunc.Type->Type.VIn=yyt->Trunc.VIn;
-yyVisit1 (yyt->Trunc.Type);
-yyt->Trunc.Expr->Expr.VIn=yyt->Trunc.Type->Type.VOut;
-/* line 983 "" */
- yyt->Trunc.Expr->Expr.InhType = DefaultType(yyt->Trunc.Expr);
-yyVisit1 (yyt->Trunc.Expr);
-yyt->Trunc.VOut=yyt->Trunc.Expr->Expr.VOut;
-/* line 875 "" */
-if (! ( IsComputableType(yyt->Trunc.Type)||Tree_IsType(yyt->Trunc.Type,kReal) )) { Message("Attempted TRUNC to non-numeric type",xxError,yyt->Trunc.Pos) 
-	    ; }
-else
-/* line 876 "" */
-if (! ( IsComputableType(yyt->Trunc.Expr->Expr.SynType)||Tree_IsType(yyt->Trunc.Expr->Expr.SynType,kReal) )) { Message("Attempted TRUNC of non-numeric type",xxError,yyt->Trunc.Expr->Expr.Pos)
-	    ; }
-else
-/* line 877 "" */
-if (! ( Tree_IsType(yyt->Trunc.Type,kReal)||Tree_IsType(yyt->Trunc.Expr->Expr.SynType,kReal) )) { Message("Attempted TRUNC without involving real type",xxError,yyt->Trunc.Pos); }
-/* line 874 "" */
- yyt->Trunc.SynType = yyt->Trunc.Type;
-/* line 1073 "" */
- yyt->Trunc.C = yyt->Trunc.Expr->Expr.C && CheckConstRoundTrunc(yyt->Trunc.Type,ExprType(yyt->Trunc.Expr));
-/* line 1074 "" */
- if (yyt->Trunc.C) yyt->Trunc.CV=EvalConstTrunc(yyt->Trunc.Pos,yyt->Trunc.Type,ExprType(yyt->Trunc.Expr),yyt->Trunc.Expr->Expr.CV); else yyt->Trunc.CV.Number=0;
-break;
-
-case kMostPos:
-yyt->MostPos.Type->Type.VIn=yyt->MostPos.VIn;
-yyVisit1 (yyt->MostPos.Type);
-yyt->MostPos.VOut=yyt->MostPos.Type->Type.VOut;
-/* line 884 "" */
-if (! ( IsComputableType(yyt->MostPos.Type) )) { Message("MOSTPOS can only be applied to integer types",xxError,yyt->MostPos.Pos); }
-/* line 884 "" */
- yyt->MostPos.SynType = yyt->MostPos.Type;
-/* line 1061 "" */
- yyt->MostPos.C = IsComputableType(yyt->MostPos.Type);
-/* line 1062 "" */
- if (yyt->MostPos.C) yyt->MostPos.CV.Number = EvalMostPos(yyt->MostPos.Type); 
-break;
-
-case kMostNeg:
-yyt->MostNeg.Type->Type.VIn=yyt->MostNeg.VIn;
-yyVisit1 (yyt->MostNeg.Type);
-yyt->MostNeg.VOut=yyt->MostNeg.Type->Type.VOut;
-/* line 885 "" */
-if (! ( IsComputableType(yyt->MostNeg.Type) )) { Message("MOSTNEG can only be applied to integer types",xxError,yyt->MostNeg.Pos); }
-/* line 885 "" */
- yyt->MostNeg.SynType = yyt->MostNeg.Type;
-/* line 1064 "" */
- yyt->MostNeg.C = IsComputableType(yyt->MostNeg.Type);
-/* line 1065 "" */
- if (yyt->MostNeg.C) yyt->MostNeg.CV.Number = EvalMostNeg(yyt->MostNeg.Type); 
-break;
-
-case kCountArray:
-yyt->CountArray.Length->Expr.VIn=yyt->CountArray.VIn;
-/* line 988 "" */
-
-yyVisit1 (yyt->CountArray.Length);
-yyt->CountArray.Expr->Expr.VIn=yyt->CountArray.Length->Expr.VOut;
-/* line 988 "" */
- yyt->CountArray.Expr->Expr.InhType = yyt->CountArray.InhType;
-yyVisit1 (yyt->CountArray.Expr);
-yyt->CountArray.VOut=yyt->CountArray.Expr->Expr.VOut;
-/* line 795 "" */
- yyt->CountArray.SynType = NoTree;
-/* line 1049 "" */
- yyt->CountArray.C = false;
-/* line 1049 "" */
- yyt->CountArray.CV.Number = 0; 
-break;
-
-case kUnBound:
-yyt->UnBound.VOut=yyt->UnBound.VIn;
-/* line 795 "" */
- yyt->UnBound.SynType = NoTree;
-/* line 1049 "" */
- yyt->UnBound.C = false;
-/* line 1049 "" */
- yyt->UnBound.CV.Number = 0; 
-break;
-
-case kBytesIn:
-yyt->BytesIn.VOut=yyt->BytesIn.VIn;
-/* line 886 "" */
- yyt->BytesIn.SynType = mInt();
-/* line 1050 "" */
- yyt->BytesIn.C= false;
-/* line 1050 "" */
- yyt->BytesIn.CV.Number = 0; 
-break;
-
-case kBytesInType:
-yyt->BytesInType.Type->Type.VIn=yyt->BytesInType.VIn;
-yyVisit1 (yyt->BytesInType.Type);
-yyt->BytesInType.VOut=yyt->BytesInType.Type->Type.VOut;
-/* line 886 "" */
- yyt->BytesInType.SynType = mInt();
-/* line 1084 "" */
- yyt->BytesInType.C = CheckValidDeclType(yyt->BytesInType.Type);
-/* line 1085 "" */
- if (yyt->BytesInType.C) yyt->BytesInType.CV.Number = CalcTypeSize(yyt->BytesInType.Type);
-break;
-
-case kBytesInExpr:
-yyt->BytesInExpr.Expr->Expr.VIn=yyt->BytesInExpr.VIn;
-yyt->BytesInExpr.Expr->Expr.InhType=yyt->BytesInExpr.InhType;
-yyVisit1 (yyt->BytesInExpr.Expr);
-yyt->BytesInExpr.VOut=yyt->BytesInExpr.Expr->Expr.VOut;
-/* line 886 "" */
- yyt->BytesInExpr.SynType = mInt();
-/* line 1087 "" */
- yyt->BytesInExpr.C = CheckValidDeclType(yyt->BytesInExpr.Expr->Expr.SynType);
-/* line 1088 "" */
- if (yyt->BytesInExpr.C) yyt->BytesInExpr.CV.Number = CalcTypeSize(yyt->BytesInExpr.Expr->Expr.SynType);
-break;
-
-case kSizeOf:
-yyt->SizeOf.Type->Type.VIn=yyt->SizeOf.VIn;
-yyVisit1 (yyt->SizeOf.Type);
-yyt->SizeOf.VOut=yyt->SizeOf.Type->Type.VOut;
-/* line 889 "" */
-if (! ( IsArrayType(yyt->SizeOf.Type) )) { Message("Can only apply SIZE operator to array types",xxError,yyt->SizeOf.Pos); }
-/* line 889 "" */
- yyt->SizeOf.SynType = mInt();
-/* line 1090 "" */
- yyt->SizeOf.C = (IsArrayType(yyt->SizeOf.Type) && IsConstExpr(yyt->SizeOf.Type->Array.Expr));
-/* line 1091 "" */
- if (yyt->SizeOf.C) yyt->SizeOf.CV.Number = ValConstInt(yyt->SizeOf.Type->Array.Expr); else yyt->SizeOf.CV.Number=0;
-break;
-
-case kOffsetOf:
-yyt->OffsetOf.Type->Type.VIn=yyt->OffsetOf.VIn;
-yyVisit1 (yyt->OffsetOf.Type);
-yyt->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.VIn=yyt->OffsetOf.Type->Type.VOut;
-/* line 1211 "" */
-yyt->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.U = xxUsed;
-yyt->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.InhType=yyt->OffsetOf.InhType;
-yyVisit1 (yyt->OffsetOf.UnmappedIdentifier);
-yyt->OffsetOf.VOut=yyt->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.VOut;
-/* line 888 "" */
-if (! ( (yyt->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.Sym!=NoSymbol) )) { Message("Invalid parameters to OFFSETOF operator",xxError,yyt->OffsetOf.Pos); }
-/* line 887 "" */
- yyt->OffsetOf.SynType = mInt();
-/* line 1093 "" */
- yyt->OffsetOf.C = (yyt->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.Sym!=NoSymbol);
-/* line 1094 "" */
- if (yyt->OffsetOf.C) yyt->OffsetOf.CV.Number = CalcOffset(yyt->OffsetOf.Type,SymbolKind(yyt->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.Sym)); else yyt->OffsetOf.CV.Number=0;
-break;
-
-case kStringElement:
-yyt->StringElement.VOut=yyt->StringElement.VIn;
-/* line 802 "" */
- yyt->StringElement.SynType = NoTree;
-/* line 1128 "" */
- yyt->StringElement.C = false;
-/* line 1178 "" */
- yyt->StringElement.CA = NoConstArray;
-/* line 1049 "" */
- yyt->StringElement.CV.Number = 0; 
-break;
-
-case kString:
-yyt->String.Type->Type.VIn=yyt->String.VIn;
-yyVisit1 (yyt->String.Type);
-yyt->String.VOut=yyt->String.Type->Type.VOut;
-/* line 846 "" */
- yyt->String.SynType = TypeString(LengthSt(yyt->String.Value),InheritLhsType(yyt->String.Type,yyt->String.InhType),yyt->String.Pos);
-/* line 1130 "" */
- yyt->String.C = true;
-/* line 1180 "" */
- if (yyt->String.C) yyt->String.CA = ConstArrayFromString(yyt->String.SynType,yyt->String.Value); else yyt->String.CA = NoConstArray; 
-/* line 1131 "" */
- yyt->String.CV.Number = 0; 
-break;
-
-case kStringSubscript:
-yyt->StringSubscript.Next->StringElement.VIn=yyt->StringSubscript.VIn;
-yyt->StringSubscript.Next->StringElement.InhType=yyt->StringSubscript.InhType;
-yyVisit1 (yyt->StringSubscript.Next);
-yyt->StringSubscript.Expr->Expr.VIn=yyt->StringSubscript.Next->StringElement.VOut;
-/* line 989 "" */
- yyt->StringSubscript.Expr->Expr.InhType = mInt();
-yyVisit1 (yyt->StringSubscript.Expr);
-yyt->StringSubscript.VOut=yyt->StringSubscript.Expr->Expr.VOut;
-/* line 848 "" */
- yyt->StringSubscript.SynType = TypeSubscript(yyt->StringSubscript.Expr,yyt->StringSubscript.Next->StringElement.SynType,NoTree,yyt->StringSubscript.Pos);
-/* line 1133 "" */
- yyt->StringSubscript.C = yyt->StringSubscript.Next->StringElement.C && yyt->StringSubscript.Expr->Expr.C;
-/* line 1182 "" */
- yyt->StringSubscript.CA = NoConstArray;
-/* line 1134 "" */
- if (yyt->StringSubscript.C && !IsArrayType(yyt->StringSubscript.SynType)) yyt->StringSubscript.CV = EvalConstSubscript(yyt->StringSubscript.SynType,ValConstInt(yyt->StringSubscript.Expr),yyt->StringSubscript.Next->StringElement.CA); 
-break;
-
-case kStringRange:
-yyt->StringRange.Next->StringElement.VIn=yyt->StringRange.VIn;
-yyt->StringRange.Next->StringElement.InhType=yyt->StringRange.InhType;
-yyVisit1 (yyt->StringRange.Next);
-yyt->StringRange.From->Expr.VIn=yyt->StringRange.Next->StringElement.VOut;
-/* line 990 "" */
- yyt->StringRange.From->Expr.InhType = mInt();
-yyVisit1 (yyt->StringRange.From);
-yyt->StringRange.For->Expr.VIn=yyt->StringRange.From->Expr.VOut;
-/* line 990 "" */
- yyt->StringRange.For->Expr.InhType = mInt();
-yyVisit1 (yyt->StringRange.For);
-yyt->StringRange.VOut=yyt->StringRange.For->Expr.VOut;
-/* line 849 "" */
-if (! ( Tree_IsType(yyt->StringRange.From->Expr.SynType,kInt) )) { Message("String range FROM expression not of type INT",xxError,yyt->StringRange.Pos); }
-/* line 850 "" */
-if (! ( Tree_IsType(yyt->StringRange.For->Expr.SynType,kInt) )) { Message("String range FOR expression not of type INT",xxError,yyt->StringRange.Pos); }
-/* line 851 "" */
-
-		  yyt->StringRange.SynType = TypeRange(yyt->StringRange.From,yyt->StringRange.For,yyt->StringRange.Next->StringElement.SynType,yyt->StringRange.Pos);
-/* line 1136 "" */
- yyt->StringRange.C = yyt->StringRange.Next->StringElement.C && yyt->StringRange.From->Expr.C && yyt->StringRange.For->Expr.C;
-/* line 1184 "" */
- if (yyt->StringRange.C) yyt->StringRange.CA = RangeConstArray(yyt->StringRange.SynType,yyt->StringRange.Next->StringElement.CA,ValConstInt(yyt->StringRange.From)); else yyt->StringRange.CA = NoConstArray; 
-/* line 1049 "" */
- yyt->StringRange.CV.Number = 0; 
-break;
-
-case kElemental:
-yyt->Elemental.VOut=yyt->Elemental.VIn;
-/* line 1097 "" */
- yyt->Elemental.C = false;
-/* line 799 "" */
- yyt->Elemental.SynType = NoTree;
-/* line 1151 "" */
- yyt->Elemental.CA = NoConstArray;
-/* line 1097 "" */
- yyt->Elemental.CV.Number = 0; 
-/* line 1005 "" */
- yyt->Elemental.W = true;
-break;
-
-case kTableElement:
-yyt->TableElement.VOut=yyt->TableElement.VIn;
-/* line 1113 "" */
- yyt->TableElement.C = false;
-/* line 801 "" */
- yyt->TableElement.SynType = NoTree;
-/* line 1165 "" */
- yyt->TableElement.CA = NoConstArray;
-/* line 1097 "" */
- yyt->TableElement.CV.Number = 0; 
-/* line 1012 "" */
- yyt->TableElement.W = true;
-break;
-
-case kTable:
-/* line 952 "" */
-InheritFromTable(yyt->Table.InhType,yyt->Table.ExprList);
-yyt->Table.ExprList->ExprList.VIn=yyt->Table.VIn;
-yyVisit1 (yyt->Table.ExprList);
-yyt->Table.VOut=yyt->Table.ExprList->ExprList.VOut;
-/* line 1115 "" */
- yyt->Table.C = yyt->Table.ExprList->ExprList.C;
-/* line 838 "" */
- yyt->Table.SynType = TypeTable(yyt->Table.ExprList,yyt->Table.ExprList->ExprList.SynType,yyt->Table.InhType);
-/* line 1167 "" */
- if (yyt->Table.C) yyt->Table.CA = ConstArrayFromExprList(yyt->Table.SynType,yyt->Table.ExprList); else yyt->Table.CA = NoConstArray; 
-/* line 1097 "" */
- yyt->Table.CV.Number = 0; 
-/* line 1013 "" */
- yyt->Table.W = CheckWritableExprList(yyt->Table.ExprList);
-break;
-
-case kUserLiteral:
-/* line 952 "" */
-InheritFromTable(yyt->UserLiteral.InhType,yyt->UserLiteral.ExprList);
-yyt->UserLiteral.ExprList->ExprList.VIn=yyt->UserLiteral.VIn;
-yyVisit1 (yyt->UserLiteral.ExprList);
-yyt->UserLiteral.Type->Type.VIn=yyt->UserLiteral.ExprList->ExprList.VOut;
-yyVisit1 (yyt->UserLiteral.Type);
-yyt->UserLiteral.VOut=yyt->UserLiteral.Type->Type.VOut;
-/* line 1115 "" */
- yyt->UserLiteral.C = yyt->UserLiteral.ExprList->ExprList.C;
-/* line 860 "" */
- yyt->UserLiteral.SynType = yyt->UserLiteral.Type;
-/* line 1167 "" */
- if (yyt->UserLiteral.C) yyt->UserLiteral.CA = ConstArrayFromExprList(yyt->UserLiteral.SynType,yyt->UserLiteral.ExprList); else yyt->UserLiteral.CA = NoConstArray; 
-/* line 1097 "" */
- yyt->UserLiteral.CV.Number = 0; 
-/* line 1013 "" */
- yyt->UserLiteral.W = CheckWritableExprList(yyt->UserLiteral.ExprList);
-break;
-
-case kTableExpr:
-yyt->TableExpr.Expr->Expr.VIn=yyt->TableExpr.VIn;
-/* line 951 "" */
- yyt->TableExpr.Expr->Expr.InhType = yyt->TableExpr.InhType;
-yyVisit1 (yyt->TableExpr.Expr);
-yyt->TableExpr.VOut=yyt->TableExpr.Expr->Expr.VOut;
-/* line 1116 "" */
- yyt->TableExpr.C = yyt->TableExpr.Expr->Expr.C;
-/* line 839 "" */
- yyt->TableExpr.SynType = yyt->TableExpr.Expr->Expr.SynType;
-/* line 1168 "" */
- if (yyt->TableExpr.C) Message("Constant TableExpr not implemented",xxError, yyt->TableExpr.Pos); 
-/* line 1097 "" */
- yyt->TableExpr.CV.Number = 0; 
-/* line 1014 "" */
- yyt->TableExpr.W = false;
-break;
-
-case kTableSubscript:
-yyt->TableSubscript.Next->TableElement.VIn=yyt->TableSubscript.VIn;
-yyt->TableSubscript.Next->TableElement.U=yyt->TableSubscript.U;
-yyt->TableSubscript.Next->TableElement.InhType=yyt->TableSubscript.InhType;
-yyVisit1 (yyt->TableSubscript.Next);
-yyt->TableSubscript.Expr->Expr.VIn=yyt->TableSubscript.Next->TableElement.VOut;
-/* line 991 "" */
- yyt->TableSubscript.Expr->Expr.InhType = mInt();
-yyVisit1 (yyt->TableSubscript.Expr);
-yyt->TableSubscript.VOut=yyt->TableSubscript.Expr->Expr.VOut;
-/* line 1118 "" */
- yyt->TableSubscript.C = yyt->TableSubscript.Next->TableElement.C && yyt->TableSubscript.Expr->Expr.C;
-/* line 840 "" */
- yyt->TableSubscript.SynType = TypeSubscript(yyt->TableSubscript.Expr,yyt->TableSubscript.Next->TableElement.SynType,ExprFieldList(yyt->TableSubscript.Expr),yyt->TableSubscript.Expr->Expr.Pos);
-/* line 1169 "" */
- if (yyt->TableSubscript.C) yyt->TableSubscript.CA = SubscriptConstArray(yyt->TableSubscript.SynType,yyt->TableSubscript.Next->TableElement.CA,yyt->TableSubscript.Expr,yyt->TableSubscript.Next->TableElement.SynType); else yyt->TableSubscript.CA = NoConstArray; 
-/* line 1119 "" */
- if (yyt->TableSubscript.C && !IsArrayType(yyt->TableSubscript.SynType)) yyt->TableSubscript.CV = EvalConstSubscript(yyt->TableSubscript.SynType,ValConstInt(yyt->TableSubscript.Expr),yyt->TableSubscript.Next->TableElement.CA); 
-/* line 1015 "" */
- yyt->TableSubscript.W = yyt->TableSubscript.Next->TableElement.W;
-break;
-
-case kTableRange:
-yyt->TableRange.Next->TableElement.VIn=yyt->TableRange.VIn;
-yyt->TableRange.Next->TableElement.U=yyt->TableRange.U;
-yyt->TableRange.Next->TableElement.InhType=yyt->TableRange.InhType;
-yyVisit1 (yyt->TableRange.Next);
-yyt->TableRange.From->Expr.VIn=yyt->TableRange.Next->TableElement.VOut;
-/* line 992 "" */
- yyt->TableRange.From->Expr.InhType = mInt();
-yyVisit1 (yyt->TableRange.From);
-yyt->TableRange.For->Expr.VIn=yyt->TableRange.From->Expr.VOut;
-/* line 992 "" */
- yyt->TableRange.For->Expr.InhType = mInt();
-yyVisit1 (yyt->TableRange.For);
-yyt->TableRange.VOut=yyt->TableRange.For->Expr.VOut;
-/* line 842 "" */
-if (! ( Tree_IsType(yyt->TableRange.From->Expr.SynType,kInt) )) { Message("Table range FROM expression not of type INT",xxError,yyt->TableRange.Pos); }
-/* line 843 "" */
-if (! ( Tree_IsType(yyt->TableRange.For->Expr.SynType,kInt) )) { Message("Table range FOR expression not of type INT",xxError,yyt->TableRange.Pos); }
-/* line 1121 "" */
- yyt->TableRange.C = yyt->TableRange.Next->TableElement.C && yyt->TableRange.From->Expr.C && yyt->TableRange.For->Expr.C;
-/* line 844 "" */
-
-		 yyt->TableRange.SynType = TypeRange(yyt->TableRange.From,yyt->TableRange.For,yyt->TableRange.Next->TableElement.SynType,yyt->TableRange.Pos);
-/* line 1171 "" */
- if (yyt->TableRange.C) yyt->TableRange.CA = RangeConstArray(yyt->TableRange.SynType,yyt->TableRange.Next->TableElement.CA,ValConstInt(yyt->TableRange.From)); else yyt->TableRange.CA = NoConstArray; 
-/* line 1097 "" */
- yyt->TableRange.CV.Number = 0; 
-/* line 1016 "" */
- yyt->TableRange.W = yyt->TableRange.Next->TableElement.W;
-break;
-
-case kElement:
-yyt->Element.VOut=yyt->Element.VIn;
-/* line 1100 "" */
- yyt->Element.C = false;
-/* line 800 "" */
- yyt->Element.SynType = NoTree;
-/* line 1154 "" */
- yyt->Element.CA = NoConstArray;
-/* line 1100 "" */
- yyt->Element.CV.Number = 0; 
-/* line 1007 "" */
- yyt->Element.W = true;
-break;
-
-case kIdentifier:
-yyt->Identifier.VOut=yyt->Identifier.VIn;
-/* line 1222 "" */
-if (! ( DEP(FALSE,FLOut) )) { UpdateElementalUsage(SELF,yyt->Identifier.U); }
-/* line 1102 "" */
- yyt->Identifier.C = CheckConstId(SymbolKind(yyt->Identifier.Sym));
-/* line 828 "" */
- yyt->Identifier.SynType = ((Tree_IsType(SymbolKind(yyt->Identifier.Sym),kAField))?mInt():SymbolType(yyt->Identifier.Sym));
-/* line 1156 "" */
- if (yyt->Identifier.C && !IsScalarType(yyt->Identifier.SynType)) yyt->Identifier.CA = ConstArrayFromDecl(yyt->Identifier.SynType,SymbolKind(yyt->Identifier.Sym)); else yyt->Identifier.CA = NoConstArray; 
-/* line 1103 "" */
-if (yyt->Identifier.C) yyt->Identifier.CV=EvalConstId(SymbolKind(yyt->Identifier.Sym)); else yyt->Identifier.CV.Number=0;
-/* line 1008 "" */
- yyt->Identifier.W = CheckWritable(SymbolKind(yyt->Identifier.Sym));
-break;
-
-case kUnmappedIdentifier:
-yyt->UnmappedIdentifier.VOut=yyt->UnmappedIdentifier.VIn;
-/* line 1222 "" */
-if (! ( DEP(FALSE,FLOut) )) { UpdateElementalUsage(SELF,yyt->UnmappedIdentifier.U); }
-/* line 1102 "" */
- yyt->UnmappedIdentifier.C = CheckConstId(SymbolKind(yyt->UnmappedIdentifier.Sym));
-/* line 828 "" */
- yyt->UnmappedIdentifier.SynType = ((Tree_IsType(SymbolKind(yyt->UnmappedIdentifier.Sym),kAField))?mInt():SymbolType(yyt->UnmappedIdentifier.Sym));
-/* line 1156 "" */
- if (yyt->UnmappedIdentifier.C && !IsScalarType(yyt->UnmappedIdentifier.SynType)) yyt->UnmappedIdentifier.CA = ConstArrayFromDecl(yyt->UnmappedIdentifier.SynType,SymbolKind(yyt->UnmappedIdentifier.Sym)); else yyt->UnmappedIdentifier.CA = NoConstArray; 
-/* line 1103 "" */
-if (yyt->UnmappedIdentifier.C) yyt->UnmappedIdentifier.CV=EvalConstId(SymbolKind(yyt->UnmappedIdentifier.Sym)); else yyt->UnmappedIdentifier.CV.Number=0;
-/* line 1008 "" */
- yyt->UnmappedIdentifier.W = CheckWritable(SymbolKind(yyt->UnmappedIdentifier.Sym));
-break;
-
-case kElementAccess:
-yyt->ElementAccess.Next->Element.VIn=yyt->ElementAccess.VIn;
-yyt->ElementAccess.Next->Element.U=yyt->ElementAccess.U;
-yyt->ElementAccess.Next->Element.InhType=yyt->ElementAccess.InhType;
-yyVisit1 (yyt->ElementAccess.Next);
-yyt->ElementAccess.VOut=yyt->ElementAccess.Next->Element.VOut;
-/* line 1100 "" */
- yyt->ElementAccess.C = false;
-/* line 800 "" */
- yyt->ElementAccess.SynType = NoTree;
-/* line 1154 "" */
- yyt->ElementAccess.CA = NoConstArray;
-/* line 1100 "" */
- yyt->ElementAccess.CV.Number = 0; 
-/* line 1007 "" */
- yyt->ElementAccess.W = true;
-break;
-
-case kSubscript:
-yyt->Subscript.Next->Element.VIn=yyt->Subscript.VIn;
-/* line 1220 "" */
- yyt->Subscript.Next->Element.U = yyt->Subscript.U;
-yyt->Subscript.Next->Element.InhType=yyt->Subscript.InhType;
-yyVisit1 (yyt->Subscript.Next);
-yyt->Subscript.Expr->Expr.VIn=yyt->Subscript.Next->Element.VOut;
-/* line 993 "" */
- yyt->Subscript.Expr->Expr.InhType = mInt();
-yyVisit1 (yyt->Subscript.Expr);
-yyt->Subscript.VOut=yyt->Subscript.Expr->Expr.VOut;
-/* line 830 "" */
- yyt->Subscript.CB = (ag_phase==0) ? (!yyt->Subscript.Expr->Expr.C) : yyt->Subscript.CB; 
-/* line 829 "" */
-if (! ( (ExprFieldList(yyt->Subscript.Expr)!=NoTree || Tree_IsType(yyt->Subscript.Expr->Expr.SynType,kInt)) )) { Message("Array subscript not of type INT",xxError,yyt->Subscript.Pos); }
-/* line 1106 "" */
- yyt->Subscript.C = yyt->Subscript.Next->Element.C && yyt->Subscript.Expr->Expr.C;
-/* line 831 "" */
-  
-		yyt->Subscript.SynType = TypeSubscript(yyt->Subscript.Expr,yyt->Subscript.Next->Element.SynType,ExprFieldList(yyt->Subscript.Expr),yyt->Subscript.Pos);
-/* line 1158 "" */
- if (yyt->Subscript.C && !IsScalarType(yyt->Subscript.SynType)) yyt->Subscript.CA = SubscriptConstArray(yyt->Subscript.SynType,yyt->Subscript.Next->Element.CA,yyt->Subscript.Expr,yyt->Subscript.Next->Element.SynType); else yyt->Subscript.CA = NoConstArray; 
-/* line 1107 "" */
- if (yyt->Subscript.C && !IsArrayType(yyt->Subscript.SynType)) yyt->Subscript.CV = EvalConstSubscript(yyt->Subscript.SynType,ValConstInt(yyt->Subscript.Expr),yyt->Subscript.Next->Element.CA); 
-/* line 1009 "" */
- yyt->Subscript.W = yyt->Subscript.Next->Element.W;
-break;
-
-case kRange:
-yyt->Range.Next->Element.VIn=yyt->Range.VIn;
-/* line 1221 "" */
- yyt->Range.Next->Element.U = yyt->Range.U;
-yyt->Range.Next->Element.InhType=yyt->Range.InhType;
-yyVisit1 (yyt->Range.Next);
-yyt->Range.From->Expr.VIn=yyt->Range.Next->Element.VOut;
-/* line 994 "" */
- yyt->Range.From->Expr.InhType = mInt();
-yyVisit1 (yyt->Range.From);
-yyt->Range.For->Expr.VIn=yyt->Range.From->Expr.VOut;
-/* line 994 "" */
- yyt->Range.For->Expr.InhType = mInt();
-yyVisit1 (yyt->Range.For);
-yyt->Range.VOut=yyt->Range.For->Expr.VOut;
-/* line 835 "" */
- yyt->Range.CUB = (ag_phase==0) ? (!(yyt->Range.From->Expr.C&&yyt->Range.For->Expr.C)) : yyt->Range.CUB; 
-/* line 834 "" */
- yyt->Range.CLB = (ag_phase==0) ? (!yyt->Range.From->Expr.C) : yyt->Range.CLB; 
-/* line 832 "" */
-if (! ( Tree_IsType(yyt->Range.From->Expr.SynType,kInt) )) { Message("Range FROM expression not of type INT",xxError,yyt->Range.Pos); }
-/* line 833 "" */
-if (! ( Tree_IsType(yyt->Range.For->Expr.SynType,kInt) )) { Message("Range FOR expression not of type INT",xxError,yyt->Range.Pos); }
-/* line 1109 "" */
- yyt->Range.C = yyt->Range.Next->Element.C && yyt->Range.From->Expr.C && yyt->Range.For->Expr.C;
-/* line 836 "" */
-  
-	    yyt->Range.SynType = DEP(TypeRange(yyt->Range.From,yyt->Range.For,yyt->Range.Next->Element.SynType,yyt->Range.Pos),yyt->Range.For->Expr.C);
-/* line 1160 "" */
- if (yyt->Range.C) yyt->Range.CA = RangeConstArray(yyt->Range.SynType,yyt->Range.Next->Element.CA,ValConstInt(yyt->Range.From)); else yyt->Range.CA = NoConstArray; 
-/* line 1100 "" */
- yyt->Range.CV.Number = 0; 
-/* line 1010 "" */
- yyt->Range.W = yyt->Range.Next->Element.W;
-break;
-
-case kExprList:
-yyt->ExprList.VOut=yyt->ExprList.VIn;
-/* line 1249 "" */
- yyt->ExprList.TR = false;
-/* line 1139 "" */
- yyt->ExprList.C = true;
-/* line 796 "" */
- yyt->ExprList.SynType = NoTree;
-break;
-
-case kNoExpr:
-yyt->NoExpr.VOut=yyt->NoExpr.VIn;
-/* line 1250 "" */
- yyt->NoExpr.TR = false;
-/* line 1141 "" */
- yyt->NoExpr.C = true;
-/* line 796 "" */
- yyt->NoExpr.SynType = NoTree;
-break;
-
-case kAnExpr:
-yyt->AnExpr.Next->ExprList.InhType=yyt->AnExpr.InhType;
-yyt->AnExpr.Next->ExprList.VIn=yyt->AnExpr.VIn;
-yyVisit1 (yyt->AnExpr.Next);
-yyt->AnExpr.Expr->Expr.VIn=yyt->AnExpr.Next->ExprList.VOut;
-/* line 943 "" */
-
-yyVisit1 (yyt->AnExpr.Expr);
-yyt->AnExpr.VOut=yyt->AnExpr.Expr->Expr.VOut;
-/* line 1251 "" */
- yyt->AnExpr.TR = (ag_phase==0)? !(Tree_IsType(yyt->AnExpr.Next,kNoExpr)||yyt->AnExpr.Expr->Expr.C) : yyt->AnExpr.TR;
-/* line 1140 "" */
- yyt->AnExpr.C = yyt->AnExpr.Next->ExprList.C && yyt->AnExpr.Expr->Expr.C;
-/* line 798 "" */
- yyt->AnExpr.SynType = yyt->AnExpr.Expr->Expr.SynType;
-break;
-
-case kOp:
-break;
-
-case kRelOp:
-break;
-
-case kLess:
-break;
-
-case kGreater:
-break;
-
-case kLessEqual:
-break;
-
-case kGreaterEqual:
-break;
-
-case kEqual:
-break;
-
-case kNotEqual:
-break;
-
-case kMathsOp:
-break;
-
-case kAdd:
-break;
-
-case kSubtract:
-break;
-
-case kMultiply:
-break;
-
-case kDivide:
-break;
-
-case kRem:
-break;
-
-case kBitOp:
-break;
-
-case kBitAnd:
-break;
-
-case kBitOr:
-break;
-
-case kBitEor:
-break;
-
-case kShiftOp:
-break;
-
-case kLeftShift:
-break;
-
-case kRightShift:
-break;
-
-case kUniOp:
-break;
-
-case kSize:
-break;
-
-case kBitNot:
-break;
-
-case kNot:
-break;
-
-case kClockOp:
-break;
-
-case kPlus:
-break;
-
-case kMinus:
-break;
-
-case kTimes:
-break;
-
-case kLogOp:
-break;
-
-case kAnd:
-break;
-
-case kOr:
-break;
-
-case kAfterOp:
-break;
-
-case kProcess:
-yyt->Process.SpecList->SpecList.VS=yyt->Process.VS;
-yyt->Process.SpecList->SpecList.VIn=yyt->Process.VIn;
-yyVisit1 (yyt->Process.SpecList);
-yyt->Process.VOut=yyt->Process.SpecList->SpecList.VOut;
-/* line 1263 "" */
- yyt->Process.ATOMIC = false;
-break;
-
-case kAssign:
-yyt->Assign.SpecList->SpecList.VS=yyt->Assign.VS;
-/* line 958 "" */
-InheritFromType(NoTree,yyt->Assign.Lval);
-yyt->Assign.SpecList->SpecList.VIn=yyt->Assign.VIn;
-yyVisit1 (yyt->Assign.SpecList);
-yyt->Assign.Lval->ExprList.VIn=yyt->Assign.SpecList->SpecList.VOut;
-yyVisit1 (yyt->Assign.Lval);
-/* line 959 "" */
-InheritFromType(TypeExprList(DEP(yyt->Assign.Lval,yyt->Assign.Lval->ExprList.SynType)),yyt->Assign.Rval);
-yyt->Assign.Rval->ExprList.VIn=yyt->Assign.Lval->ExprList.VOut;
-yyVisit1 (yyt->Assign.Rval);
-yyt->Assign.VOut=yyt->Assign.Rval->ExprList.VOut;
-/* line 893 "" */
-if (! ( CheckValofScope(yyt->Assign.Lval,yyt->Assign.VS) )) { Message("Free variable modified within VALOF",xxError,yyt->Assign.Pos); }
-/* line 894 "" */
-if (! ( FALSE )) { DEP(DEP(TypeCheckAssign(yyt->Assign.Lval,yyt->Assign.Rval,yyt->Assign.Pos),yyt->Assign.Lval->ExprList.SynType),yyt->Assign.Rval->ExprList.SynType); }
-/* line 1268 "" */
- yyt->Assign.ATOMIC = true;
-break;
-
-case kAltType:
-yyt->AltType.SpecList->SpecList.VS=yyt->AltType.VS;
-yyt->AltType.SpecList->SpecList.VIn=yyt->AltType.VIn;
-yyVisit1 (yyt->AltType.SpecList);
-yyt->AltType.VOut=yyt->AltType.SpecList->SpecList.VOut;
-/* line 1266 "" */
- yyt->AltType.ATOMIC = false;
-break;
-
-case kAlt:
-yyt->Alt.SpecList->SpecList.VS=yyt->Alt.VS;
-yyt->Alt.AltList->AltList.VS=yyt->Alt.VS;
-yyt->Alt.SpecList->SpecList.VIn=yyt->Alt.VIn;
-yyVisit1 (yyt->Alt.SpecList);
-yyt->Alt.AltList->AltList.VIn=yyt->Alt.SpecList->SpecList.VOut;
-yyVisit1 (yyt->Alt.AltList);
-yyt->Alt.VOut=yyt->Alt.AltList->AltList.VOut;
-/* line 1270 "" */
- yyt->Alt.ATOMIC = false;
-break;
-
-case kAltRep:
-yyt->AltRep.SpecList->SpecList.VS=yyt->AltRep.VS;
-yyt->AltRep.AltList->AltList.VS=yyt->AltRep.VS;
-yyt->AltRep.SpecList->SpecList.VIn=yyt->AltRep.VIn;
-yyVisit1 (yyt->AltRep.SpecList);
-yyt->AltRep.Replicator->Replicator.VIn=yyt->AltRep.SpecList->SpecList.VOut;
-yyVisit1 (yyt->AltRep.Replicator);
-yyt->AltRep.AltList->AltList.VIn=yyt->AltRep.Replicator->Replicator.VOut;
-yyVisit1 (yyt->AltRep.AltList);
-yyt->AltRep.VOut=yyt->AltRep.AltList->AltList.VOut;
-/* line 1271 "" */
- yyt->AltRep.ATOMIC = false;
-break;
-
-case kParType:
-yyt->ParType.SpecList->SpecList.VS=yyt->ParType.VS;
-yyt->ParType.SpecList->SpecList.VIn=yyt->ParType.VIn;
-yyVisit1 (yyt->ParType.SpecList);
-yyt->ParType.VOut=yyt->ParType.SpecList->SpecList.VOut;
-/* line 924 "" */
-if (! (((yyt->ParType.PType!=xxPlacedPar)||IS_Mode(xxSupportPlaced)) )) { Message("PLACED PAR not allowed",xxError,yyt->ParType.Pos); }
-/* line 1263 "" */
- yyt->ParType.ATOMIC = false;
-break;
-
-case kPar:
-yyt->Par.SpecList->SpecList.VS=yyt->Par.VS;
-yyt->Par.ProcList->ProcList.VS=yyt->Par.VS;
-yyt->Par.SpecList->SpecList.VIn=yyt->Par.VIn;
-yyVisit1 (yyt->Par.SpecList);
-yyt->Par.ProcList->ProcList.VIn=yyt->Par.SpecList->SpecList.VOut;
-yyVisit1 (yyt->Par.ProcList);
-yyt->Par.VOut=yyt->Par.ProcList->ProcList.VOut;
-/* line 924 "" */
-if (! (((yyt->Par.PType!=xxPlacedPar)||IS_Mode(xxSupportPlaced)) )) { Message("PLACED PAR not allowed",xxError,yyt->Par.Pos); }
-/* line 1276 "" */
- yyt->Par.ATOMIC = false;
-break;
-
-case kParRep:
-yyt->ParRep.SpecList->SpecList.VS=yyt->ParRep.VS;
-yyt->ParRep.SpecList->SpecList.VIn=yyt->ParRep.VIn;
-yyVisit1 (yyt->ParRep.SpecList);
-yyt->ParRep.Replicator->Replicator.VIn=yyt->ParRep.SpecList->SpecList.VOut;
-yyVisit1 (yyt->ParRep.Replicator);
-yyt->ParRep.Process->Process.VIn=yyt->ParRep.Replicator->Replicator.VOut;
-yyt->ParRep.Process->Process.VS=yyt->ParRep.VS;
-yyVisit1 (yyt->ParRep.Process);
-yyt->ParRep.VOut=yyt->ParRep.Process->Process.VOut;
-/* line 924 "" */
-if (! (((yyt->ParRep.PType!=xxPlacedPar)||IS_Mode(xxSupportPlaced)) )) { Message("PLACED PAR not allowed",xxError,yyt->ParRep.Pos); }
-/* line 1277 "" */
- yyt->ParRep.ATOMIC = false;
-break;
-
-case kProcessor:
-yyt->Processor.SpecList->SpecList.VS=yyt->Processor.VS;
-yyt->Processor.SpecList->SpecList.VIn=yyt->Processor.VIn;
-yyVisit1 (yyt->Processor.SpecList);
-yyt->Processor.Expr->Expr.VIn=yyt->Processor.SpecList->SpecList.VOut;
-/* line 975 "" */
- yyt->Processor.Expr->Expr.InhType = mInt();
-yyVisit1 (yyt->Processor.Expr);
-yyt->Processor.Process->Process.VIn=yyt->Processor.Expr->Expr.VOut;
-yyt->Processor.Process->Process.VS=yyt->Processor.VS;
-yyVisit1 (yyt->Processor.Process);
-yyt->Processor.VOut=yyt->Processor.Process->Process.VOut;
-/* line 1263 "" */
- yyt->Processor.ATOMIC = false;
-break;
-
-case kIfType:
-yyt->IfType.SpecList->SpecList.VS=yyt->IfType.VS;
-yyt->IfType.SpecList->SpecList.VIn=yyt->IfType.VIn;
-yyVisit1 (yyt->IfType.SpecList);
-yyt->IfType.VOut=yyt->IfType.SpecList->SpecList.VOut;
-/* line 1263 "" */
- yyt->IfType.ATOMIC = false;
-break;
-
-case kIf:
-yyt->If.SpecList->SpecList.VS=yyt->If.VS;
-yyt->If.ChoiceList->ChoiceList.VS=yyt->If.VS;
-yyt->If.SpecList->SpecList.VIn=yyt->If.VIn;
-yyVisit1 (yyt->If.SpecList);
-yyt->If.ChoiceList->ChoiceList.VIn=yyt->If.SpecList->SpecList.VOut;
-/* line 953 "" */
- yyt->If.ChoiceList->ChoiceList.InhType = NoTree;
-yyVisit1 (yyt->If.ChoiceList);
-yyt->If.VOut=yyt->If.ChoiceList->ChoiceList.VOut;
-/* line 919 "" */
-if (! ( DEP(FALSE,yyt->If.ChoiceList->ChoiceList.SynType) )) { TypeCheckIfList(yyt->If.ChoiceList); }
-/* line 1281 "" */
- yyt->If.ATOMIC = yyt->If.ChoiceList->ChoiceList.ATOMIC;
-/* line 1282 "" */
-if (! ( (yyt->If.ATOMIC) )) { MarkNonAtomicIf(SELF); }
-break;
-
-case kIfRep:
-yyt->IfRep.SpecList->SpecList.VS=yyt->IfRep.VS;
-yyt->IfRep.ChoiceList->ChoiceList.VS=yyt->IfRep.VS;
-yyt->IfRep.SpecList->SpecList.VIn=yyt->IfRep.VIn;
-yyVisit1 (yyt->IfRep.SpecList);
-yyt->IfRep.Replicator->Replicator.VIn=yyt->IfRep.SpecList->SpecList.VOut;
-yyVisit1 (yyt->IfRep.Replicator);
-yyt->IfRep.ChoiceList->ChoiceList.VIn=yyt->IfRep.Replicator->Replicator.VOut;
-/* line 954 "" */
- yyt->IfRep.ChoiceList->ChoiceList.InhType = NoTree;
-yyVisit1 (yyt->IfRep.ChoiceList);
-yyt->IfRep.VOut=yyt->IfRep.ChoiceList->ChoiceList.VOut;
-/* line 917 "" */
-if (! ( DEP(FALSE,yyt->IfRep.ChoiceList->ChoiceList.SynType) )) { TypeCheckIfList(yyt->IfRep.ChoiceList); }
-/* line 1284 "" */
- yyt->IfRep.ATOMIC = yyt->IfRep.ChoiceList->ChoiceList.ATOMIC;
-/* line 1285 "" */
-if (! ( (yyt->IfRep.ATOMIC) )) { MarkNonAtomicIf(SELF); }
-break;
-
-case kInput:
-yyt->Input.SpecList->SpecList.VS=yyt->Input.VS;
-yyt->Input.SpecList->SpecList.VIn=yyt->Input.VIn;
-yyVisit1 (yyt->Input.SpecList);
-yyt->Input.Element->Element.VIn=yyt->Input.SpecList->SpecList.VOut;
-/* line 1215 "" */
- yyt->Input.Element->Element.U = xxInput;
-/* line 964 "" */
- yyt->Input.Element->Element.InhType = NoTree;
-yyVisit1 (yyt->Input.Element);
-/* line 949 "" */
-InheritFromProtocol(yyt->Input.Element->Element.SynType,yyt->Input.ExprList);
-yyt->Input.ExprList->ExprList.VIn=yyt->Input.Element->Element.VOut;
-yyVisit1 (yyt->Input.ExprList);
-yyt->Input.VOut=yyt->Input.ExprList->ExprList.VOut;
-/* line 899 "" */
-if (! ( CheckValofScope(yyt->Input.ExprList,yyt->Input.VS) )) { Message("Free variable modified within VALOF",xxError,yyt->Input.Pos); }
-/* line 900 "" */
-if (! ( (!Tree_IsType(yyt->Input.Element->Element.SynType,kTimer)) )) { TypeCheckTimerInput(yyt->Input.ExprList,yyt->Input.Pos)
-	    ; }
-else
-/* line 901 "" */
-if (! ( Tree_IsType(yyt->Input.Element->Element.SynType,kChan) )) { Message("Attempted input on non-channel",xxError,yyt->Input.Pos)
-	    ; }
-else
-/* line 902 "" */
-if (! ( DEP(FALSE,yyt->Input.ExprList->ExprList.SynType) )) { TypeCheckInputProtocol(yyt->Input.Element->Element.SynType->Chan.Protocol,yyt->Input.ExprList,yyt->Input.Pos); }
-/* line 1199 "" */
-if (! ( DEP(FALSE,yyt->Input.Element->Element.SynType) )) { yyt->Input.Element = ReduceElement(yyt->Input.Element,NoTree);; }
-/* line 1272 "" */
- yyt->Input.ATOMIC = !IsChanType(yyt->Input.Element->Element.SynType);
-break;
-
-case kOutput:
-yyt->Output.SpecList->SpecList.VS=yyt->Output.VS;
-yyt->Output.SpecList->SpecList.VIn=yyt->Output.VIn;
-yyVisit1 (yyt->Output.SpecList);
-yyt->Output.Element->Element.VIn=yyt->Output.SpecList->SpecList.VOut;
-/* line 1218 "" */
- yyt->Output.Element->Element.U = xxOutput;
-/* line 965 "" */
- yyt->Output.Element->Element.InhType = NoTree;
-yyVisit1 (yyt->Output.Element);
-/* line 948 "" */
-InheritFromProtocol(yyt->Output.Element->Element.SynType,yyt->Output.ExprList);
-yyt->Output.ExprList->ExprList.VIn=yyt->Output.Element->Element.VOut;
-yyVisit1 (yyt->Output.ExprList);
-yyt->Output.VOut=yyt->Output.ExprList->ExprList.VOut;
-/* line 904 "" */
-if (! ( Tree_IsType(yyt->Output.Element->Element.SynType,kChan) )) { Message("Attempted output on non-channel",xxError,yyt->Output.Pos)
-	     ; }
-else
-/* line 905 "" */
-if (! ( DEP(FALSE,yyt->Output.ExprList->ExprList.SynType) )) { TypeCheckOutputProtocol(yyt->Output.Element->Element.SynType->Chan.Protocol,yyt->Output.ExprList,yyt->Output.Pos); }
-/* line 1200 "" */
-if (! ( DEP(FALSE,yyt->Output.Element->Element.SynType) )) { yyt->Output.Element = ReduceElement(yyt->Output.Element,NoTree);; }
-/* line 1273 "" */
- yyt->Output.ATOMIC = false;
-break;
-
-case kCaseIn:
-yyt->CaseIn.SpecList->SpecList.VS=yyt->CaseIn.VS;
-yyt->CaseIn.SpecList->SpecList.VIn=yyt->CaseIn.VIn;
-yyVisit1 (yyt->CaseIn.SpecList);
-yyt->CaseIn.Element->Element.VIn=yyt->CaseIn.SpecList->SpecList.VOut;
-yyt->CaseIn.CaseList->CaseList.VS=yyt->CaseIn.VS;
-/* line 1216 "" */
- yyt->CaseIn.Element->Element.U = xxInput;
-/* line 966 "" */
- yyt->CaseIn.Element->Element.InhType = NoTree;
-yyVisit1 (yyt->CaseIn.Element);
-yyt->CaseIn.CaseList->CaseList.VIn=yyt->CaseIn.Element->Element.VOut;
-/* line 950 "" */
- yyt->CaseIn.CaseList->CaseList.InhType = yyt->CaseIn.Element->Element.SynType;
-yyVisit1 (yyt->CaseIn.CaseList);
-yyt->CaseIn.VOut=yyt->CaseIn.CaseList->CaseList.VOut;
-/* line 907 "" */
-if (! ( Tree_IsType(T=yyt->CaseIn.Element->Element.SynType,kChan) )) { Message("Attempted input on non-channel",xxError,yyt->CaseIn.Pos)
-	     ; }
-else
-/* line 908 "" */
-if (! ( Tree_IsType(T=T->Chan.Protocol,kNamed) )) { Message("Attempted CASE input on non-named protocol channel",xxError,yyt->CaseIn.Pos)
-	     ; }
-else
-/* line 909 "" */
-if (! ( Tree_IsType(T=SymbolKind(T->Named.Sym),kDefTagPro) )) { Message("Attempted CASE input on a channel which does not support a tagged protocol",xxError,yyt->CaseIn.Pos)
-	     ; }
-else
-/* line 910 "" */
-if (! ( FALSE )) { TypeCheckCaseInputs(T->DefTagPro.TagProList, yyt->CaseIn.CaseList, yyt->CaseIn.Pos); }
-/* line 1201 "" */
-if (! ( DEP(FALSE,yyt->CaseIn.Element->Element.SynType) )) { yyt->CaseIn.Element = ReduceElement(yyt->CaseIn.Element,NoTree);; }
-/* line 1274 "" */
- yyt->CaseIn.ATOMIC = false;
-break;
-
-case kAfter:
-yyt->After.SpecList->SpecList.VS=yyt->After.VS;
-yyt->After.SpecList->SpecList.VIn=yyt->After.VIn;
-yyVisit1 (yyt->After.SpecList);
-yyt->After.Element->Element.VIn=yyt->After.SpecList->SpecList.VOut;
-/* line 1217 "" */
- yyt->After.Element->Element.U = xxInput;
-/* line 967 "" */
- yyt->After.Element->Element.InhType = NoTree;
-yyVisit1 (yyt->After.Element);
-yyt->After.Expr->Expr.VIn=yyt->After.Element->Element.VOut;
-/* line 976 "" */
- yyt->After.Expr->Expr.InhType = mInt();
-yyVisit1 (yyt->After.Expr);
-yyt->After.VOut=yyt->After.Expr->Expr.VOut;
-/* line 912 "" */
-if (! ( Tree_IsType(yyt->After.Element->Element.SynType,kTimer) )) { Message("Attempted delayed input on an identifier which is not a timer",xxError,yyt->After.Pos)
-	    ; }
-else
-/* line 913 "" */
-if (! ( Tree_IsType(yyt->After.Expr->Expr.SynType,kInt) )) { Message("Delayed input expression is not of type INT",xxError,yyt->After.Pos); }
-/* line 1202 "" */
-if (! ( DEP(FALSE,yyt->After.Element->Element.SynType) )) { yyt->After.Element = ReduceElement(yyt->After.Element,NoTree);; }
-/* line 1275 "" */
- yyt->After.ATOMIC = false;
-break;
-
-case kSeqRep:
-yyt->SeqRep.SpecList->SpecList.VS=yyt->SeqRep.VS;
-yyt->SeqRep.SpecList->SpecList.VIn=yyt->SeqRep.VIn;
-yyVisit1 (yyt->SeqRep.SpecList);
-yyt->SeqRep.Replicator->Replicator.VIn=yyt->SeqRep.SpecList->SpecList.VOut;
-yyVisit1 (yyt->SeqRep.Replicator);
-yyt->SeqRep.Process->Process.VIn=yyt->SeqRep.Replicator->Replicator.VOut;
-yyt->SeqRep.Process->Process.VS=yyt->SeqRep.VS;
-yyVisit1 (yyt->SeqRep.Process);
-yyt->SeqRep.VOut=yyt->SeqRep.Process->Process.VOut;
-/* line 1279 "" */
- yyt->SeqRep.ATOMIC = yyt->SeqRep.Process->Process.ATOMIC;
-break;
-
-case kSeq:
-yyt->Seq.SpecList->SpecList.VS=yyt->Seq.VS;
-yyt->Seq.ProcList->ProcList.VS=yyt->Seq.VS;
-yyt->Seq.SpecList->SpecList.VIn=yyt->Seq.VIn;
-yyVisit1 (yyt->Seq.SpecList);
-yyt->Seq.ProcList->ProcList.VIn=yyt->Seq.SpecList->SpecList.VOut;
-yyVisit1 (yyt->Seq.ProcList);
-yyt->Seq.VOut=yyt->Seq.ProcList->ProcList.VOut;
-/* line 1278 "" */
- yyt->Seq.ATOMIC = yyt->Seq.ProcList->ProcList.ATOMIC;
-break;
-
-case kCase:
-yyt->Case.SpecList->SpecList.VS=yyt->Case.VS;
-yyt->Case.SpecList->SpecList.VIn=yyt->Case.VIn;
-yyVisit1 (yyt->Case.SpecList);
-yyt->Case.Selector->Expr.VIn=yyt->Case.SpecList->SpecList.VOut;
-yyt->Case.ChoiceList->ChoiceList.VS=yyt->Case.VS;
-/* line 971 "" */
- yyt->Case.Selector->Expr.InhType = DefaultType(yyt->Case.Selector);
-yyVisit1 (yyt->Case.Selector);
-yyt->Case.ChoiceList->ChoiceList.VIn=yyt->Case.Selector->Expr.VOut;
-/* line 955 "" */
- yyt->Case.ChoiceList->ChoiceList.InhType = yyt->Case.Selector->Expr.SynType;
-yyVisit1 (yyt->Case.ChoiceList);
-yyt->Case.VOut=yyt->Case.ChoiceList->ChoiceList.VOut;
-/* line 921 "" */
-if (! ( (Tree_IsType(yyt->Case.Selector->Expr.SynType,kInteger)||Tree_IsType(yyt->Case.Selector->Expr.SynType,kByte)||Tree_IsType(yyt->Case.Selector->Expr.SynType,kBool)) )) { Message ("CASE selector must be of integer or BYTE (or BOOL) type",xxError,yyt->Case.Pos)
-	 ; }
-else
-/* line 922 "" */
-if (! ( DEP(FALSE,yyt->Case.ChoiceList->ChoiceList.SynType) )) { TypeCheckCaseList(yyt->Case.Selector->Expr.SynType,yyt->Case.ChoiceList,false); }
-/* line 1288 "" */
- yyt->Case.ATOMIC = yyt->Case.ChoiceList->ChoiceList.ATOMIC;
-break;
-
-case kWhile:
-yyt->While.SpecList->SpecList.VS=yyt->While.VS;
-yyt->While.SpecList->SpecList.VIn=yyt->While.VIn;
-yyVisit1 (yyt->While.SpecList);
-yyt->While.Expr->Expr.VIn=yyt->While.SpecList->SpecList.VOut;
-/* line 972 "" */
- yyt->While.Expr->Expr.InhType = mBool();
-yyVisit1 (yyt->While.Expr);
-yyt->While.Process->Process.VIn=yyt->While.Expr->Expr.VOut;
-yyt->While.Process->Process.VS=yyt->While.VS;
-yyVisit1 (yyt->While.Process);
-yyt->While.VOut=yyt->While.Process->Process.VOut;
-/* line 915 "" */
-if (! ( Tree_IsType(yyt->While.Expr->Expr.SynType,kBool) )) { Message("Conditional not of type BOOL",xxError,yyt->While.Pos); }
-/* line 1289 "" */
- yyt->While.ATOMIC = yyt->While.Process->Process.ATOMIC;
-break;
-
-case kSkip:
-yyt->Skip.SpecList->SpecList.VS=yyt->Skip.VS;
-yyt->Skip.SpecList->SpecList.VIn=yyt->Skip.VIn;
-yyVisit1 (yyt->Skip.SpecList);
-yyt->Skip.VOut=yyt->Skip.SpecList->SpecList.VOut;
-/* line 1291 "" */
- yyt->Skip.ATOMIC = true;
-break;
-
-case kStop:
-yyt->Stop.SpecList->SpecList.VS=yyt->Stop.VS;
-yyt->Stop.SpecList->SpecList.VIn=yyt->Stop.VIn;
-yyVisit1 (yyt->Stop.SpecList);
-yyt->Stop.VOut=yyt->Stop.SpecList->SpecList.VOut;
-/* line 1292 "" */
- yyt->Stop.ATOMIC = true;
-break;
-
-case kInstance:
-yyt->Instance.SpecList->SpecList.VS=yyt->Instance.VS;
-/* line 945 "" */
-InheritFromFormals(SymbolKind(yyt->Instance.Sym),yyt->Instance.ExprList);
-yyt->Instance.SpecList->SpecList.VIn=yyt->Instance.VIn;
-yyVisit1 (yyt->Instance.SpecList);
-yyt->Instance.ExprList->ExprList.VIn=yyt->Instance.SpecList->SpecList.VOut;
-yyVisit1 (yyt->Instance.ExprList);
-yyt->Instance.VOut=yyt->Instance.ExprList->ExprList.VOut;
-/* line 896 "" */
-if (! ( Tree_IsType(SymbolKind(yyt->Instance.Sym),kDefAProc) )) { Message("Identifier not declared as a procedure",xxError,yyt->Instance.Pos)
-	       ; }
-else
-/* line 897 "" */
-if (! ( DEP(FALSE,yyt->Instance.ExprList->ExprList.SynType) )) { TypeCheckParameters(SymbolKind(yyt->Instance.Sym)->DefAProc.Formals,yyt->Instance.ExprList,yyt->Instance.Pos,yyt->Instance.VS); }
-/* line 1240 "" */
-if (! ( DEP(FALSE,yyt->Instance.SpecList) )) { SymbolKind(yyt->Instance.Sym)->DefAProc.U=xxUsed; ; }
-/* line 1294 "" */
- yyt->Instance.ATOMIC = IsAtomicProc(Symbol(yyt->Instance.Sym).Kind);
-break;
-
-case kCCode:
-yyt->CCode.SpecList->SpecList.VS=yyt->CCode.VS;
-yyt->CCode.SpecList->SpecList.VIn=yyt->CCode.VIn;
-yyVisit1 (yyt->CCode.SpecList);
-yyt->CCode.VOut=yyt->CCode.SpecList->SpecList.VOut;
-/* line 1269 "" */
- yyt->CCode.ATOMIC = true;
-break;
-
-case kNullProcess:
-yyt->NullProcess.SpecList->SpecList.VS=yyt->NullProcess.VS;
-yyt->NullProcess.SpecList->SpecList.VIn=yyt->NullProcess.VIn;
-yyVisit1 (yyt->NullProcess.SpecList);
-yyt->NullProcess.VOut=yyt->NullProcess.SpecList->SpecList.VOut;
-/* line 1263 "" */
- yyt->NullProcess.ATOMIC = false;
-break;
-
-case kAltList:
-yyt->AltList.VOut=yyt->AltList.VIn;
-break;
-
-case kNoAlt:
-yyt->NoAlt.VOut=yyt->NoAlt.VIn;
-break;
-
-case kAnAlts:
-yyt->AnAlts.SpecList->SpecList.VS=yyt->AnAlts.VS;
-yyt->AnAlts.Next->AltList.VS=yyt->AnAlts.VS;
-yyt->AnAlts.SpecList->SpecList.VIn=yyt->AnAlts.VIn;
-yyVisit1 (yyt->AnAlts.SpecList);
-yyt->AnAlts.Next->AltList.VIn=yyt->AnAlts.SpecList->SpecList.VOut;
-yyVisit1 (yyt->AnAlts.Next);
-yyt->AnAlts.VOut=yyt->AnAlts.Next->AltList.VOut;
-break;
-
-case kAnAlt:
-yyt->AnAlt.SpecList->SpecList.VS=yyt->AnAlt.VS;
-yyt->AnAlt.Guard->Guard.VS=yyt->AnAlt.VS;
-yyt->AnAlt.Next->AltList.VS=yyt->AnAlt.VS;
-yyt->AnAlt.SpecList->SpecList.VIn=yyt->AnAlt.VIn;
-yyVisit1 (yyt->AnAlt.SpecList);
-yyt->AnAlt.Next->AltList.VIn=yyt->AnAlt.SpecList->SpecList.VOut;
-yyVisit1 (yyt->AnAlt.Next);
-yyt->AnAlt.Guard->Guard.VIn=yyt->AnAlt.Next->AltList.VOut;
-yyVisit1 (yyt->AnAlt.Guard);
-yyt->AnAlt.VOut=yyt->AnAlt.Guard->Guard.VOut;
-break;
-
-case kANewAlt:
-yyt->ANewAlt.SpecList->SpecList.VS=yyt->ANewAlt.VS;
-yyt->ANewAlt.Next->AltList.VS=yyt->ANewAlt.VS;
-yyt->ANewAlt.SpecList->SpecList.VIn=yyt->ANewAlt.VIn;
-yyVisit1 (yyt->ANewAlt.SpecList);
-yyt->ANewAlt.Next->AltList.VIn=yyt->ANewAlt.SpecList->SpecList.VOut;
-yyVisit1 (yyt->ANewAlt.Next);
-yyt->ANewAlt.AltType->AltType.VIn=yyt->ANewAlt.Next->AltList.VOut;
-yyt->ANewAlt.AltType->AltType.VS=yyt->ANewAlt.VS;
-yyVisit1 (yyt->ANewAlt.AltType);
-yyt->ANewAlt.VOut=yyt->ANewAlt.AltType->AltType.VOut;
-break;
-
-case kGuard:
-yyt->Guard.Expr->Expr.VIn=yyt->Guard.VIn;
-/* line 973 "" */
- yyt->Guard.Expr->Expr.InhType = mBool();
-yyVisit1 (yyt->Guard.Expr);
-/* line 928 "" */
-if (! ( Tree_IsType(yyt->Guard.Expr->Expr.SynType,kBool) )) { Message("Alternation guard is not of type boolean",xxError,yyt->Guard.Pos); }
-yyt->Guard.VOut=yyt->Guard.Expr->Expr.VOut;
-break;
-
-case kAltInput:
-yyt->AltInput.Expr->Expr.VIn=yyt->AltInput.VIn;
-/* line 973 "" */
- yyt->AltInput.Expr->Expr.InhType = mBool();
-yyVisit1 (yyt->AltInput.Expr);
-/* line 928 "" */
-if (! ( Tree_IsType(yyt->AltInput.Expr->Expr.SynType,kBool) )) { Message("Alternation guard is not of type boolean",xxError,yyt->AltInput.Pos); }
-yyt->AltInput.Input->Input.VIn=yyt->AltInput.Expr->Expr.VOut;
-yyt->AltInput.Input->Input.VS=yyt->AltInput.VS;
-yyVisit1 (yyt->AltInput.Input);
-yyt->AltInput.Process->Process.VIn=yyt->AltInput.Input->Input.VOut;
-yyt->AltInput.Process->Process.VS=yyt->AltInput.VS;
-yyVisit1 (yyt->AltInput.Process);
-yyt->AltInput.VOut=yyt->AltInput.Process->Process.VOut;
-break;
-
-case kAltTimer:
-yyt->AltTimer.Expr->Expr.VIn=yyt->AltTimer.VIn;
-/* line 973 "" */
- yyt->AltTimer.Expr->Expr.InhType = mBool();
-yyVisit1 (yyt->AltTimer.Expr);
-/* line 928 "" */
-if (! ( Tree_IsType(yyt->AltTimer.Expr->Expr.SynType,kBool) )) { Message("Alternation guard is not of type boolean",xxError,yyt->AltTimer.Pos); }
-yyt->AltTimer.After->After.VIn=yyt->AltTimer.Expr->Expr.VOut;
-yyt->AltTimer.After->After.VS=yyt->AltTimer.VS;
-yyVisit1 (yyt->AltTimer.After);
-yyt->AltTimer.Process->Process.VIn=yyt->AltTimer.After->After.VOut;
-yyt->AltTimer.Process->Process.VS=yyt->AltTimer.VS;
-yyVisit1 (yyt->AltTimer.Process);
-yyt->AltTimer.VOut=yyt->AltTimer.Process->Process.VOut;
-break;
-
-case kAltCaseIn:
-yyt->AltCaseIn.Expr->Expr.VIn=yyt->AltCaseIn.VIn;
-/* line 973 "" */
- yyt->AltCaseIn.Expr->Expr.InhType = mBool();
-yyVisit1 (yyt->AltCaseIn.Expr);
-/* line 928 "" */
-if (! ( Tree_IsType(yyt->AltCaseIn.Expr->Expr.SynType,kBool) )) { Message("Alternation guard is not of type boolean",xxError,yyt->AltCaseIn.Pos); }
-yyt->AltCaseIn.CaseIn->CaseIn.VIn=yyt->AltCaseIn.Expr->Expr.VOut;
-yyt->AltCaseIn.CaseIn->CaseIn.VS=yyt->AltCaseIn.VS;
-yyVisit1 (yyt->AltCaseIn.CaseIn);
-yyt->AltCaseIn.VOut=yyt->AltCaseIn.CaseIn->CaseIn.VOut;
-break;
-
-case kNoInput:
-yyt->NoInput.Expr->Expr.VIn=yyt->NoInput.VIn;
-/* line 973 "" */
- yyt->NoInput.Expr->Expr.InhType = mBool();
-yyVisit1 (yyt->NoInput.Expr);
-/* line 928 "" */
-if (! ( Tree_IsType(yyt->NoInput.Expr->Expr.SynType,kBool) )) { Message("Alternation guard is not of type boolean",xxError,yyt->NoInput.Pos); }
-yyt->NoInput.Process->Process.VIn=yyt->NoInput.Expr->Expr.VOut;
-yyt->NoInput.Process->Process.VS=yyt->NoInput.VS;
-yyVisit1 (yyt->NoInput.Process);
-yyt->NoInput.VOut=yyt->NoInput.Process->Process.VOut;
-break;
-
-case kChoiceList:
-yyt->ChoiceList.VOut=yyt->ChoiceList.VIn;
-/* line 1264 "" */
- yyt->ChoiceList.ATOMIC = false;
-/* line 797 "" */
- yyt->ChoiceList.SynType = NoTree;
-break;
-
-case kNoChoice:
-yyt->NoChoice.VOut=yyt->NoChoice.VIn;
-/* line 1299 "" */
- yyt->NoChoice.ATOMIC = true;
-/* line 797 "" */
- yyt->NoChoice.SynType = NoTree;
-break;
-
-case kAChoices:
-yyt->AChoices.SpecList->SpecList.VS=yyt->AChoices.VS;
-yyt->AChoices.Next->ChoiceList.VS=yyt->AChoices.VS;
-yyt->AChoices.SpecList->SpecList.VIn=yyt->AChoices.VIn;
-yyVisit1 (yyt->AChoices.SpecList);
-yyt->AChoices.Next->ChoiceList.VIn=yyt->AChoices.SpecList->SpecList.VOut;
-yyt->AChoices.Next->ChoiceList.InhType=yyt->AChoices.InhType;
-yyVisit1 (yyt->AChoices.Next);
-yyt->AChoices.VOut=yyt->AChoices.Next->ChoiceList.VOut;
-/* line 1264 "" */
- yyt->AChoices.ATOMIC = false;
-/* line 797 "" */
- yyt->AChoices.SynType = NoTree;
-break;
-
-case kAChoice:
-yyt->AChoice.SpecList->SpecList.VS=yyt->AChoice.VS;
-/* line 956 "" */
-InheritFromType(InheritLhsType(yyt->AChoice.InhType,yyt->AChoice.ExprList->ExprList.DefType),yyt->AChoice.ExprList);
-yyt->AChoice.Next->ChoiceList.VS=yyt->AChoice.VS;
-yyt->AChoice.SpecList->SpecList.VIn=yyt->AChoice.VIn;
-yyVisit1 (yyt->AChoice.SpecList);
-yyt->AChoice.Next->ChoiceList.VIn=yyt->AChoice.SpecList->SpecList.VOut;
-yyt->AChoice.Next->ChoiceList.InhType=yyt->AChoice.InhType;
-yyVisit1 (yyt->AChoice.Next);
-yyt->AChoice.ExprList->ExprList.VIn=yyt->AChoice.Next->ChoiceList.VOut;
-yyVisit1 (yyt->AChoice.ExprList);
-yyt->AChoice.Process->Process.VIn=yyt->AChoice.ExprList->ExprList.VOut;
-yyt->AChoice.Process->Process.VS=yyt->AChoice.VS;
-yyVisit1 (yyt->AChoice.Process);
-yyt->AChoice.VOut=yyt->AChoice.Process->Process.VOut;
-/* line 1300 "" */
- yyt->AChoice.ATOMIC = (yyt->AChoice.Next->ChoiceList.ATOMIC && yyt->AChoice.Process->Process.ATOMIC);
-/* line 797 "" */
- yyt->AChoice.SynType = NoTree;
-break;
-
-case kANewIf:
-yyt->ANewIf.SpecList->SpecList.VS=yyt->ANewIf.VS;
-yyt->ANewIf.Next->ChoiceList.VS=yyt->ANewIf.VS;
-yyt->ANewIf.SpecList->SpecList.VIn=yyt->ANewIf.VIn;
-yyVisit1 (yyt->ANewIf.SpecList);
-yyt->ANewIf.Next->ChoiceList.VIn=yyt->ANewIf.SpecList->SpecList.VOut;
-yyt->ANewIf.Next->ChoiceList.InhType=yyt->ANewIf.InhType;
-yyVisit1 (yyt->ANewIf.Next);
-yyt->ANewIf.IfType->IfType.VIn=yyt->ANewIf.Next->ChoiceList.VOut;
-yyt->ANewIf.IfType->IfType.VS=yyt->ANewIf.VS;
-yyVisit1 (yyt->ANewIf.IfType);
-yyt->ANewIf.VOut=yyt->ANewIf.IfType->IfType.VOut;
-/* line 1301 "" */
- yyt->ANewIf.ATOMIC = (yyt->ANewIf.Next->ChoiceList.ATOMIC && yyt->ANewIf.IfType->IfType.ATOMIC);
-/* line 797 "" */
- yyt->ANewIf.SynType = NoTree;
-break;
-
-case kProcList:
-yyt->ProcList.VOut=yyt->ProcList.VIn;
-/* line 1265 "" */
- yyt->ProcList.ATOMIC = false;
-break;
-
-case kNoProcess:
-yyt->NoProcess.VOut=yyt->NoProcess.VIn;
-/* line 1296 "" */
- yyt->NoProcess.ATOMIC = true;
-break;
-
-case kAProcess:
-yyt->AProcess.Next->ProcList.VS=yyt->AProcess.VS;
-yyt->AProcess.Next->ProcList.VIn=yyt->AProcess.VIn;
-yyVisit1 (yyt->AProcess.Next);
-yyt->AProcess.Process->Process.VIn=yyt->AProcess.Next->ProcList.VOut;
-yyt->AProcess.Process->Process.VS=yyt->AProcess.VS;
-yyVisit1 (yyt->AProcess.Process);
-yyt->AProcess.VOut=yyt->AProcess.Process->Process.VOut;
-/* line 1297 "" */
- yyt->AProcess.ATOMIC = (yyt->AProcess.Next->ProcList.ATOMIC && yyt->AProcess.Process->Process.ATOMIC);
-break;
-
-case kCaseList:
-yyt->CaseList.VOut=yyt->CaseList.VIn;
-break;
-
-case kNoCase:
-yyt->NoCase.VOut=yyt->NoCase.VIn;
-break;
-
-case kACase:
-yyt->ACase.Next->CaseList.VS=yyt->ACase.VS;
-/* line 957 "" */
-InheritFromProtocol(yyt->ACase.InhType,yyt->ACase.ExprList);
-yyt->ACase.SpecList->SpecList.VS=yyt->ACase.VS;
-yyt->ACase.Next->CaseList.VIn=yyt->ACase.VIn;
-yyt->ACase.Next->CaseList.InhType=yyt->ACase.InhType;
-yyVisit1 (yyt->ACase.Next);
-yyt->ACase.SpecList->SpecList.VIn=yyt->ACase.Next->CaseList.VOut;
-yyVisit1 (yyt->ACase.SpecList);
-yyt->ACase.ExprList->ExprList.VIn=yyt->ACase.SpecList->SpecList.VOut;
-yyVisit1 (yyt->ACase.ExprList);
-yyt->ACase.Process->Process.VIn=yyt->ACase.ExprList->ExprList.VOut;
-yyt->ACase.Process->Process.VS=yyt->ACase.VS;
-yyVisit1 (yyt->ACase.Process);
-yyt->ACase.VOut=yyt->ACase.Process->Process.VOut;
-break;
- default: ;
- }
+    CheckTypesInOrder(node);
+    initial_type_check = false;
 }
 
-void BeginTypeChkAg ()
+static void CheckTypesInOrder(tTree node)
 {
-/* line 665 "" */
+    switch (node->Kind) {    case kStart:
+        node->Start.Process->Process.VIn = 0;
+        node->Start.Process->Process.VS = 0;
+        CheckTypesInOrder(node->Start.Process);
+        break;
 
-  BeginTypeChk();
+    case kSpecList:
+        node->SpecList.VOut = node->SpecList.VIn;
+        break;
 
-}
+    case kNoSpec:
+        node->NoSpec.VOut = node->NoSpec.VIn;
+        break;
 
-void CloseTypeChkAg ()
-{
-/* line 671 "" */
+    case kASpec:
+        node->ASpec.Spec->Spec.VS = node->ASpec.VS;
+        node->ASpec.Next->SpecList.VS = node->ASpec.VS;
+        node->ASpec.Spec->Spec.VIn = node->ASpec.VIn;
+        CheckTypesInOrder(node->ASpec.Spec);
+        node->ASpec.Next->SpecList.VIn = node->ASpec.Spec->Spec.VOut;
+        CheckTypesInOrder(node->ASpec.Next);
+        node->ASpec.VOut = node->ASpec.Next->SpecList.VOut;
+        break;
 
-  CloseTypeChk();
-  ag_phase++;
+    case kSpec:
+        node->Spec.VOut = node->Spec.VIn;
+        break;
 
+    case kDeclType:
+        node->DeclType.Type->Type.VIn = node->DeclType.VIn;
+        CheckTypesInOrder(node->DeclType.Type);
+        node->DeclType.VOut = node->DeclType.Type->Type.VOut;
+        if (!(CheckValidDeclType(node->DeclType.Type))) {
+            Message("Invalid type for named type", xxError, node->DeclType.Pos);
+        } else if (!(CheckValidUserType(node->DeclType.Type))) {
+            Message("User struct has fields of inappropriate type", xxError, node->DeclType.Pos);
+        }
+        break;
+
+    case kDecl:
+        node->Decl.Type->Type.VIn = node->Decl.VIn;
+        CheckTypesInOrder(node->Decl.Type);
+        node->Decl.VOut = node->Decl.Type->Type.VOut;
+        CheckTypesInOrder(node->Decl.IdList);
+        if (!(CheckValidDeclType(node->Decl.Type))) {
+            Message("Invalid type for declaration", xxError, node->Decl.Pos);
+        }
+        break;
+
+    case kIs:
+        node->Is.Type->Type.VIn = node->Is.VIn;
+        CheckTypesInOrder(node->Is.Type);
+        node->Is.Elemental->Elemental.VIn = node->Is.Type->Type.VOut;
+        node->Is.Elemental->Elemental.U = xxUsed;
+        node->Is.Elemental->Elemental.InhType = NoTree;
+        CheckTypesInOrder(node->Is.Elemental);
+        node->Is.VOut = node->Is.Elemental->Elemental.VOut;
+        node->Is.U = xxUnused;
+        SymbolType(node->Is.Sym) =
+            TypeAbbrev(node->Is.Type, node->Is.Elemental->Elemental.SynType, node->Is.Pos);
+        ;
+        if (!((node->Is.Elemental->Elemental.W))) {
+            Message("Abbreviated element is not assignable", xxError, node->Is.Pos);
+        }
+        node->Is.Elemental = ReduceElemental(node->Is.Elemental);
+        ;
+        break;
+
+    case kAVal:
+        node->AVal.Type->Type.VIn = node->AVal.VIn;
+        CheckTypesInOrder(node->AVal.Type);
+        node->AVal.Expr->Expr.VIn = node->AVal.Type->Type.VOut;
+        node->AVal.Expr->Expr.InhType = DefaultType(node->AVal.Expr);
+        CheckTypesInOrder(node->AVal.Expr);
+        node->AVal.VOut = node->AVal.Expr->Expr.VOut;
+        break;
+
+    case kVal:
+        node->Val.Type->Type.VIn = node->Val.VIn;
+        CheckTypesInOrder(node->Val.Type);
+        node->Val.Expr->Expr.VIn = node->Val.Type->Type.VOut;
+        node->Val.Expr->Expr.InhType = InheritLhsType(node->Val.Type, DefaultType(node->Val.Expr));
+        CheckTypesInOrder(node->Val.Expr);
+        node->Val.VOut = node->Val.Expr->Expr.VOut;
+        if (!((!IsChanOrTimerType(node->Val.Expr->Expr.SynType)))) {
+            Message("Cannot VAL abbreviate a CHAN or TIMER", xxError, node->Val.Pos);
+        }
+        SymbolType(node->Val.Sym) =
+            TypeAbbrev(node->Val.Type, node->Val.Expr->Expr.SynType, node->Val.Pos);
+        ;
+        break;
+
+    case kValRetypes:
+        node->ValRetypes.Type->Type.VIn = node->ValRetypes.VIn;
+        CheckTypesInOrder(node->ValRetypes.Type);
+        node->ValRetypes.Expr->Expr.VIn = node->ValRetypes.Type->Type.VOut;
+        node->ValRetypes.Expr->Expr.InhType = DefaultType(node->ValRetypes.Expr);
+        CheckTypesInOrder(node->ValRetypes.Expr);
+        node->ValRetypes.VOut = node->ValRetypes.Expr->Expr.VOut;
+        TypeCheckRetypes(node, node->ValRetypes.Type, node->ValRetypes.Expr->Expr.SynType,
+                         node->ValRetypes.Pos);
+        break;
+
+    case kValReshapes:
+        node->ValReshapes.Type->Type.VIn = node->ValReshapes.VIn;
+        CheckTypesInOrder(node->ValReshapes.Type);
+        node->ValReshapes.Expr->Expr.VIn = node->ValReshapes.Type->Type.VOut;
+        node->ValReshapes.Expr->Expr.InhType = DefaultType(node->ValReshapes.Expr);
+        CheckTypesInOrder(node->ValReshapes.Expr);
+        node->ValReshapes.VOut = node->ValReshapes.Expr->Expr.VOut;
+        if (!((IsArrayType(node->ValReshapes.Type) &&
+               IsArrayType(node->ValReshapes.Expr->Expr.SynType) &&
+               SameBaseType(node->ValReshapes.Type, node->ValReshapes.Expr->Expr.SynType)))) {
+            Message("Only allowed to reshape arrays to same base type", xxError,
+                    node->ValReshapes.Pos);
+        }
+        TypeCheckRetypes(node, node->ValReshapes.Type, node->ValReshapes.Expr->Expr.SynType,
+                         node->ValReshapes.Pos);
+        break;
+
+    case kRetypes:
+        node->Retypes.Type->Type.VIn = node->Retypes.VIn;
+        CheckTypesInOrder(node->Retypes.Type);
+        node->Retypes.Elemental->Elemental.VIn = node->Retypes.Type->Type.VOut;
+        node->Retypes.Elemental->Elemental.U = xxUsed;
+        node->Retypes.Elemental->Elemental.InhType = NoTree;
+        CheckTypesInOrder(node->Retypes.Elemental);
+        node->Retypes.VOut = node->Retypes.Elemental->Elemental.VOut;
+        TypeCheckRetypes(node, node->Retypes.Type, node->Retypes.Elemental->Elemental.SynType,
+                         node->Retypes.Pos);
+        if (!((node->Retypes.Elemental->Elemental.W))) {
+            Message("Retyped element is not assignable", xxError, node->Retypes.Pos);
+        }
+        node->Retypes.Elemental = ReduceElemental(node->Retypes.Elemental);
+        ;
+        break;
+
+    case kReshapes:
+        node->Reshapes.Type->Type.VIn = node->Reshapes.VIn;
+        CheckTypesInOrder(node->Reshapes.Type);
+        node->Reshapes.Elemental->Elemental.VIn = node->Reshapes.Type->Type.VOut;
+        node->Reshapes.Elemental->Elemental.U = xxUsed;
+        node->Reshapes.Elemental->Elemental.InhType = NoTree;
+        CheckTypesInOrder(node->Reshapes.Elemental);
+        node->Reshapes.VOut = node->Reshapes.Elemental->Elemental.VOut;
+        if (!((IsArrayType(node->Reshapes.Type) &&
+               IsArrayType(node->Reshapes.Elemental->Elemental.SynType) &&
+               SameBaseType(node->Reshapes.Type, node->Reshapes.Elemental->Elemental.SynType)))) {
+            Message("Only allowed to reshape arrays to same base type", xxError,
+                    node->Reshapes.Pos);
+        }
+        TypeCheckRetypes(node, node->Reshapes.Type, node->Reshapes.Elemental->Elemental.SynType,
+                         node->Reshapes.Pos);
+        if (!((node->Reshapes.Elemental->Elemental.W))) {
+            Message("Retyped element is not assignable", xxError, node->Reshapes.Pos);
+        }
+        node->Reshapes.Elemental = ReduceElemental(node->Reshapes.Elemental);
+        ;
+        break;
+
+    case kDefAPro:
+        node->DefAPro.VOut = node->DefAPro.VIn;
+        break;
+
+    case kDefSeqPro:
+        node->DefSeqPro.VOut = node->DefSeqPro.VIn;
+        CheckTypesInOrder(node->DefSeqPro.SeqProList);
+        break;
+
+    case kDefTagPro:
+        node->DefTagPro.VOut = node->DefTagPro.VIn;
+        CheckTypesInOrder(node->DefTagPro.TagProList);
+        break;
+
+    case kDefAProc:
+        node->DefAProc.Formals->Formals.VIn = node->DefAProc.VIn;
+        node->DefAProc.Formals->Formals.InPrototype = false;
+        CheckTypesInOrder(node->DefAProc.Formals);
+        node->DefAProc.VOut = node->DefAProc.Formals->Formals.VOut;
+        node->DefAProc.U = xxUnused;
+        break;
+
+    case kDefProc:
+        node->DefProc.Formals->Formals.VIn = node->DefProc.VIn;
+        node->DefProc.Formals->Formals.InPrototype = false;
+        CheckTypesInOrder(node->DefProc.Formals);
+        node->DefProc.Process->Process.VIn = node->DefProc.Formals->Formals.VOut;
+        node->DefProc.Process->Process.VS = node->DefProc.VS;
+        CheckTypesInOrder(node->DefProc.Process);
+        node->DefProc.VOut = node->DefProc.Process->Process.VOut;
+        node->DefProc.ATOMIC = node->DefProc.Process->Process.ATOMIC;
+        node->DefProc.U = xxUnused;
+        break;
+
+    case kInlineDefProc:
+        node->InlineDefProc.Formals->Formals.VIn = node->InlineDefProc.VIn;
+        node->InlineDefProc.Formals->Formals.InPrototype = false;
+        CheckTypesInOrder(node->InlineDefProc.Formals);
+        node->InlineDefProc.Process->Process.VIn = node->InlineDefProc.Formals->Formals.VOut;
+        node->InlineDefProc.Process->Process.VS = node->InlineDefProc.VS;
+        CheckTypesInOrder(node->InlineDefProc.Process);
+        node->InlineDefProc.VOut = node->InlineDefProc.Process->Process.VOut;
+        node->InlineDefProc.ATOMIC = node->InlineDefProc.Process->Process.ATOMIC;
+        node->InlineDefProc.U = xxUnused;
+        break;
+
+    case kPrototypeProc:
+        node->PrototypeProc.Formals->Formals.VIn = node->PrototypeProc.VIn;
+        node->PrototypeProc.Formals->Formals.InPrototype = true;
+        CheckTypesInOrder(node->PrototypeProc.Formals);
+        node->PrototypeProc.VOut = node->PrototypeProc.Formals->Formals.VOut;
+        node->PrototypeProc.U = xxUnused;
+        break;
+
+    case kDefAFunc:
+        node->DefAFunc.TypeList->TypeList.VIn = node->DefAFunc.VIn;
+        CheckTypesInOrder(node->DefAFunc.TypeList);
+        node->DefAFunc.Formals->Formals.VIn = node->DefAFunc.TypeList->TypeList.VOut;
+        node->DefAFunc.Formals->Formals.InPrototype = false;
+        CheckTypesInOrder(node->DefAFunc.Formals);
+        node->DefAFunc.VOut = node->DefAFunc.Formals->Formals.VOut;
+        node->DefAFunc.U = xxUnused;
+        if (!(CheckForVals(node->DefAFunc.Formals))) {
+            Message("All formal parameters of functions must be passed by value", xxError,
+                    node->DefAFunc.Pos);
+        }
+        if (!(CheckFuncType(node->DefAFunc.TypeList))) {
+            Message("Function returns invalid type", xxError, node->DefAFunc.Pos);
+        }
+        break;
+
+    case kDefFunc:
+        node->DefFunc.TypeList->TypeList.VIn = node->DefFunc.VIn;
+        CheckTypesInOrder(node->DefFunc.TypeList);
+        node->DefFunc.Formals->Formals.VIn = node->DefFunc.TypeList->TypeList.VOut;
+        node->DefFunc.Formals->Formals.InPrototype = false;
+        CheckTypesInOrder(node->DefFunc.Formals);
+        node->DefFunc.Valof->Valof.VIn = node->DefFunc.Formals->Formals.VOut;
+        node->DefFunc.Valof->Valof.InhType = node->DefFunc.TypeList;
+        CheckTypesInOrder(node->DefFunc.Valof);
+        node->DefFunc.VOut = node->DefFunc.Valof->Valof.VOut;
+        node->DefFunc.ATOMIC = true;
+        TypeCheckResults(node->DefFunc.TypeList, node->DefFunc.Valof->Valof.ExprList,
+                         node->DefFunc.Pos);
+        node->DefFunc.U = xxUnused;
+        if (!(CheckForVals(node->DefFunc.Formals))) {
+            Message("All formal parameters of functions must be passed by value", xxError,
+                    node->DefFunc.Pos);
+        }
+        if (!(CheckFuncType(node->DefFunc.TypeList))) {
+            Message("Function returns invalid type", xxError, node->DefFunc.Pos);
+        }
+        break;
+
+    case kInlineDefFunc:
+        node->InlineDefFunc.TypeList->TypeList.VIn = node->InlineDefFunc.VIn;
+        CheckTypesInOrder(node->InlineDefFunc.TypeList);
+        node->InlineDefFunc.Formals->Formals.VIn = node->InlineDefFunc.TypeList->TypeList.VOut;
+        node->InlineDefFunc.Formals->Formals.InPrototype = false;
+        CheckTypesInOrder(node->InlineDefFunc.Formals);
+        node->InlineDefFunc.Valof->Valof.VIn = node->InlineDefFunc.Formals->Formals.VOut;
+        node->InlineDefFunc.Valof->Valof.InhType = node->InlineDefFunc.TypeList;
+        CheckTypesInOrder(node->InlineDefFunc.Valof);
+        node->InlineDefFunc.VOut = node->InlineDefFunc.Valof->Valof.VOut;
+        node->InlineDefFunc.ATOMIC = true;
+        TypeCheckResults(node->InlineDefFunc.TypeList, node->InlineDefFunc.Valof->Valof.ExprList,
+                         node->InlineDefFunc.Pos);
+        node->InlineDefFunc.U = xxUnused;
+        if (!(CheckForVals(node->InlineDefFunc.Formals))) {
+            Message("All formal parameters of functions must be passed by value", xxError,
+                    node->InlineDefFunc.Pos);
+        }
+        if (!(CheckFuncType(node->InlineDefFunc.TypeList))) {
+            Message("Function returns invalid type", xxError, node->InlineDefFunc.Pos);
+        }
+        break;
+
+    case kDefIsFunc:
+        node->DefIsFunc.TypeList->TypeList.VIn = node->DefIsFunc.VIn;
+        CheckTypesInOrder(node->DefIsFunc.TypeList);
+        node->DefIsFunc.Formals->Formals.VIn = node->DefIsFunc.TypeList->TypeList.VOut;
+        InheritFromType(node->DefIsFunc.TypeList, node->DefIsFunc.ExprList);
+        node->DefIsFunc.Formals->Formals.InPrototype = false;
+        CheckTypesInOrder(node->DefIsFunc.Formals);
+        node->DefIsFunc.ExprList->ExprList.VIn = node->DefIsFunc.Formals->Formals.VOut;
+        CheckTypesInOrder(node->DefIsFunc.ExprList);
+        node->DefIsFunc.VOut = node->DefIsFunc.ExprList->ExprList.VOut;
+        node->DefIsFunc.ATOMIC = true;
+        TypeCheckResults(node->DefIsFunc.TypeList, node->DefIsFunc.ExprList, node->DefIsFunc.Pos);
+        node->DefIsFunc.U = xxUnused;
+        if (!(CheckForVals(node->DefIsFunc.Formals))) {
+            Message("All formal parameters of functions must be passed by value", xxError,
+                    node->DefIsFunc.Pos);
+        }
+        if (!(CheckFuncType(node->DefIsFunc.TypeList))) {
+            Message("Function returns invalid type", xxError, node->DefIsFunc.Pos);
+        }
+        break;
+
+    case kInlineDefIsFunc:
+        node->InlineDefIsFunc.TypeList->TypeList.VIn = node->InlineDefIsFunc.VIn;
+        CheckTypesInOrder(node->InlineDefIsFunc.TypeList);
+        node->InlineDefIsFunc.Formals->Formals.VIn = node->InlineDefIsFunc.TypeList->TypeList.VOut;
+        InheritFromType(node->InlineDefIsFunc.TypeList, node->InlineDefIsFunc.ExprList);
+        node->InlineDefIsFunc.Formals->Formals.InPrototype = false;
+        CheckTypesInOrder(node->InlineDefIsFunc.Formals);
+        node->InlineDefIsFunc.ExprList->ExprList.VIn = node->InlineDefIsFunc.Formals->Formals.VOut;
+        CheckTypesInOrder(node->InlineDefIsFunc.ExprList);
+        node->InlineDefIsFunc.VOut = node->InlineDefIsFunc.ExprList->ExprList.VOut;
+        node->InlineDefIsFunc.ATOMIC = true;
+        TypeCheckResults(node->InlineDefIsFunc.TypeList, node->InlineDefIsFunc.ExprList,
+                         node->InlineDefIsFunc.Pos);
+        node->InlineDefIsFunc.U = xxUnused;
+        if (!(CheckForVals(node->InlineDefIsFunc.Formals))) {
+            Message("All formal parameters of functions must be passed by value", xxError,
+                    node->InlineDefIsFunc.Pos);
+        }
+        if (!(CheckFuncType(node->InlineDefIsFunc.TypeList))) {
+            Message("Function returns invalid type", xxError, node->InlineDefIsFunc.Pos);
+        }
+        break;
+
+    case kPrototypeFunc:
+        node->PrototypeFunc.TypeList->TypeList.VIn = node->PrototypeFunc.VIn;
+        CheckTypesInOrder(node->PrototypeFunc.TypeList);
+        node->PrototypeFunc.Formals->Formals.VIn = node->PrototypeFunc.TypeList->TypeList.VOut;
+        node->PrototypeFunc.Formals->Formals.InPrototype = false;
+        CheckTypesInOrder(node->PrototypeFunc.Formals);
+        node->PrototypeFunc.VOut = node->PrototypeFunc.Formals->Formals.VOut;
+        node->PrototypeFunc.U = xxUnused;
+        if (!(CheckForVals(node->PrototypeFunc.Formals))) {
+            Message("All formal parameters of functions must be passed by value", xxError,
+                    node->PrototypeFunc.Pos);
+        }
+        if (!(CheckFuncType(node->PrototypeFunc.TypeList))) {
+            Message("Function returns invalid type", xxError, node->PrototypeFunc.Pos);
+        }
+        break;
+
+    case kNullSpec:
+        node->NullSpec.VOut = node->NullSpec.VIn;
+        break;
+
+    case kHCode:
+        node->HCode.VOut = node->HCode.VIn;
+        break;
+
+    case kCallFrame:
+        node->CallFrame.VOut = node->CallFrame.VIn;
+        break;
+
+    case kParFrame:
+        node->ParFrame.VOut = node->ParFrame.VIn;
+        break;
+
+    case kFormals:
+        node->Formals.VOut = node->Formals.VIn;
+        break;
+
+    case kNoFormal:
+        node->NoFormal.VOut = node->NoFormal.VIn;
+        break;
+
+    case kNoFormals:
+        node->NoFormals.VOut = node->NoFormals.VIn;
+        break;
+
+    case kAFormal:
+        node->AFormal.Next->Formals.VIn = node->AFormal.VIn;
+        node->AFormal.Next->Formals.InPrototype = node->AFormal.InPrototype;
+        CheckTypesInOrder(node->AFormal.Next);
+        node->AFormal.Type->Type.VIn = node->AFormal.Next->Formals.VOut;
+        CheckTypesInOrder(node->AFormal.Type);
+        node->AFormal.VOut = node->AFormal.Type->Type.VOut;
+        CheckTypesInOrder(node->AFormal.By);
+
+        if (node->AFormal.InPrototype) {
+            if (MakeIdent("out", 3) == Symbol(node->AFormal.Sym).Id)
+                node->AFormal.U = xxOutput;
+            if (MakeIdent("in", 2) == Symbol(node->AFormal.Sym).Id)
+                node->AFormal.U = xxInput;
+        } else
+            node->AFormal.U = xxUnused;
+
+        break;
+
+    case kReplicator:
+        node->Replicator.From->Expr.VIn = node->Replicator.VIn;
+        node->Replicator.From->Expr.InhType = mInt();
+        CheckTypesInOrder(node->Replicator.From);
+        node->Replicator.For->Expr.VIn = node->Replicator.From->Expr.VOut;
+        node->Replicator.For->Expr.InhType = mInt();
+        CheckTypesInOrder(node->Replicator.For);
+        if (!(Tree_IsType(node->Replicator.For->Expr.SynType, kInt))) {
+            Message("Replicator FOR expression not of type INT", xxError,
+                    node->Replicator.For->Expr.Pos);
+        }
+        node->Replicator.VOut = node->Replicator.For->Expr.VOut;
+        if (!(Tree_IsType(node->Replicator.From->Expr.SynType, kInt))) {
+            Message("Replicator FROM expression not of type INT", xxError,
+                    node->Replicator.From->Expr.Pos);
+        }
+        break;
+
+    case kATagPro:
+        CheckTypesInOrder(node->ATagPro.SeqProList);
+        CheckTypesInOrder(node->ATagPro.Next);
+        break;
+
+    case kAnId:
+        CheckTypesInOrder(node->AnId.Next);
+        node->AnId.U = xxUnused;
+        break;
+
+    case kType:
+        node->Type.VOut = node->Type.VIn;
+        break;
+
+    case kArray:
+        node->Array.Expr->Expr.VIn = node->Array.VIn;
+        node->Array.Expr->Expr.InhType = mInt();
+        CheckTypesInOrder(node->Array.Expr);
+        node->Array.Type->Type.VIn = node->Array.Expr->Expr.VOut;
+        CheckTypesInOrder(node->Array.Type);
+        node->Array.VOut = node->Array.Type->Type.VOut;
+        break;
+
+    case kUserArray:
+        node->UserArray.Expr->Expr.VIn = node->UserArray.VIn;
+        node->UserArray.Expr->Expr.InhType = mInt();
+        CheckTypesInOrder(node->UserArray.Expr);
+        node->UserArray.Type->Type.VIn = node->UserArray.Expr->Expr.VOut;
+        CheckTypesInOrder(node->UserArray.Type);
+        node->UserArray.VOut = node->UserArray.Type->Type.VOut;
+        break;
+
+    case kChan:
+        node->Chan.VOut = node->Chan.VIn;
+        CheckTypesInOrder(node->Chan.Protocol);
+        break;
+
+    case kTimer:
+        node->Timer.VOut = node->Timer.VIn;
+        break;
+
+    case kUntyped:
+        node->Untyped.VOut = node->Untyped.VIn;
+        break;
+
+    case kUntypedByte:
+        node->UntypedByte.VOut = node->UntypedByte.VIn;
+        break;
+
+    case kUntypedReal:
+        node->UntypedReal.VOut = node->UntypedReal.VIn;
+        break;
+
+    case kUntypedInteger:
+        node->UntypedInteger.VOut = node->UntypedInteger.VIn;
+        break;
+
+    case kUntypedInt:
+        node->UntypedInt.VOut = node->UntypedInt.VIn;
+        break;
+
+    case kUntypedHex:
+        node->UntypedHex.VOut = node->UntypedHex.VIn;
+        break;
+
+    case kPrimitive:
+        node->Primitive.VOut = node->Primitive.VIn;
+        break;
+
+    case kNumeric:
+        node->Numeric.VOut = node->Numeric.VIn;
+        break;
+
+    case kInteger:
+        node->Integer.VOut = node->Integer.VIn;
+        break;
+
+    case kInt:
+        node->Int.VOut = node->Int.VIn;
+        break;
+
+    case kUserInt:
+        node->UserInt.VOut = node->UserInt.VIn;
+        break;
+
+    case kInt16:
+        node->Int16.VOut = node->Int16.VIn;
+        break;
+
+    case kUserInt16:
+        node->UserInt16.VOut = node->UserInt16.VIn;
+        break;
+
+    case kInt32:
+        node->Int32.VOut = node->Int32.VIn;
+        break;
+
+    case kUserInt32:
+        node->UserInt32.VOut = node->UserInt32.VIn;
+        break;
+
+    case kInt64:
+        node->Int64.VOut = node->Int64.VIn;
+        break;
+
+    case kUserInt64:
+        node->UserInt64.VOut = node->UserInt64.VIn;
+        break;
+
+    case kReal:
+        node->Real.VOut = node->Real.VIn;
+        break;
+
+    case kReal32:
+        node->Real32.VOut = node->Real32.VIn;
+        break;
+
+    case kUserReal32:
+        node->UserReal32.VOut = node->UserReal32.VIn;
+        break;
+
+    case kReal64:
+        node->Real64.VOut = node->Real64.VIn;
+        break;
+
+    case kUserReal64:
+        node->UserReal64.VOut = node->UserReal64.VIn;
+        break;
+
+    case kByte:
+        node->Byte.VOut = node->Byte.VIn;
+        break;
+
+    case kUserByte:
+        node->UserByte.VOut = node->UserByte.VIn;
+        break;
+
+    case kBool:
+        node->Bool.VOut = node->Bool.VIn;
+        break;
+
+    case kUserBool:
+        node->UserBool.VOut = node->UserBool.VIn;
+        break;
+
+    case kUserStructTypes:
+        node->UserStructTypes.VOut = node->UserStructTypes.VIn;
+        CheckTypesInOrder(node->UserStructTypes.FieldList);
+        break;
+
+    case kUserDataTypes:
+        node->UserDataTypes.VOut = node->UserDataTypes.VIn;
+        CheckTypesInOrder(node->UserDataTypes.FieldList);
+        break;
+
+    case kUserRecord:
+        node->UserRecord.VOut = node->UserRecord.VIn;
+        CheckTypesInOrder(node->UserRecord.FieldList);
+        break;
+
+    case kUserPackedRecord:
+        node->UserPackedRecord.VOut = node->UserPackedRecord.VIn;
+        CheckTypesInOrder(node->UserPackedRecord.FieldList);
+        break;
+
+    case kUserUnion:
+        node->UserUnion.VOut = node->UserUnion.VIn;
+        CheckTypesInOrder(node->UserUnion.FieldList);
+        break;
+
+    case kUserChanRecord:
+        node->UserChanRecord.VOut = node->UserChanRecord.VIn;
+        CheckTypesInOrder(node->UserChanRecord.FieldList);
+        break;
+
+    case kTypeList:
+        node->TypeList.VOut = node->TypeList.VIn;
+        break;
+
+    case kNoType:
+        node->NoType.VOut = node->NoType.VIn;
+        break;
+
+    case kAType:
+        node->AType.Next->TypeList.VIn = node->AType.VIn;
+        CheckTypesInOrder(node->AType.Next);
+        node->AType.Type->Type.VIn = node->AType.Next->TypeList.VOut;
+        CheckTypesInOrder(node->AType.Type);
+        node->AType.VOut = node->AType.Type->Type.VOut;
+        break;
+
+    case kAField:
+        node->AField.Type->Type.VIn = 0;
+        CheckTypesInOrder(node->AField.Type);
+        CheckTypesInOrder(node->AField.Next);
+        break;
+
+    case kNamed:
+        if (!(Tree_IsType(SymbolKind(node->Named.Sym), kDefAPro))) {
+            Message("Channel protocol not declared as a protocol", xxError, node->Named.Pos);
+        }
+        break;
+
+    case kSimple:
+        if (!((!IsChanOrTimerType(node->Simple.Type)))) {
+            Message("CHAN and TIMER cannot be part of PROTOCOL", xxError, node->Simple.Pos);
+        }
+        node->Simple.Type->Type.VIn = 0;
+        CheckTypesInOrder(node->Simple.Type);
+        break;
+
+    case kCounted:
+        node->Counted.Length->Type.VIn = 0;
+        CheckTypesInOrder(node->Counted.Length);
+        node->Counted.Type->Type.VIn = node->Counted.Length->Type.VOut;
+        CheckTypesInOrder(node->Counted.Type);
+        break;
+
+    case kASeqPro:
+        CheckTypesInOrder(node->ASeqPro.Next);
+        CheckTypesInOrder(node->ASeqPro.Protocol);
+        break;
+
+    case kExpr:
+        node->Expr.VOut = node->Expr.VIn;
+        node->Expr.SynType = NoTree;
+        node->Expr.C = false;
+        node->Expr.CV.Number = 0;
+        break;
+
+    case kBinary:
+        node->Binary.Lop->Expr.VIn = node->Binary.VIn;
+
+        node->Binary.Lop->Expr.InhType =
+            ((Tree_IsType(node->Binary.Op, kRelOp)) ? DefaultType(node) : node->Binary.InhType);
+        CheckTypesInOrder(node->Binary.Lop);
+        node->Binary.Rop->Expr.VIn = node->Binary.Lop->Expr.VOut;
+
+        node->Binary.Rop->Expr.InhType =
+            ((Tree_IsType(node->Binary.Op, kShiftOp))
+                 ? mInt()
+                 : ((Tree_IsType(node->Binary.Op, kRelOp)) ? DefaultType(node)
+                                                           : node->Binary.InhType));
+        CheckTypesInOrder(node->Binary.Rop);
+        node->Binary.VOut = node->Binary.Rop->Expr.VOut;
+        CheckTypesInOrder(node->Binary.Op);
+        node->Binary.SynType = TypeBinary(node->Binary.Lop->Expr.SynType, node->Binary.Op,
+                                          node->Binary.Rop->Expr.SynType, node->Binary.Pos);
+        node->Binary.C = node->Binary.Lop->Expr.C && node->Binary.Rop->Expr.C &&
+                         CheckEvalBiOp(node->Binary.Op, node->Binary.SynType);
+        if (node->Binary.C)
+            node->Binary.CV =
+                EvalBiExpr(node->Binary.Pos, node->Binary.Lop->Expr.SynType,
+                           node->Binary.Lop->Expr.CV, node->Binary.Op, node->Binary.Rop->Expr.CV);
+        else
+            node->Binary.CV.Number = 0;
+        break;
+
+    case kUnary:
+        node->Unary.Expr->Expr.VIn = node->Unary.VIn;
+        node->Unary.Expr->Expr.InhType = node->Unary.InhType;
+        CheckTypesInOrder(node->Unary.Expr);
+        node->Unary.VOut = node->Unary.Expr->Expr.VOut;
+        CheckTypesInOrder(node->Unary.Op);
+        node->Unary.SynType =
+            TypeUnary(node->Unary.Op, node->Unary.Expr->Expr.SynType, node->Unary.Pos);
+        node->Unary.C =
+            CheckEvalUniOp(ExprType(node->Unary.Expr), node->Unary.Op, node->Unary.Expr);
+        if (node->Unary.C)
+            node->Unary.CV =
+                EvalUniExpr(ExprType(node->Unary.Expr), node->Unary.Op, node->Unary.Expr);
+        else
+            node->Unary.CV.Number = 0;
+        break;
+
+    case kConst:
+        node->Const.Type->Type.VIn = node->Const.VIn;
+        CheckTypesInOrder(node->Const.Type);
+        node->Const.VOut = node->Const.Type->Type.VOut;
+        node->Const.SynType = InheritLhsType(node->Const.Type, node->Const.InhType);
+        if (!((!Tree_IsType(node->Const.Type, kUntypedReal) ||
+               Tree_IsType(node->Const.SynType, kReal)))) {
+            Message("Implied type of real constant not a real data type", xxError, node->Const.Pos);
+        }
+        node->Const.C = true;
+
+        if (Tree_IsType(node->Const.Type, kUntypedInteger)) {
+            node->Const.CV =
+                CheckConst(node->Const.Pos, node->Const.SynType, node->Const.Value.Number,
+                           Tree_IsType(node->Const.Type, kUntypedHex));
+        } else {
+            node->Const.CV = node->Const.Value;
+        }
+
+        break;
+
+    case kValof:
+        node->Valof.SpecList->SpecList.VS = node->Valof.VS;
+        node->Valof.SpecList->SpecList.VIn = node->Valof.VIn;
+        CheckTypesInOrder(node->Valof.SpecList);
+        node->Valof.Process->Process.VIn = node->Valof.SpecList->SpecList.VOut;
+        InheritFromType(node->Valof.InhType, node->Valof.ExprList);
+        node->Valof.Process->Process.VS = node->Valof.VS;
+        CheckTypesInOrder(node->Valof.Process);
+        node->Valof.ExprList->ExprList.VIn = node->Valof.Process->Process.VOut;
+        CheckTypesInOrder(node->Valof.ExprList);
+        node->Valof.VOut = node->Valof.ExprList->ExprList.VOut;
+        if (!((node->Valof.Process->Process.ATOMIC))) {
+            Message("Function process must be atomic", xxError, node->Valof.Pos);
+        }
+        node->Valof.SynType = TypeExprList(node->Valof.ExprList);
+        node->Valof.C = node->Valof.ExprList->ExprList.C && (CountExprs(node->Valof.ExprList) == 1);
+        if (node->Valof.C)
+            node->Valof.CV = node->Valof.ExprList->AnExpr.Expr->Expr.CV;
+        break;
+
+    case kFuncCall:
+        InheritFromFormals(SymbolKind(node->FuncCall.Sym), node->FuncCall.ExprList);
+        node->FuncCall.ExprList->ExprList.VIn = node->FuncCall.VIn;
+        CheckTypesInOrder(node->FuncCall.ExprList);
+        node->FuncCall.VOut = node->FuncCall.ExprList->ExprList.VOut;
+        if (!(Tree_IsType(SymbolKind(node->FuncCall.Sym), kDefAFunc))) {
+            Message("Not declared as a Function", xxError, node->FuncCall.Pos);
+        }
+        TypeCheckParameters(SymbolKind(node->FuncCall.Sym)->DefAFunc.Formals,
+                            node->FuncCall.ExprList, node->FuncCall.Pos, 0);
+        if (!((node->FuncCall.Depth > 0))) {
+            Message("Only inline functions can be called at outermost scope", xxError,
+                    node->FuncCall.Pos);
+        }
+        SymbolKind(node->FuncCall.Sym)->DefAFunc.U = xxUsed;
+        ;
+
+        node->FuncCall.SynType = StripTypeList(SymbolType(node->FuncCall.Sym));
+        node->FuncCall.C = false;
+        node->FuncCall.CV.Number = 0;
+        break;
+
+    case kElementalExpr:
+        node->ElementalExpr.Elemental->Elemental.VIn = node->ElementalExpr.VIn;
+        node->ElementalExpr.Elemental->Elemental.U = xxUsed;
+        node->ElementalExpr.Elemental =
+            TransformUserLiterals(node->ElementalExpr.InhType, node->ElementalExpr.Elemental);
+        node->ElementalExpr.Elemental->Elemental.InhType = node->ElementalExpr.InhType;
+        CheckTypesInOrder(node->ElementalExpr.Elemental);
+        node->ElementalExpr.VOut = node->ElementalExpr.Elemental->Elemental.VOut;
+        node->ElementalExpr.Elemental = ReduceElemental(node->ElementalExpr.Elemental);
+        ;
+        node->ElementalExpr.SynType = node->ElementalExpr.Elemental->Elemental.SynType;
+        node->ElementalExpr.C = node->ElementalExpr.Elemental->Elemental.C;
+        node->ElementalExpr.CV = node->ElementalExpr.Elemental->Elemental.CV;
+        break;
+
+    case kDefault:
+        node->Default.VOut = node->Default.VIn;
+        node->Default.SynType = NoTree;
+        node->Default.C = false;
+        node->Default.CV.Number = 0;
+        break;
+
+    case kConvert:
+        node->Convert.Type->Type.VIn = node->Convert.VIn;
+        CheckTypesInOrder(node->Convert.Type);
+        node->Convert.Expr->Expr.VIn = node->Convert.Type->Type.VOut;
+        node->Convert.Expr->Expr.InhType = DefaultType(node->Convert.Expr);
+        CheckTypesInOrder(node->Convert.Expr);
+        node->Convert.VOut = node->Convert.Expr->Expr.VOut;
+        if (!(!(Tree_IsType(node->Convert.Type, kReal64) &&
+                Tree_IsType(node->Convert.Expr->Expr.SynType, kReal)))) {
+            ;
+        } else if (!(!(Tree_IsType(node->Convert.Type, kReal32) &&
+                       Tree_IsType(node->Convert.Expr->Expr.SynType, kReal32)))) {
+            ;
+        } else if (!((Tree_IsType(node->Convert.Type, kPrimitive) &&
+                      (!Tree_IsType(node->Convert.Type, kReal))))) {
+            Message("Attempted conversion to type other than integer, boolean or byte", xxError,
+                    node->Convert.Pos);
+        } else if (!((Tree_IsType(node->Convert.Expr->Expr.SynType, kPrimitive) &&
+                      (!Tree_IsType(node->Convert.Expr->Expr.SynType, kReal))))) {
+            Message("Attempted conversion from type other than Integer, BOOL or BYTE", xxError,
+                    node->Convert.Expr->Expr.Pos);
+        }
+        node->Convert.SynType = node->Convert.Type;
+        node->Convert.C = node->Convert.Expr->Expr.C && CheckConstConvert(node->Convert.Type);
+        if (node->Convert.C)
+            node->Convert.CV =
+                EvalConstConvert(node->Convert.Pos, node->Convert.Type, node->Convert.Expr);
+        else
+            node->Convert.CV.Number = 0;
+        break;
+
+    case kRound:
+        node->Round.Type->Type.VIn = node->Round.VIn;
+        CheckTypesInOrder(node->Round.Type);
+        node->Round.Expr->Expr.VIn = node->Round.Type->Type.VOut;
+        node->Round.Expr->Expr.InhType = DefaultType(node->Round.Expr);
+        CheckTypesInOrder(node->Round.Expr);
+        node->Round.VOut = node->Round.Expr->Expr.VOut;
+        if (!(IsComputableType(node->Round.Type) || Tree_IsType(node->Round.Type, kReal))) {
+            Message("Attempted ROUND to non-numeric type", xxError, node->Round.Pos);
+        } else if (!(IsComputableType(node->Round.Expr->Expr.SynType) ||
+                     Tree_IsType(node->Round.Expr->Expr.SynType, kReal))) {
+            Message("Attempted ROUND of non-numeric type", xxError, node->Round.Expr->Expr.Pos);
+        } else if (!(Tree_IsType(node->Round.Type, kReal) ||
+                     Tree_IsType(node->Round.Expr->Expr.SynType, kReal))) {
+            Message("Attempted ROUND without involving real type", xxError, node->Round.Pos);
+        }
+        node->Round.SynType = node->Round.Type;
+        node->Round.C = node->Round.Expr->Expr.C &&
+                        CheckConstRoundTrunc(node->Round.Type, ExprType(node->Round.Expr));
+        if (node->Round.C)
+            node->Round.CV = EvalConstRound(node->Round.Pos, node->Round.Type,
+                                            ExprType(node->Round.Expr), node->Round.Expr->Expr.CV);
+        else
+            node->Round.CV.Number = 0;
+        break;
+
+    case kTrunc:
+        node->Trunc.Type->Type.VIn = node->Trunc.VIn;
+        CheckTypesInOrder(node->Trunc.Type);
+        node->Trunc.Expr->Expr.VIn = node->Trunc.Type->Type.VOut;
+        node->Trunc.Expr->Expr.InhType = DefaultType(node->Trunc.Expr);
+        CheckTypesInOrder(node->Trunc.Expr);
+        node->Trunc.VOut = node->Trunc.Expr->Expr.VOut;
+        if (!(IsComputableType(node->Trunc.Type) || Tree_IsType(node->Trunc.Type, kReal))) {
+            Message("Attempted TRUNC to non-numeric type", xxError, node->Trunc.Pos);
+        } else if (!(IsComputableType(node->Trunc.Expr->Expr.SynType) ||
+                     Tree_IsType(node->Trunc.Expr->Expr.SynType, kReal))) {
+            Message("Attempted TRUNC of non-numeric type", xxError, node->Trunc.Expr->Expr.Pos);
+        } else if (!(Tree_IsType(node->Trunc.Type, kReal) ||
+                     Tree_IsType(node->Trunc.Expr->Expr.SynType, kReal))) {
+            Message("Attempted TRUNC without involving real type", xxError, node->Trunc.Pos);
+        }
+        node->Trunc.SynType = node->Trunc.Type;
+        node->Trunc.C = node->Trunc.Expr->Expr.C &&
+                        CheckConstRoundTrunc(node->Trunc.Type, ExprType(node->Trunc.Expr));
+        if (node->Trunc.C)
+            node->Trunc.CV = EvalConstTrunc(node->Trunc.Pos, node->Trunc.Type,
+                                            ExprType(node->Trunc.Expr), node->Trunc.Expr->Expr.CV);
+        else
+            node->Trunc.CV.Number = 0;
+        break;
+
+    case kMostPos:
+        node->MostPos.Type->Type.VIn = node->MostPos.VIn;
+        CheckTypesInOrder(node->MostPos.Type);
+        node->MostPos.VOut = node->MostPos.Type->Type.VOut;
+        if (!(IsComputableType(node->MostPos.Type))) {
+            Message("MOSTPOS can only be applied to integer types", xxError, node->MostPos.Pos);
+        }
+        node->MostPos.SynType = node->MostPos.Type;
+        node->MostPos.C = IsComputableType(node->MostPos.Type);
+        if (node->MostPos.C)
+            node->MostPos.CV.Number = EvalMostPos(node->MostPos.Type);
+        break;
+
+    case kMostNeg:
+        node->MostNeg.Type->Type.VIn = node->MostNeg.VIn;
+        CheckTypesInOrder(node->MostNeg.Type);
+        node->MostNeg.VOut = node->MostNeg.Type->Type.VOut;
+        if (!(IsComputableType(node->MostNeg.Type))) {
+            Message("MOSTNEG can only be applied to integer types", xxError, node->MostNeg.Pos);
+        }
+        node->MostNeg.SynType = node->MostNeg.Type;
+        node->MostNeg.C = IsComputableType(node->MostNeg.Type);
+        if (node->MostNeg.C)
+            node->MostNeg.CV.Number = EvalMostNeg(node->MostNeg.Type);
+        break;
+
+    case kCountArray:
+        node->CountArray.Length->Expr.VIn = node->CountArray.VIn;
+
+        CheckTypesInOrder(node->CountArray.Length);
+        node->CountArray.Expr->Expr.VIn = node->CountArray.Length->Expr.VOut;
+        node->CountArray.Expr->Expr.InhType = node->CountArray.InhType;
+        CheckTypesInOrder(node->CountArray.Expr);
+        node->CountArray.VOut = node->CountArray.Expr->Expr.VOut;
+        node->CountArray.SynType = NoTree;
+        node->CountArray.C = false;
+        node->CountArray.CV.Number = 0;
+        break;
+
+    case kUnBound:
+        node->UnBound.VOut = node->UnBound.VIn;
+        node->UnBound.SynType = NoTree;
+        node->UnBound.C = false;
+        node->UnBound.CV.Number = 0;
+        break;
+
+    case kBytesIn:
+        node->BytesIn.VOut = node->BytesIn.VIn;
+        node->BytesIn.SynType = mInt();
+        node->BytesIn.C = false;
+        node->BytesIn.CV.Number = 0;
+        break;
+
+    case kBytesInType:
+        node->BytesInType.Type->Type.VIn = node->BytesInType.VIn;
+        CheckTypesInOrder(node->BytesInType.Type);
+        node->BytesInType.VOut = node->BytesInType.Type->Type.VOut;
+        node->BytesInType.SynType = mInt();
+        node->BytesInType.C = CheckValidDeclType(node->BytesInType.Type);
+        if (node->BytesInType.C)
+            node->BytesInType.CV.Number = CalcTypeSize(node->BytesInType.Type);
+        break;
+
+    case kBytesInExpr:
+        node->BytesInExpr.Expr->Expr.VIn = node->BytesInExpr.VIn;
+        node->BytesInExpr.Expr->Expr.InhType = node->BytesInExpr.InhType;
+        CheckTypesInOrder(node->BytesInExpr.Expr);
+        node->BytesInExpr.VOut = node->BytesInExpr.Expr->Expr.VOut;
+        node->BytesInExpr.SynType = mInt();
+        node->BytesInExpr.C = CheckValidDeclType(node->BytesInExpr.Expr->Expr.SynType);
+        if (node->BytesInExpr.C)
+            node->BytesInExpr.CV.Number = CalcTypeSize(node->BytesInExpr.Expr->Expr.SynType);
+        break;
+
+    case kSizeOf:
+        node->SizeOf.Type->Type.VIn = node->SizeOf.VIn;
+        CheckTypesInOrder(node->SizeOf.Type);
+        node->SizeOf.VOut = node->SizeOf.Type->Type.VOut;
+        if (!(IsArrayType(node->SizeOf.Type))) {
+            Message("Can only apply SIZE operator to array types", xxError, node->SizeOf.Pos);
+        }
+        node->SizeOf.SynType = mInt();
+        node->SizeOf.C =
+            (IsArrayType(node->SizeOf.Type) && IsConstExpr(node->SizeOf.Type->Array.Expr));
+        if (node->SizeOf.C)
+            node->SizeOf.CV.Number = ValConstInt(node->SizeOf.Type->Array.Expr);
+        else
+            node->SizeOf.CV.Number = 0;
+        break;
+
+    case kOffsetOf:
+        node->OffsetOf.Type->Type.VIn = node->OffsetOf.VIn;
+        CheckTypesInOrder(node->OffsetOf.Type);
+        node->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.VIn = node->OffsetOf.Type->Type.VOut;
+        node->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.U = xxUsed;
+        node->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.InhType = node->OffsetOf.InhType;
+        CheckTypesInOrder(node->OffsetOf.UnmappedIdentifier);
+        node->OffsetOf.VOut = node->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.VOut;
+        if (!((node->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.Sym != NoSymbol))) {
+            Message("Invalid parameters to OFFSETOF operator", xxError, node->OffsetOf.Pos);
+        }
+        node->OffsetOf.SynType = mInt();
+        node->OffsetOf.C = (node->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.Sym != NoSymbol);
+        if (node->OffsetOf.C)
+            node->OffsetOf.CV.Number =
+                CalcOffset(node->OffsetOf.Type,
+                           SymbolKind(node->OffsetOf.UnmappedIdentifier->UnmappedIdentifier.Sym));
+        else
+            node->OffsetOf.CV.Number = 0;
+        break;
+
+    case kStringElement:
+        node->StringElement.VOut = node->StringElement.VIn;
+        node->StringElement.SynType = NoTree;
+        node->StringElement.C = false;
+        node->StringElement.CA = NoConstArray;
+        node->StringElement.CV.Number = 0;
+        break;
+
+    case kString:
+        node->String.Type->Type.VIn = node->String.VIn;
+        CheckTypesInOrder(node->String.Type);
+        node->String.VOut = node->String.Type->Type.VOut;
+        node->String.SynType =
+            TypeString(LengthSt(node->String.Value),
+                       InheritLhsType(node->String.Type, node->String.InhType), node->String.Pos);
+        node->String.C = true;
+        if (node->String.C)
+            node->String.CA = ConstArrayFromString(node->String.SynType, node->String.Value);
+        else
+            node->String.CA = NoConstArray;
+        node->String.CV.Number = 0;
+        break;
+
+    case kStringSubscript:
+        node->StringSubscript.Next->StringElement.VIn = node->StringSubscript.VIn;
+        node->StringSubscript.Next->StringElement.InhType = node->StringSubscript.InhType;
+        CheckTypesInOrder(node->StringSubscript.Next);
+        node->StringSubscript.Expr->Expr.VIn = node->StringSubscript.Next->StringElement.VOut;
+        node->StringSubscript.Expr->Expr.InhType = mInt();
+        CheckTypesInOrder(node->StringSubscript.Expr);
+        node->StringSubscript.VOut = node->StringSubscript.Expr->Expr.VOut;
+        node->StringSubscript.SynType = TypeSubscript(
+            node->StringSubscript.Expr, node->StringSubscript.Next->StringElement.SynType, NoTree,
+            node->StringSubscript.Pos);
+        node->StringSubscript.C =
+            node->StringSubscript.Next->StringElement.C && node->StringSubscript.Expr->Expr.C;
+        node->StringSubscript.CA = NoConstArray;
+        if (node->StringSubscript.C && !IsArrayType(node->StringSubscript.SynType))
+            node->StringSubscript.CV = EvalConstSubscript(
+                node->StringSubscript.SynType, ValConstInt(node->StringSubscript.Expr),
+                node->StringSubscript.Next->StringElement.CA);
+        break;
+
+    case kStringRange:
+        node->StringRange.Next->StringElement.VIn = node->StringRange.VIn;
+        node->StringRange.Next->StringElement.InhType = node->StringRange.InhType;
+        CheckTypesInOrder(node->StringRange.Next);
+        node->StringRange.From->Expr.VIn = node->StringRange.Next->StringElement.VOut;
+        node->StringRange.From->Expr.InhType = mInt();
+        CheckTypesInOrder(node->StringRange.From);
+        node->StringRange.For->Expr.VIn = node->StringRange.From->Expr.VOut;
+        node->StringRange.For->Expr.InhType = mInt();
+        CheckTypesInOrder(node->StringRange.For);
+        node->StringRange.VOut = node->StringRange.For->Expr.VOut;
+        if (!(Tree_IsType(node->StringRange.From->Expr.SynType, kInt))) {
+            Message("String range FROM expression not of type INT", xxError, node->StringRange.Pos);
+        }
+        if (!(Tree_IsType(node->StringRange.For->Expr.SynType, kInt))) {
+            Message("String range FOR expression not of type INT", xxError, node->StringRange.Pos);
+        }
+
+        node->StringRange.SynType =
+            TypeRange(node->StringRange.From, node->StringRange.For,
+                      node->StringRange.Next->StringElement.SynType, node->StringRange.Pos);
+        node->StringRange.C = node->StringRange.Next->StringElement.C &&
+                              node->StringRange.From->Expr.C && node->StringRange.For->Expr.C;
+        if (node->StringRange.C)
+            node->StringRange.CA =
+                RangeConstArray(node->StringRange.SynType, node->StringRange.Next->StringElement.CA,
+                                ValConstInt(node->StringRange.From));
+        else
+            node->StringRange.CA = NoConstArray;
+        node->StringRange.CV.Number = 0;
+        break;
+
+    case kElemental:
+        node->Elemental.VOut = node->Elemental.VIn;
+        node->Elemental.C = false;
+        node->Elemental.SynType = NoTree;
+        node->Elemental.CA = NoConstArray;
+        node->Elemental.CV.Number = 0;
+        node->Elemental.W = true;
+        break;
+
+    case kTableElement:
+        node->TableElement.VOut = node->TableElement.VIn;
+        node->TableElement.C = false;
+        node->TableElement.SynType = NoTree;
+        node->TableElement.CA = NoConstArray;
+        node->TableElement.CV.Number = 0;
+        node->TableElement.W = true;
+        break;
+
+    case kTable:
+        InheritFromTable(node->Table.InhType, node->Table.ExprList);
+        node->Table.ExprList->ExprList.VIn = node->Table.VIn;
+        CheckTypesInOrder(node->Table.ExprList);
+        node->Table.VOut = node->Table.ExprList->ExprList.VOut;
+        node->Table.C = node->Table.ExprList->ExprList.C;
+        node->Table.SynType = TypeTable(
+            node->Table.ExprList, node->Table.ExprList->ExprList.SynType, node->Table.InhType);
+        if (node->Table.C)
+            node->Table.CA = ConstArrayFromExprList(node->Table.SynType, node->Table.ExprList);
+        else
+            node->Table.CA = NoConstArray;
+        node->Table.CV.Number = 0;
+        node->Table.W = CheckWritableExprList(node->Table.ExprList);
+        break;
+
+    case kUserLiteral:
+        InheritFromTable(node->UserLiteral.InhType, node->UserLiteral.ExprList);
+        node->UserLiteral.ExprList->ExprList.VIn = node->UserLiteral.VIn;
+        CheckTypesInOrder(node->UserLiteral.ExprList);
+        node->UserLiteral.Type->Type.VIn = node->UserLiteral.ExprList->ExprList.VOut;
+        CheckTypesInOrder(node->UserLiteral.Type);
+        node->UserLiteral.VOut = node->UserLiteral.Type->Type.VOut;
+        node->UserLiteral.C = node->UserLiteral.ExprList->ExprList.C;
+        node->UserLiteral.SynType = node->UserLiteral.Type;
+        if (node->UserLiteral.C)
+            node->UserLiteral.CA =
+                ConstArrayFromExprList(node->UserLiteral.SynType, node->UserLiteral.ExprList);
+        else
+            node->UserLiteral.CA = NoConstArray;
+        node->UserLiteral.CV.Number = 0;
+        node->UserLiteral.W = CheckWritableExprList(node->UserLiteral.ExprList);
+        break;
+
+    case kTableExpr:
+        node->TableExpr.Expr->Expr.VIn = node->TableExpr.VIn;
+        node->TableExpr.Expr->Expr.InhType = node->TableExpr.InhType;
+        CheckTypesInOrder(node->TableExpr.Expr);
+        node->TableExpr.VOut = node->TableExpr.Expr->Expr.VOut;
+        node->TableExpr.C = node->TableExpr.Expr->Expr.C;
+        node->TableExpr.SynType = node->TableExpr.Expr->Expr.SynType;
+        if (node->TableExpr.C)
+            Message("Constant TableExpr not implemented", xxError, node->TableExpr.Pos);
+        node->TableExpr.CV.Number = 0;
+        node->TableExpr.W = false;
+        break;
+
+    case kTableSubscript:
+        node->TableSubscript.Next->TableElement.VIn = node->TableSubscript.VIn;
+        node->TableSubscript.Next->TableElement.U = node->TableSubscript.U;
+        node->TableSubscript.Next->TableElement.InhType = node->TableSubscript.InhType;
+        CheckTypesInOrder(node->TableSubscript.Next);
+        node->TableSubscript.Expr->Expr.VIn = node->TableSubscript.Next->TableElement.VOut;
+        node->TableSubscript.Expr->Expr.InhType = mInt();
+        CheckTypesInOrder(node->TableSubscript.Expr);
+        node->TableSubscript.VOut = node->TableSubscript.Expr->Expr.VOut;
+        node->TableSubscript.C =
+            node->TableSubscript.Next->TableElement.C && node->TableSubscript.Expr->Expr.C;
+        node->TableSubscript.SynType = TypeSubscript(
+            node->TableSubscript.Expr, node->TableSubscript.Next->TableElement.SynType,
+            ExprFieldList(node->TableSubscript.Expr), node->TableSubscript.Expr->Expr.Pos);
+        if (node->TableSubscript.C)
+            node->TableSubscript.CA = SubscriptConstArray(
+                node->TableSubscript.SynType, node->TableSubscript.Next->TableElement.CA,
+                node->TableSubscript.Expr, node->TableSubscript.Next->TableElement.SynType);
+        else
+            node->TableSubscript.CA = NoConstArray;
+        if (node->TableSubscript.C && !IsArrayType(node->TableSubscript.SynType))
+            node->TableSubscript.CV = EvalConstSubscript(
+                node->TableSubscript.SynType, ValConstInt(node->TableSubscript.Expr),
+                node->TableSubscript.Next->TableElement.CA);
+        node->TableSubscript.W = node->TableSubscript.Next->TableElement.W;
+        break;
+
+    case kTableRange:
+        node->TableRange.Next->TableElement.VIn = node->TableRange.VIn;
+        node->TableRange.Next->TableElement.U = node->TableRange.U;
+        node->TableRange.Next->TableElement.InhType = node->TableRange.InhType;
+        CheckTypesInOrder(node->TableRange.Next);
+        node->TableRange.From->Expr.VIn = node->TableRange.Next->TableElement.VOut;
+        node->TableRange.From->Expr.InhType = mInt();
+        CheckTypesInOrder(node->TableRange.From);
+        node->TableRange.For->Expr.VIn = node->TableRange.From->Expr.VOut;
+        node->TableRange.For->Expr.InhType = mInt();
+        CheckTypesInOrder(node->TableRange.For);
+        node->TableRange.VOut = node->TableRange.For->Expr.VOut;
+        if (!(Tree_IsType(node->TableRange.From->Expr.SynType, kInt))) {
+            Message("Table range FROM expression not of type INT", xxError, node->TableRange.Pos);
+        }
+        if (!(Tree_IsType(node->TableRange.For->Expr.SynType, kInt))) {
+            Message("Table range FOR expression not of type INT", xxError, node->TableRange.Pos);
+        }
+        node->TableRange.C = node->TableRange.Next->TableElement.C &&
+                             node->TableRange.From->Expr.C && node->TableRange.For->Expr.C;
+
+        node->TableRange.SynType =
+            TypeRange(node->TableRange.From, node->TableRange.For,
+                      node->TableRange.Next->TableElement.SynType, node->TableRange.Pos);
+        if (node->TableRange.C)
+            node->TableRange.CA =
+                RangeConstArray(node->TableRange.SynType, node->TableRange.Next->TableElement.CA,
+                                ValConstInt(node->TableRange.From));
+        else
+            node->TableRange.CA = NoConstArray;
+        node->TableRange.CV.Number = 0;
+        node->TableRange.W = node->TableRange.Next->TableElement.W;
+        break;
+
+    case kElement:
+        node->Element.VOut = node->Element.VIn;
+        node->Element.C = false;
+        node->Element.SynType = NoTree;
+        node->Element.CA = NoConstArray;
+        node->Element.CV.Number = 0;
+        node->Element.W = true;
+        break;
+
+    case kIdentifier:
+        node->Identifier.VOut = node->Identifier.VIn;
+        UpdateElementalUsage(node, node->Identifier.U);
+        node->Identifier.C = CheckConstId(SymbolKind(node->Identifier.Sym));
+        node->Identifier.SynType = ((Tree_IsType(SymbolKind(node->Identifier.Sym), kAField))
+                                        ? mInt()
+                                        : SymbolType(node->Identifier.Sym));
+        if (node->Identifier.C && !IsScalarType(node->Identifier.SynType))
+            node->Identifier.CA =
+                ConstArrayFromDecl(node->Identifier.SynType, SymbolKind(node->Identifier.Sym));
+        else
+            node->Identifier.CA = NoConstArray;
+        if (node->Identifier.C)
+            node->Identifier.CV = EvalConstId(SymbolKind(node->Identifier.Sym));
+        else
+            node->Identifier.CV.Number = 0;
+        node->Identifier.W = CheckWritable(SymbolKind(node->Identifier.Sym));
+        break;
+
+    case kUnmappedIdentifier:
+        node->UnmappedIdentifier.VOut = node->UnmappedIdentifier.VIn;
+        UpdateElementalUsage(node, node->UnmappedIdentifier.U);
+        node->UnmappedIdentifier.C = CheckConstId(SymbolKind(node->UnmappedIdentifier.Sym));
+        node->UnmappedIdentifier.SynType =
+            ((Tree_IsType(SymbolKind(node->UnmappedIdentifier.Sym), kAField))
+                 ? mInt()
+                 : SymbolType(node->UnmappedIdentifier.Sym));
+        if (node->UnmappedIdentifier.C && !IsScalarType(node->UnmappedIdentifier.SynType))
+            node->UnmappedIdentifier.CA = ConstArrayFromDecl(
+                node->UnmappedIdentifier.SynType, SymbolKind(node->UnmappedIdentifier.Sym));
+        else
+            node->UnmappedIdentifier.CA = NoConstArray;
+        if (node->UnmappedIdentifier.C)
+            node->UnmappedIdentifier.CV = EvalConstId(SymbolKind(node->UnmappedIdentifier.Sym));
+        else
+            node->UnmappedIdentifier.CV.Number = 0;
+        node->UnmappedIdentifier.W = CheckWritable(SymbolKind(node->UnmappedIdentifier.Sym));
+        break;
+
+    case kElementAccess:
+        node->ElementAccess.Next->Element.VIn = node->ElementAccess.VIn;
+        node->ElementAccess.Next->Element.U = node->ElementAccess.U;
+        node->ElementAccess.Next->Element.InhType = node->ElementAccess.InhType;
+        CheckTypesInOrder(node->ElementAccess.Next);
+        node->ElementAccess.VOut = node->ElementAccess.Next->Element.VOut;
+        node->ElementAccess.C = false;
+        node->ElementAccess.SynType = NoTree;
+        node->ElementAccess.CA = NoConstArray;
+        node->ElementAccess.CV.Number = 0;
+        node->ElementAccess.W = true;
+        break;
+
+    case kSubscript:
+        node->Subscript.Next->Element.VIn = node->Subscript.VIn;
+        node->Subscript.Next->Element.U = node->Subscript.U;
+        node->Subscript.Next->Element.InhType = node->Subscript.InhType;
+        CheckTypesInOrder(node->Subscript.Next);
+        node->Subscript.Expr->Expr.VIn = node->Subscript.Next->Element.VOut;
+        node->Subscript.Expr->Expr.InhType = mInt();
+        CheckTypesInOrder(node->Subscript.Expr);
+        node->Subscript.VOut = node->Subscript.Expr->Expr.VOut;
+        node->Subscript.CB =
+            initial_type_check ? (!node->Subscript.Expr->Expr.C) : node->Subscript.CB;
+        if (!((ExprFieldList(node->Subscript.Expr) != NoTree ||
+               Tree_IsType(node->Subscript.Expr->Expr.SynType, kInt)))) {
+            Message("Array subscript not of type INT", xxError, node->Subscript.Pos);
+        }
+        node->Subscript.C = node->Subscript.Next->Element.C && node->Subscript.Expr->Expr.C;
+
+        node->Subscript.SynType =
+            TypeSubscript(node->Subscript.Expr, node->Subscript.Next->Element.SynType,
+                          ExprFieldList(node->Subscript.Expr), node->Subscript.Pos);
+        if (node->Subscript.C && !IsScalarType(node->Subscript.SynType))
+            node->Subscript.CA =
+                SubscriptConstArray(node->Subscript.SynType, node->Subscript.Next->Element.CA,
+                                    node->Subscript.Expr, node->Subscript.Next->Element.SynType);
+        else
+            node->Subscript.CA = NoConstArray;
+        if (node->Subscript.C && !IsArrayType(node->Subscript.SynType))
+            node->Subscript.CV =
+                EvalConstSubscript(node->Subscript.SynType, ValConstInt(node->Subscript.Expr),
+                                   node->Subscript.Next->Element.CA);
+        node->Subscript.W = node->Subscript.Next->Element.W;
+        break;
+
+    case kRange:
+        node->Range.Next->Element.VIn = node->Range.VIn;
+        node->Range.Next->Element.U = node->Range.U;
+        node->Range.Next->Element.InhType = node->Range.InhType;
+        CheckTypesInOrder(node->Range.Next);
+        node->Range.From->Expr.VIn = node->Range.Next->Element.VOut;
+        node->Range.From->Expr.InhType = mInt();
+        CheckTypesInOrder(node->Range.From);
+        node->Range.For->Expr.VIn = node->Range.From->Expr.VOut;
+        node->Range.For->Expr.InhType = mInt();
+        CheckTypesInOrder(node->Range.For);
+        node->Range.VOut = node->Range.For->Expr.VOut;
+        node->Range.CUB = initial_type_check
+                              ? (!(node->Range.From->Expr.C && node->Range.For->Expr.C))
+                              : node->Range.CUB;
+        node->Range.CLB = initial_type_check ? (!node->Range.From->Expr.C) : node->Range.CLB;
+        if (!(Tree_IsType(node->Range.From->Expr.SynType, kInt))) {
+            Message("Range FROM expression not of type INT", xxError, node->Range.Pos);
+        }
+        if (!(Tree_IsType(node->Range.For->Expr.SynType, kInt))) {
+            Message("Range FOR expression not of type INT", xxError, node->Range.Pos);
+        }
+        node->Range.C =
+            node->Range.Next->Element.C && node->Range.From->Expr.C && node->Range.For->Expr.C;
+
+        node->Range.SynType = TypeRange(node->Range.From, node->Range.For,
+                                        node->Range.Next->Element.SynType, node->Range.Pos);
+        if (node->Range.C)
+            node->Range.CA = RangeConstArray(node->Range.SynType, node->Range.Next->Element.CA,
+                                             ValConstInt(node->Range.From));
+        else
+            node->Range.CA = NoConstArray;
+        node->Range.CV.Number = 0;
+        node->Range.W = node->Range.Next->Element.W;
+        break;
+
+    case kExprList:
+        node->ExprList.VOut = node->ExprList.VIn;
+        node->ExprList.TR = false;
+        node->ExprList.C = true;
+        node->ExprList.SynType = NoTree;
+        break;
+
+    case kNoExpr:
+        node->NoExpr.VOut = node->NoExpr.VIn;
+        node->NoExpr.TR = false;
+        node->NoExpr.C = true;
+        node->NoExpr.SynType = NoTree;
+        break;
+
+    case kAnExpr:
+        node->AnExpr.Next->ExprList.InhType = node->AnExpr.InhType;
+        node->AnExpr.Next->ExprList.VIn = node->AnExpr.VIn;
+        CheckTypesInOrder(node->AnExpr.Next);
+        node->AnExpr.Expr->Expr.VIn = node->AnExpr.Next->ExprList.VOut;
+
+        CheckTypesInOrder(node->AnExpr.Expr);
+        node->AnExpr.VOut = node->AnExpr.Expr->Expr.VOut;
+        node->AnExpr.TR = initial_type_check ? !(Tree_IsType(node->AnExpr.Next, kNoExpr) ||
+                                                      node->AnExpr.Expr->Expr.C)
+                                                  : node->AnExpr.TR;
+        node->AnExpr.C = node->AnExpr.Next->ExprList.C && node->AnExpr.Expr->Expr.C;
+        node->AnExpr.SynType = node->AnExpr.Expr->Expr.SynType;
+        break;
+
+    case kProcess:
+        node->Process.SpecList->SpecList.VS = node->Process.VS;
+        node->Process.SpecList->SpecList.VIn = node->Process.VIn;
+        CheckTypesInOrder(node->Process.SpecList);
+        node->Process.VOut = node->Process.SpecList->SpecList.VOut;
+        node->Process.ATOMIC = false;
+        break;
+
+    case kAssign:
+        node->Assign.SpecList->SpecList.VS = node->Assign.VS;
+        InheritFromType(NoTree, node->Assign.Lval);
+        node->Assign.SpecList->SpecList.VIn = node->Assign.VIn;
+        CheckTypesInOrder(node->Assign.SpecList);
+        node->Assign.Lval->ExprList.VIn = node->Assign.SpecList->SpecList.VOut;
+        CheckTypesInOrder(node->Assign.Lval);
+        InheritFromType(TypeExprList(node->Assign.Lval), node->Assign.Rval);
+        node->Assign.Rval->ExprList.VIn = node->Assign.Lval->ExprList.VOut;
+        CheckTypesInOrder(node->Assign.Rval);
+        node->Assign.VOut = node->Assign.Rval->ExprList.VOut;
+        if (!(CheckValofScope(node->Assign.Lval, node->Assign.VS))) {
+            Message("Free variable modified within VALOF", xxError, node->Assign.Pos);
+        }
+        TypeCheckAssign(node->Assign.Lval, node->Assign.Rval, node->Assign.Pos);
+        node->Assign.ATOMIC = true;
+        break;
+
+    case kAltType:
+        node->AltType.SpecList->SpecList.VS = node->AltType.VS;
+        node->AltType.SpecList->SpecList.VIn = node->AltType.VIn;
+        CheckTypesInOrder(node->AltType.SpecList);
+        node->AltType.VOut = node->AltType.SpecList->SpecList.VOut;
+        node->AltType.ATOMIC = false;
+        break;
+
+    case kAlt:
+        node->Alt.SpecList->SpecList.VS = node->Alt.VS;
+        node->Alt.AltList->AltList.VS = node->Alt.VS;
+        node->Alt.SpecList->SpecList.VIn = node->Alt.VIn;
+        CheckTypesInOrder(node->Alt.SpecList);
+        node->Alt.AltList->AltList.VIn = node->Alt.SpecList->SpecList.VOut;
+        CheckTypesInOrder(node->Alt.AltList);
+        node->Alt.VOut = node->Alt.AltList->AltList.VOut;
+        node->Alt.ATOMIC = false;
+        break;
+
+    case kAltRep:
+        node->AltRep.SpecList->SpecList.VS = node->AltRep.VS;
+        node->AltRep.AltList->AltList.VS = node->AltRep.VS;
+        node->AltRep.SpecList->SpecList.VIn = node->AltRep.VIn;
+        CheckTypesInOrder(node->AltRep.SpecList);
+        node->AltRep.Replicator->Replicator.VIn = node->AltRep.SpecList->SpecList.VOut;
+        CheckTypesInOrder(node->AltRep.Replicator);
+        node->AltRep.AltList->AltList.VIn = node->AltRep.Replicator->Replicator.VOut;
+        CheckTypesInOrder(node->AltRep.AltList);
+        node->AltRep.VOut = node->AltRep.AltList->AltList.VOut;
+        node->AltRep.ATOMIC = false;
+        break;
+
+    case kParType:
+        node->ParType.SpecList->SpecList.VS = node->ParType.VS;
+        node->ParType.SpecList->SpecList.VIn = node->ParType.VIn;
+        CheckTypesInOrder(node->ParType.SpecList);
+        node->ParType.VOut = node->ParType.SpecList->SpecList.VOut;
+        if (!(((node->ParType.PType != xxPlacedPar) || IS_Mode(xxSupportPlaced)))) {
+            Message("PLACED PAR not allowed", xxError, node->ParType.Pos);
+        }
+        node->ParType.ATOMIC = false;
+        break;
+
+    case kPar:
+        node->Par.SpecList->SpecList.VS = node->Par.VS;
+        node->Par.ProcList->ProcList.VS = node->Par.VS;
+        node->Par.SpecList->SpecList.VIn = node->Par.VIn;
+        CheckTypesInOrder(node->Par.SpecList);
+        node->Par.ProcList->ProcList.VIn = node->Par.SpecList->SpecList.VOut;
+        CheckTypesInOrder(node->Par.ProcList);
+        node->Par.VOut = node->Par.ProcList->ProcList.VOut;
+        if (!(((node->Par.PType != xxPlacedPar) || IS_Mode(xxSupportPlaced)))) {
+            Message("PLACED PAR not allowed", xxError, node->Par.Pos);
+        }
+        node->Par.ATOMIC = false;
+        break;
+
+    case kParRep:
+        node->ParRep.SpecList->SpecList.VS = node->ParRep.VS;
+        node->ParRep.SpecList->SpecList.VIn = node->ParRep.VIn;
+        CheckTypesInOrder(node->ParRep.SpecList);
+        node->ParRep.Replicator->Replicator.VIn = node->ParRep.SpecList->SpecList.VOut;
+        CheckTypesInOrder(node->ParRep.Replicator);
+        node->ParRep.Process->Process.VIn = node->ParRep.Replicator->Replicator.VOut;
+        node->ParRep.Process->Process.VS = node->ParRep.VS;
+        CheckTypesInOrder(node->ParRep.Process);
+        node->ParRep.VOut = node->ParRep.Process->Process.VOut;
+        if (!(((node->ParRep.PType != xxPlacedPar) || IS_Mode(xxSupportPlaced)))) {
+            Message("PLACED PAR not allowed", xxError, node->ParRep.Pos);
+        }
+        node->ParRep.ATOMIC = false;
+        break;
+
+    case kProcessor:
+        node->Processor.SpecList->SpecList.VS = node->Processor.VS;
+        node->Processor.SpecList->SpecList.VIn = node->Processor.VIn;
+        CheckTypesInOrder(node->Processor.SpecList);
+        node->Processor.Expr->Expr.VIn = node->Processor.SpecList->SpecList.VOut;
+        node->Processor.Expr->Expr.InhType = mInt();
+        CheckTypesInOrder(node->Processor.Expr);
+        node->Processor.Process->Process.VIn = node->Processor.Expr->Expr.VOut;
+        node->Processor.Process->Process.VS = node->Processor.VS;
+        CheckTypesInOrder(node->Processor.Process);
+        node->Processor.VOut = node->Processor.Process->Process.VOut;
+        node->Processor.ATOMIC = false;
+        break;
+
+    case kIfType:
+        node->IfType.SpecList->SpecList.VS = node->IfType.VS;
+        node->IfType.SpecList->SpecList.VIn = node->IfType.VIn;
+        CheckTypesInOrder(node->IfType.SpecList);
+        node->IfType.VOut = node->IfType.SpecList->SpecList.VOut;
+        node->IfType.ATOMIC = false;
+        break;
+
+    case kIf:
+        node->If.SpecList->SpecList.VS = node->If.VS;
+        node->If.ChoiceList->ChoiceList.VS = node->If.VS;
+        node->If.SpecList->SpecList.VIn = node->If.VIn;
+        CheckTypesInOrder(node->If.SpecList);
+        node->If.ChoiceList->ChoiceList.VIn = node->If.SpecList->SpecList.VOut;
+        node->If.ChoiceList->ChoiceList.InhType = NoTree;
+        CheckTypesInOrder(node->If.ChoiceList);
+        node->If.VOut = node->If.ChoiceList->ChoiceList.VOut;
+        TypeCheckIfList(node->If.ChoiceList);
+        node->If.ATOMIC = node->If.ChoiceList->ChoiceList.ATOMIC;
+        if (!((node->If.ATOMIC))) {
+            MarkNonAtomicIf(node);
+        }
+        break;
+
+    case kIfRep:
+        node->IfRep.SpecList->SpecList.VS = node->IfRep.VS;
+        node->IfRep.ChoiceList->ChoiceList.VS = node->IfRep.VS;
+        node->IfRep.SpecList->SpecList.VIn = node->IfRep.VIn;
+        CheckTypesInOrder(node->IfRep.SpecList);
+        node->IfRep.Replicator->Replicator.VIn = node->IfRep.SpecList->SpecList.VOut;
+        CheckTypesInOrder(node->IfRep.Replicator);
+        node->IfRep.ChoiceList->ChoiceList.VIn = node->IfRep.Replicator->Replicator.VOut;
+        node->IfRep.ChoiceList->ChoiceList.InhType = NoTree;
+        CheckTypesInOrder(node->IfRep.ChoiceList);
+        node->IfRep.VOut = node->IfRep.ChoiceList->ChoiceList.VOut;
+        TypeCheckIfList(node->IfRep.ChoiceList);
+        node->IfRep.ATOMIC = node->IfRep.ChoiceList->ChoiceList.ATOMIC;
+        if (!((node->IfRep.ATOMIC))) {
+            MarkNonAtomicIf(node);
+        }
+        break;
+
+    case kInput:
+        node->Input.SpecList->SpecList.VS = node->Input.VS;
+        node->Input.SpecList->SpecList.VIn = node->Input.VIn;
+        CheckTypesInOrder(node->Input.SpecList);
+        node->Input.Element->Element.VIn = node->Input.SpecList->SpecList.VOut;
+        node->Input.Element->Element.U = xxInput;
+        node->Input.Element->Element.InhType = NoTree;
+        CheckTypesInOrder(node->Input.Element);
+        InheritFromProtocol(node->Input.Element->Element.SynType, node->Input.ExprList);
+        node->Input.ExprList->ExprList.VIn = node->Input.Element->Element.VOut;
+        CheckTypesInOrder(node->Input.ExprList);
+        node->Input.VOut = node->Input.ExprList->ExprList.VOut;
+        if (!(CheckValofScope(node->Input.ExprList, node->Input.VS))) {
+            Message("Free variable modified within VALOF", xxError, node->Input.Pos);
+        }
+        if (!((!Tree_IsType(node->Input.Element->Element.SynType, kTimer)))) {
+            TypeCheckTimerInput(node->Input.ExprList, node->Input.Pos);
+        } else if (!(Tree_IsType(node->Input.Element->Element.SynType, kChan))) {
+            Message("Attempted input on non-channel", xxError, node->Input.Pos);
+        } else
+            TypeCheckInputProtocol(node->Input.Element->Element.SynType->Chan.Protocol,
+                                   node->Input.ExprList, node->Input.Pos);
+        node->Input.Element = ReduceElement(node->Input.Element, NoTree);
+        ;
+        node->Input.ATOMIC = !IsChanType(node->Input.Element->Element.SynType);
+        break;
+
+    case kOutput:
+        node->Output.SpecList->SpecList.VS = node->Output.VS;
+        node->Output.SpecList->SpecList.VIn = node->Output.VIn;
+        CheckTypesInOrder(node->Output.SpecList);
+        node->Output.Element->Element.VIn = node->Output.SpecList->SpecList.VOut;
+        node->Output.Element->Element.U = xxOutput;
+        node->Output.Element->Element.InhType = NoTree;
+        CheckTypesInOrder(node->Output.Element);
+        InheritFromProtocol(node->Output.Element->Element.SynType, node->Output.ExprList);
+        node->Output.ExprList->ExprList.VIn = node->Output.Element->Element.VOut;
+        CheckTypesInOrder(node->Output.ExprList);
+        node->Output.VOut = node->Output.ExprList->ExprList.VOut;
+        if (!(Tree_IsType(node->Output.Element->Element.SynType, kChan))) {
+            Message("Attempted output on non-channel", xxError, node->Output.Pos);
+        } else
+            TypeCheckOutputProtocol(node->Output.Element->Element.SynType->Chan.Protocol,
+                                    node->Output.ExprList, node->Output.Pos);
+        node->Output.Element = ReduceElement(node->Output.Element, NoTree);
+        ;
+        node->Output.ATOMIC = false;
+        break;
+
+    case kCaseIn:
+        node->CaseIn.SpecList->SpecList.VS = node->CaseIn.VS;
+        node->CaseIn.SpecList->SpecList.VIn = node->CaseIn.VIn;
+        CheckTypesInOrder(node->CaseIn.SpecList);
+        node->CaseIn.Element->Element.VIn = node->CaseIn.SpecList->SpecList.VOut;
+        node->CaseIn.CaseList->CaseList.VS = node->CaseIn.VS;
+        node->CaseIn.Element->Element.U = xxInput;
+        node->CaseIn.Element->Element.InhType = NoTree;
+        CheckTypesInOrder(node->CaseIn.Element);
+        node->CaseIn.CaseList->CaseList.VIn = node->CaseIn.Element->Element.VOut;
+        node->CaseIn.CaseList->CaseList.InhType = node->CaseIn.Element->Element.SynType;
+        CheckTypesInOrder(node->CaseIn.CaseList);
+        node->CaseIn.VOut = node->CaseIn.CaseList->CaseList.VOut;
+        if (!(Tree_IsType(T = node->CaseIn.Element->Element.SynType, kChan))) {
+            Message("Attempted input on non-channel", xxError, node->CaseIn.Pos);
+        } else if (!(Tree_IsType(T = T->Chan.Protocol, kNamed))) {
+            Message("Attempted CASE input on non-named protocol channel", xxError,
+                    node->CaseIn.Pos);
+        } else if (!(Tree_IsType(T = SymbolKind(T->Named.Sym), kDefTagPro))) {
+            Message("Attempted CASE input on a channel which does not support a tagged protocol",
+                    xxError, node->CaseIn.Pos);
+        } else
+            TypeCheckCaseInputs(T->DefTagPro.TagProList, node->CaseIn.CaseList, node->CaseIn.Pos);
+        node->CaseIn.Element = ReduceElement(node->CaseIn.Element, NoTree);
+        ;
+        node->CaseIn.ATOMIC = false;
+        break;
+
+    case kAfter:
+        node->After.SpecList->SpecList.VS = node->After.VS;
+        node->After.SpecList->SpecList.VIn = node->After.VIn;
+        CheckTypesInOrder(node->After.SpecList);
+        node->After.Element->Element.VIn = node->After.SpecList->SpecList.VOut;
+        node->After.Element->Element.U = xxInput;
+        node->After.Element->Element.InhType = NoTree;
+        CheckTypesInOrder(node->After.Element);
+        node->After.Expr->Expr.VIn = node->After.Element->Element.VOut;
+        node->After.Expr->Expr.InhType = mInt();
+        CheckTypesInOrder(node->After.Expr);
+        node->After.VOut = node->After.Expr->Expr.VOut;
+        if (!(Tree_IsType(node->After.Element->Element.SynType, kTimer))) {
+            Message("Attempted delayed input on an identifier which is not a timer", xxError,
+                    node->After.Pos);
+        } else if (!(Tree_IsType(node->After.Expr->Expr.SynType, kInt))) {
+            Message("Delayed input expression is not of type INT", xxError, node->After.Pos);
+        }
+        node->After.Element = ReduceElement(node->After.Element, NoTree);
+        ;
+        node->After.ATOMIC = false;
+        break;
+
+    case kSeqRep:
+        node->SeqRep.SpecList->SpecList.VS = node->SeqRep.VS;
+        node->SeqRep.SpecList->SpecList.VIn = node->SeqRep.VIn;
+        CheckTypesInOrder(node->SeqRep.SpecList);
+        node->SeqRep.Replicator->Replicator.VIn = node->SeqRep.SpecList->SpecList.VOut;
+        CheckTypesInOrder(node->SeqRep.Replicator);
+        node->SeqRep.Process->Process.VIn = node->SeqRep.Replicator->Replicator.VOut;
+        node->SeqRep.Process->Process.VS = node->SeqRep.VS;
+        CheckTypesInOrder(node->SeqRep.Process);
+        node->SeqRep.VOut = node->SeqRep.Process->Process.VOut;
+        node->SeqRep.ATOMIC = node->SeqRep.Process->Process.ATOMIC;
+        break;
+
+    case kSeq:
+        node->Seq.SpecList->SpecList.VS = node->Seq.VS;
+        node->Seq.ProcList->ProcList.VS = node->Seq.VS;
+        node->Seq.SpecList->SpecList.VIn = node->Seq.VIn;
+        CheckTypesInOrder(node->Seq.SpecList);
+        node->Seq.ProcList->ProcList.VIn = node->Seq.SpecList->SpecList.VOut;
+        CheckTypesInOrder(node->Seq.ProcList);
+        node->Seq.VOut = node->Seq.ProcList->ProcList.VOut;
+        node->Seq.ATOMIC = node->Seq.ProcList->ProcList.ATOMIC;
+        break;
+
+    case kCase:
+        node->Case.SpecList->SpecList.VS = node->Case.VS;
+        node->Case.SpecList->SpecList.VIn = node->Case.VIn;
+        CheckTypesInOrder(node->Case.SpecList);
+        node->Case.Selector->Expr.VIn = node->Case.SpecList->SpecList.VOut;
+        node->Case.ChoiceList->ChoiceList.VS = node->Case.VS;
+        node->Case.Selector->Expr.InhType = DefaultType(node->Case.Selector);
+        CheckTypesInOrder(node->Case.Selector);
+        node->Case.ChoiceList->ChoiceList.VIn = node->Case.Selector->Expr.VOut;
+        node->Case.ChoiceList->ChoiceList.InhType = node->Case.Selector->Expr.SynType;
+        CheckTypesInOrder(node->Case.ChoiceList);
+        node->Case.VOut = node->Case.ChoiceList->ChoiceList.VOut;
+        if (!((Tree_IsType(node->Case.Selector->Expr.SynType, kInteger) ||
+               Tree_IsType(node->Case.Selector->Expr.SynType, kByte) ||
+               Tree_IsType(node->Case.Selector->Expr.SynType, kBool)))) {
+            Message("CASE selector must be of integer or BYTE (or BOOL) type", xxError,
+                    node->Case.Pos);
+        } else
+            TypeCheckCaseList(node->Case.Selector->Expr.SynType, node->Case.ChoiceList, false);
+        node->Case.ATOMIC = node->Case.ChoiceList->ChoiceList.ATOMIC;
+        break;
+
+    case kWhile:
+        node->While.SpecList->SpecList.VS = node->While.VS;
+        node->While.SpecList->SpecList.VIn = node->While.VIn;
+        CheckTypesInOrder(node->While.SpecList);
+        node->While.Expr->Expr.VIn = node->While.SpecList->SpecList.VOut;
+        node->While.Expr->Expr.InhType = mBool();
+        CheckTypesInOrder(node->While.Expr);
+        node->While.Process->Process.VIn = node->While.Expr->Expr.VOut;
+        node->While.Process->Process.VS = node->While.VS;
+        CheckTypesInOrder(node->While.Process);
+        node->While.VOut = node->While.Process->Process.VOut;
+        if (!(Tree_IsType(node->While.Expr->Expr.SynType, kBool))) {
+            Message("Conditional not of type BOOL", xxError, node->While.Pos);
+        }
+        node->While.ATOMIC = node->While.Process->Process.ATOMIC;
+        break;
+
+    case kSkip:
+        node->Skip.SpecList->SpecList.VS = node->Skip.VS;
+        node->Skip.SpecList->SpecList.VIn = node->Skip.VIn;
+        CheckTypesInOrder(node->Skip.SpecList);
+        node->Skip.VOut = node->Skip.SpecList->SpecList.VOut;
+        node->Skip.ATOMIC = true;
+        break;
+
+    case kStop:
+        node->Stop.SpecList->SpecList.VS = node->Stop.VS;
+        node->Stop.SpecList->SpecList.VIn = node->Stop.VIn;
+        CheckTypesInOrder(node->Stop.SpecList);
+        node->Stop.VOut = node->Stop.SpecList->SpecList.VOut;
+        node->Stop.ATOMIC = true;
+        break;
+
+    case kInstance:
+        node->Instance.SpecList->SpecList.VS = node->Instance.VS;
+        InheritFromFormals(SymbolKind(node->Instance.Sym), node->Instance.ExprList);
+        node->Instance.SpecList->SpecList.VIn = node->Instance.VIn;
+        CheckTypesInOrder(node->Instance.SpecList);
+        node->Instance.ExprList->ExprList.VIn = node->Instance.SpecList->SpecList.VOut;
+        CheckTypesInOrder(node->Instance.ExprList);
+        node->Instance.VOut = node->Instance.ExprList->ExprList.VOut;
+        if (!(Tree_IsType(SymbolKind(node->Instance.Sym), kDefAProc))) {
+            Message("Identifier not declared as a procedure", xxError, node->Instance.Pos);
+        } else
+            TypeCheckParameters(SymbolKind(node->Instance.Sym)->DefAProc.Formals,
+                                node->Instance.ExprList, node->Instance.Pos, node->Instance.VS);
+        SymbolKind(node->Instance.Sym)->DefAProc.U = xxUsed;
+        ;
+        node->Instance.ATOMIC = IsAtomicProc(Symbol(node->Instance.Sym).Kind);
+        break;
+
+    case kCCode:
+        node->CCode.SpecList->SpecList.VS = node->CCode.VS;
+        node->CCode.SpecList->SpecList.VIn = node->CCode.VIn;
+        CheckTypesInOrder(node->CCode.SpecList);
+        node->CCode.VOut = node->CCode.SpecList->SpecList.VOut;
+        node->CCode.ATOMIC = true;
+        break;
+
+    case kNullProcess:
+        node->NullProcess.SpecList->SpecList.VS = node->NullProcess.VS;
+        node->NullProcess.SpecList->SpecList.VIn = node->NullProcess.VIn;
+        CheckTypesInOrder(node->NullProcess.SpecList);
+        node->NullProcess.VOut = node->NullProcess.SpecList->SpecList.VOut;
+        node->NullProcess.ATOMIC = false;
+        break;
+
+    case kAltList:
+        node->AltList.VOut = node->AltList.VIn;
+        break;
+
+    case kNoAlt:
+        node->NoAlt.VOut = node->NoAlt.VIn;
+        break;
+
+    case kAnAlts:
+        node->AnAlts.SpecList->SpecList.VS = node->AnAlts.VS;
+        node->AnAlts.Next->AltList.VS = node->AnAlts.VS;
+        node->AnAlts.SpecList->SpecList.VIn = node->AnAlts.VIn;
+        CheckTypesInOrder(node->AnAlts.SpecList);
+        node->AnAlts.Next->AltList.VIn = node->AnAlts.SpecList->SpecList.VOut;
+        CheckTypesInOrder(node->AnAlts.Next);
+        node->AnAlts.VOut = node->AnAlts.Next->AltList.VOut;
+        break;
+
+    case kAnAlt:
+        node->AnAlt.SpecList->SpecList.VS = node->AnAlt.VS;
+        node->AnAlt.Guard->Guard.VS = node->AnAlt.VS;
+        node->AnAlt.Next->AltList.VS = node->AnAlt.VS;
+        node->AnAlt.SpecList->SpecList.VIn = node->AnAlt.VIn;
+        CheckTypesInOrder(node->AnAlt.SpecList);
+        node->AnAlt.Next->AltList.VIn = node->AnAlt.SpecList->SpecList.VOut;
+        CheckTypesInOrder(node->AnAlt.Next);
+        node->AnAlt.Guard->Guard.VIn = node->AnAlt.Next->AltList.VOut;
+        CheckTypesInOrder(node->AnAlt.Guard);
+        node->AnAlt.VOut = node->AnAlt.Guard->Guard.VOut;
+        break;
+
+    case kANewAlt:
+        node->ANewAlt.SpecList->SpecList.VS = node->ANewAlt.VS;
+        node->ANewAlt.Next->AltList.VS = node->ANewAlt.VS;
+        node->ANewAlt.SpecList->SpecList.VIn = node->ANewAlt.VIn;
+        CheckTypesInOrder(node->ANewAlt.SpecList);
+        node->ANewAlt.Next->AltList.VIn = node->ANewAlt.SpecList->SpecList.VOut;
+        CheckTypesInOrder(node->ANewAlt.Next);
+        node->ANewAlt.AltType->AltType.VIn = node->ANewAlt.Next->AltList.VOut;
+        node->ANewAlt.AltType->AltType.VS = node->ANewAlt.VS;
+        CheckTypesInOrder(node->ANewAlt.AltType);
+        node->ANewAlt.VOut = node->ANewAlt.AltType->AltType.VOut;
+        break;
+
+    case kGuard:
+        node->Guard.Expr->Expr.VIn = node->Guard.VIn;
+        node->Guard.Expr->Expr.InhType = mBool();
+        CheckTypesInOrder(node->Guard.Expr);
+        if (!(Tree_IsType(node->Guard.Expr->Expr.SynType, kBool))) {
+            Message("Alternation guard is not of type boolean", xxError, node->Guard.Pos);
+        }
+        node->Guard.VOut = node->Guard.Expr->Expr.VOut;
+        break;
+
+    case kAltInput:
+        node->AltInput.Expr->Expr.VIn = node->AltInput.VIn;
+        node->AltInput.Expr->Expr.InhType = mBool();
+        CheckTypesInOrder(node->AltInput.Expr);
+        if (!(Tree_IsType(node->AltInput.Expr->Expr.SynType, kBool))) {
+            Message("Alternation guard is not of type boolean", xxError, node->AltInput.Pos);
+        }
+        node->AltInput.Input->Input.VIn = node->AltInput.Expr->Expr.VOut;
+        node->AltInput.Input->Input.VS = node->AltInput.VS;
+        CheckTypesInOrder(node->AltInput.Input);
+        node->AltInput.Process->Process.VIn = node->AltInput.Input->Input.VOut;
+        node->AltInput.Process->Process.VS = node->AltInput.VS;
+        CheckTypesInOrder(node->AltInput.Process);
+        node->AltInput.VOut = node->AltInput.Process->Process.VOut;
+        break;
+
+    case kAltTimer:
+        node->AltTimer.Expr->Expr.VIn = node->AltTimer.VIn;
+        node->AltTimer.Expr->Expr.InhType = mBool();
+        CheckTypesInOrder(node->AltTimer.Expr);
+        if (!(Tree_IsType(node->AltTimer.Expr->Expr.SynType, kBool))) {
+            Message("Alternation guard is not of type boolean", xxError, node->AltTimer.Pos);
+        }
+        node->AltTimer.After->After.VIn = node->AltTimer.Expr->Expr.VOut;
+        node->AltTimer.After->After.VS = node->AltTimer.VS;
+        CheckTypesInOrder(node->AltTimer.After);
+        node->AltTimer.Process->Process.VIn = node->AltTimer.After->After.VOut;
+        node->AltTimer.Process->Process.VS = node->AltTimer.VS;
+        CheckTypesInOrder(node->AltTimer.Process);
+        node->AltTimer.VOut = node->AltTimer.Process->Process.VOut;
+        break;
+
+    case kAltCaseIn:
+        node->AltCaseIn.Expr->Expr.VIn = node->AltCaseIn.VIn;
+        node->AltCaseIn.Expr->Expr.InhType = mBool();
+        CheckTypesInOrder(node->AltCaseIn.Expr);
+        if (!(Tree_IsType(node->AltCaseIn.Expr->Expr.SynType, kBool))) {
+            Message("Alternation guard is not of type boolean", xxError, node->AltCaseIn.Pos);
+        }
+        node->AltCaseIn.CaseIn->CaseIn.VIn = node->AltCaseIn.Expr->Expr.VOut;
+        node->AltCaseIn.CaseIn->CaseIn.VS = node->AltCaseIn.VS;
+        CheckTypesInOrder(node->AltCaseIn.CaseIn);
+        node->AltCaseIn.VOut = node->AltCaseIn.CaseIn->CaseIn.VOut;
+        break;
+
+    case kNoInput:
+        node->NoInput.Expr->Expr.VIn = node->NoInput.VIn;
+        node->NoInput.Expr->Expr.InhType = mBool();
+        CheckTypesInOrder(node->NoInput.Expr);
+        if (!(Tree_IsType(node->NoInput.Expr->Expr.SynType, kBool))) {
+            Message("Alternation guard is not of type boolean", xxError, node->NoInput.Pos);
+        }
+        node->NoInput.Process->Process.VIn = node->NoInput.Expr->Expr.VOut;
+        node->NoInput.Process->Process.VS = node->NoInput.VS;
+        CheckTypesInOrder(node->NoInput.Process);
+        node->NoInput.VOut = node->NoInput.Process->Process.VOut;
+        break;
+
+    case kChoiceList:
+        node->ChoiceList.VOut = node->ChoiceList.VIn;
+        node->ChoiceList.ATOMIC = false;
+        node->ChoiceList.SynType = NoTree;
+        break;
+
+    case kNoChoice:
+        node->NoChoice.VOut = node->NoChoice.VIn;
+        node->NoChoice.ATOMIC = true;
+        node->NoChoice.SynType = NoTree;
+        break;
+
+    case kAChoices:
+        node->AChoices.SpecList->SpecList.VS = node->AChoices.VS;
+        node->AChoices.Next->ChoiceList.VS = node->AChoices.VS;
+        node->AChoices.SpecList->SpecList.VIn = node->AChoices.VIn;
+        CheckTypesInOrder(node->AChoices.SpecList);
+        node->AChoices.Next->ChoiceList.VIn = node->AChoices.SpecList->SpecList.VOut;
+        node->AChoices.Next->ChoiceList.InhType = node->AChoices.InhType;
+        CheckTypesInOrder(node->AChoices.Next);
+        node->AChoices.VOut = node->AChoices.Next->ChoiceList.VOut;
+        node->AChoices.ATOMIC = false;
+        node->AChoices.SynType = NoTree;
+        break;
+
+    case kAChoice:
+        node->AChoice.SpecList->SpecList.VS = node->AChoice.VS;
+        InheritFromType(
+            InheritLhsType(node->AChoice.InhType, node->AChoice.ExprList->ExprList.DefType),
+            node->AChoice.ExprList);
+        node->AChoice.Next->ChoiceList.VS = node->AChoice.VS;
+        node->AChoice.SpecList->SpecList.VIn = node->AChoice.VIn;
+        CheckTypesInOrder(node->AChoice.SpecList);
+        node->AChoice.Next->ChoiceList.VIn = node->AChoice.SpecList->SpecList.VOut;
+        node->AChoice.Next->ChoiceList.InhType = node->AChoice.InhType;
+        CheckTypesInOrder(node->AChoice.Next);
+        node->AChoice.ExprList->ExprList.VIn = node->AChoice.Next->ChoiceList.VOut;
+        CheckTypesInOrder(node->AChoice.ExprList);
+        node->AChoice.Process->Process.VIn = node->AChoice.ExprList->ExprList.VOut;
+        node->AChoice.Process->Process.VS = node->AChoice.VS;
+        CheckTypesInOrder(node->AChoice.Process);
+        node->AChoice.VOut = node->AChoice.Process->Process.VOut;
+        node->AChoice.ATOMIC =
+            (node->AChoice.Next->ChoiceList.ATOMIC && node->AChoice.Process->Process.ATOMIC);
+        node->AChoice.SynType = NoTree;
+        break;
+
+    case kANewIf:
+        node->ANewIf.SpecList->SpecList.VS = node->ANewIf.VS;
+        node->ANewIf.Next->ChoiceList.VS = node->ANewIf.VS;
+        node->ANewIf.SpecList->SpecList.VIn = node->ANewIf.VIn;
+        CheckTypesInOrder(node->ANewIf.SpecList);
+        node->ANewIf.Next->ChoiceList.VIn = node->ANewIf.SpecList->SpecList.VOut;
+        node->ANewIf.Next->ChoiceList.InhType = node->ANewIf.InhType;
+        CheckTypesInOrder(node->ANewIf.Next);
+        node->ANewIf.IfType->IfType.VIn = node->ANewIf.Next->ChoiceList.VOut;
+        node->ANewIf.IfType->IfType.VS = node->ANewIf.VS;
+        CheckTypesInOrder(node->ANewIf.IfType);
+        node->ANewIf.VOut = node->ANewIf.IfType->IfType.VOut;
+        node->ANewIf.ATOMIC =
+            (node->ANewIf.Next->ChoiceList.ATOMIC && node->ANewIf.IfType->IfType.ATOMIC);
+        node->ANewIf.SynType = NoTree;
+        break;
+
+    case kProcList:
+        node->ProcList.VOut = node->ProcList.VIn;
+        node->ProcList.ATOMIC = false;
+        break;
+
+    case kNoProcess:
+        node->NoProcess.VOut = node->NoProcess.VIn;
+        node->NoProcess.ATOMIC = true;
+        break;
+
+    case kAProcess:
+        node->AProcess.Next->ProcList.VS = node->AProcess.VS;
+        node->AProcess.Next->ProcList.VIn = node->AProcess.VIn;
+        CheckTypesInOrder(node->AProcess.Next);
+        node->AProcess.Process->Process.VIn = node->AProcess.Next->ProcList.VOut;
+        node->AProcess.Process->Process.VS = node->AProcess.VS;
+        CheckTypesInOrder(node->AProcess.Process);
+        node->AProcess.VOut = node->AProcess.Process->Process.VOut;
+        node->AProcess.ATOMIC =
+            (node->AProcess.Next->ProcList.ATOMIC && node->AProcess.Process->Process.ATOMIC);
+        break;
+
+    case kCaseList:
+        node->CaseList.VOut = node->CaseList.VIn;
+        break;
+
+    case kNoCase:
+        node->NoCase.VOut = node->NoCase.VIn;
+        break;
+
+    case kACase:
+        node->ACase.Next->CaseList.VS = node->ACase.VS;
+        InheritFromProtocol(node->ACase.InhType, node->ACase.ExprList);
+        node->ACase.SpecList->SpecList.VS = node->ACase.VS;
+        node->ACase.Next->CaseList.VIn = node->ACase.VIn;
+        node->ACase.Next->CaseList.InhType = node->ACase.InhType;
+        CheckTypesInOrder(node->ACase.Next);
+        node->ACase.SpecList->SpecList.VIn = node->ACase.Next->CaseList.VOut;
+        CheckTypesInOrder(node->ACase.SpecList);
+        node->ACase.ExprList->ExprList.VIn = node->ACase.SpecList->SpecList.VOut;
+        CheckTypesInOrder(node->ACase.ExprList);
+        node->ACase.Process->Process.VIn = node->ACase.ExprList->ExprList.VOut;
+        node->ACase.Process->Process.VS = node->ACase.VS;
+        CheckTypesInOrder(node->ACase.Process);
+        node->ACase.VOut = node->ACase.Process->Process.VOut;
+        break;
+    default:
+        break;
+    }
 }

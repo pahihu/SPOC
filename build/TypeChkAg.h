@@ -1,22 +1,11 @@
-# ifndef yyTypeChkAg
-# define yyTypeChkAg
+#ifndef SPOC_TYPECHKAG_H
+#define SPOC_TYPECHKAG_H
 
-# if defined __STDC__ | defined __cplusplus
-# define ARGS(parameters)	parameters
-# else
-# define ARGS(parameters)	()
-# endif
+#include "Tree.h"
 
-# include "Tree.h"
+#include "TypeChk.h"
+#include "Cout.h"
 
-/* line 650 "" */
- 
-  #include "TypeChk.h" 
-  #include "Cout.h"
+extern void TypeChkAg(tTree node);
 
-
-extern void TypeChkAg ARGS((tTree yyt));
-extern void BeginTypeChkAg ();
-extern void CloseTypeChkAg ();
-
-# endif
+#endif

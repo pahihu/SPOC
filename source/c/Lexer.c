@@ -86,15 +86,14 @@ static enum lexstate
 /*{{{  Tokens */
 struct KeyList
 {
-  char *Name;
+  const char *Name;
   int Val;
 };
 
-#define KEYWORD(token) SPOC_TOK_##token
 #include "KeyTable.h"
-#define IsUdtToken(t) ((t>(NoTokens+NoKeywords))&&(t<=(NoTokens+NoKeywords+NoKeywords_udt)))
-#define IsImsToken(t) ((t>(NoTokens+NoKeywords+NoKeywords_udt))&&(t<=(NoTokens+NoKeywords+NoKeywords_udt+NoKeywords_ims)))
-struct KeyList *KeyStart[26], *KeyEnd[26];
+#define IsUdtToken(t) ((t) >= SPOC_TOK_DATA && (t) <= SPOC_TOK_RESHAPES)
+#define IsImsToken(t) ((t) >= SPOC_TOK_ASM && (t) <= SPOC_TOK_VECSPACE)
+static const struct KeyList *KeyStart[26], *KeyEnd[26];
 
 /*}}}*/
 /*{{{  ScanAttribute declaration*/
@@ -285,16 +284,16 @@ void InitScanner(name, fptr)
 char *name;
 FILE *fptr;
 {
-  struct KeyList *p;
+  const struct KeyList *p;
   int i, j;
 
   for (i = 0; i < 26; ++i)
-    KeyStart[i] = (struct KeyList *) NULL;
+    KeyStart[i] = NULL;
 
   for (p = &KeyTable[0]; p->Name; ++p)
   {
     j = tolower(p->Name[0]) - 'a';
-    if (KeyStart[j] == (struct KeyList *) NULL)
+    if (KeyStart[j] == NULL)
       KeyStart[j] = p;
     KeyEnd[j] = p;
   }
@@ -319,7 +318,7 @@ FILE *fptr;
 /*{{{  static int LUKeyword(char *s, int n)*/
 static int LUKeyword(char *s, int n)
 {
-  register struct KeyList *pk;
+  const struct KeyList *pk;
   int k;
 
   if (!isalpha(*s) || !isupper(*s))
@@ -329,7 +328,7 @@ static int LUKeyword(char *s, int n)
 
   for (pk = KeyStart[k]; pk && pk <= KeyEnd[k]; ++pk)
   {
-    register char *key, *text;
+    const char *key, *text;
     register int count = 0;
 
     key = pk->Name;

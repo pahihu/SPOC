@@ -81,73 +81,55 @@ static char *IntrinsicsFile = "Intrinsics.lib";
 
 /*}}}*/
 
-/*{{{  static void ApplyAttributeGrammars(void)*/
-static void ApplyAttributeGrammars(void)
+static void RequireValidTree(void)
 {
-  if (ErrorCount>0) return;
+  if (!CheckTree(TreeRoot))
+  {
+    fprintf(stderr, "Fatal-ABSTRACT SYNTAX TREE is INVALID\n");
+    exit(-1);
+  }
+}
 
-  if (!CheckTree(TreeRoot)) { fprintf(stderr,"Fatal-ABSTRACT SYNTAX TREE is INVALID\n"); exit(-1); }
-  
-  /*{{{  if (dotypechk_ag)*/
+static void RunCompilerPasses(void)
+{
+  if (ErrorCount > 0) return;
+  RequireValidTree();
+
   if (dotypechk_ag)
   {
-    if (showinfo) fprintf(stderr,"Pre Type checking\n") ;
-    BeginPreTypeChkAg();
+    if (showinfo) fprintf(stderr, "Pre Type checking\n");
     PreTypeChkAg(TreeRoot);
-    ClosePreTypeChkAg();
-    if (ErrorCount>0) return;
-  
-    if (showinfo) fprintf(stderr,"Type checking\n") ;
-    BeginTypeChkAg();
-    TypeChkAg(TreeRoot);
-    CloseTypeChkAg();
-  }
-  /*}}}*/
+    if (ErrorCount > 0) return;
 
-  if (ErrorCount>0) return;
-  
-  /*{{{  if (IS_Mode(xxNoUsage)*/
+    if (showinfo) fprintf(stderr, "Type checking\n");
+    TypeChkAg(TreeRoot);
+  }
+  if (ErrorCount > 0) return;
+
   if (!IS_Mode(xxNoUsageChecking))
   {
-    nowarnings = nowarningsatall || noparsewarnings;  
-    if (showinfo) fprintf(stderr,"Parallel usage and alias checking\n") ;
-    BeginParUsageAg();
+    nowarnings = nowarningsatall || noparsewarnings;
+    if (showinfo) fprintf(stderr, "Parallel usage and alias checking\n");
     ParUsageAg(TreeRoot);
-    CloseParUsageAg();
     nowarnings = nowarningsatall;
   }
-  /*}}}*/
-  
-  if (ErrorCount>0) return;
+  if (ErrorCount > 0) return;
 
-  /*{{{  if (dotransform)*/
   if (dotransform)
   {
-    if (showinfo) fprintf(stderr,"Tree transformations\n") ;
-    
+    if (showinfo) fprintf(stderr, "Tree transformations\n");
     Transform(TreeRoot);
-  
-    if (!CheckTree(TreeRoot)) { fprintf(stderr,"Fatal-ABSTRACT SYNTAX TREE is INVALID\n"); exit(-1); }
-    BeginTypeChkAg();
+    RequireValidTree();
     TypeChkAg(TreeRoot);
-    CloseTypeChkAg();
   }
-  /*}}}*/
+  if (ErrorCount > 0) return;
 
-  if (ErrorCount>0) return;
-
-  /*{{{  if (docout_ag)*/
   if (docout_ag)
   {
-    if (showinfo) fprintf(stderr,"Computing tree attributes for C code generation\n") ;
-  
-    BeginCoutAg();
+    if (showinfo) fprintf(stderr, "Computing tree attributes for C code generation\n");
     CoutAg(TreeRoot);
-    CloseCoutAg();
   }
-  /*}}}*/
 }
-/*}}}*/
 
 /*{{{  #ifndef CORE_DUMP*/
 #ifndef CORE_DUMP
@@ -543,7 +525,7 @@ int main (int argc,char **argv)
       goto report_diagnostics;
     
     OccSymSize=SymSize;
-    ApplyAttributeGrammars();
+    RunCompilerPasses();
 
     /*{{{  if (showtree)*/
     if (showtree)

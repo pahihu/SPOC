@@ -1,59 +1,42 @@
-# ifndef yyCout
-# define yyCout
+#ifndef SPOC_COUT_H
+#define SPOC_COUT_H
 
-# if defined __STDC__ | defined __cplusplus
-# define ARGS(parameters)	parameters
-# else
-# define ARGS(parameters)	()
-# endif
+#include "Tree.h"
 
-# ifndef bool
-# define bool char
-# endif
+typedef enum { xxTerminateOnError, xxContinueOnError, xxStoppOnError } eErrorModes;
 
-# include "Tree.h"
+extern eErrorModes ErrorMode;
+extern void OutputC(char *, tTree);
+extern void MarkCCodeUsage(tStringRef, tPosition, int);
 
-/* line 41 "/home/hpcc/SPOC/spoc.1.3/source/gmd/c.trafo" */
+extern void CodeSymRef(tTree, tSymbol, bool);
+extern void CShowSym(tTree, tSymbol);
+extern int CountSpec(tTree);
+extern int CountRepDecls(tTree);
+extern int CountAltRepDecls(tTree);
+extern void CodeMainEntryParameters(tTree);
+extern bool IsASEntry(tTree);
+extern void GenStatics(tTree);
+extern void GenShowValue(tTree, tTree, tSymbol);
+extern void OccCodeType(tTree);
+extern tTree GenTypeDef(tTree T);
+extern tTree GenDeclStruct(tTree T);
+extern tTree GenCode(tTree T);
+extern tTree GenOccPrototypes(tTree);
+extern tTree GenCPrototype(tTree);
+extern int MapKinds(tTree, tTree, tSymbol);
+extern tSymbol CalcParent(tTree T);
+extern tIdent CalcModule(tTree);
+extern tStringRef CalcHeader(tTree);
+extern tUsage CalcUsage(tTree);
+extern bool IsAtomicProc(tTree);
+extern bool IsParProc(tTree);
+extern bool IsSTVFunction(tTree);
+extern bool IsAtomic(tTree);
+extern bool IsLocal(tSymbol);
+extern bool IsNonLocal(tSymbol);
+extern bool IsPrototype(tTree);
+extern void MarkRefParent(tSymbol, tTree, tVUsage);
+extern tTree GenCGDebug(tTree);
 
-  typedef enum { xxTerminateOnError, xxContinueOnError, xxStoppOnError } eErrorModes;
-  extern eErrorModes ErrorMode;
-  extern void OutputC(char *,tTree); 
-  extern void MarkCCodeUsage(tStringRef, tPosition, int);
-
-
-extern void (* Cout_Exit) ();
-
-extern void CodeSymRef ARGS((tTree yyP329, tSymbol yyP328, bool yyP327));
-extern void CShowSym ARGS((tTree yyP383, tSymbol yyP382));
-extern int CountSpec ARGS((tTree yyP41));
-extern int CountRepDecls ARGS((tTree yyP36));
-extern int CountAltRepDecls ARGS((tTree yyP37));
-extern void CodeMainEntryParameters ARGS((tTree yyP358));
-extern bool IsASEntry ARGS((tTree yyP357));
-extern void GenStatics ARGS((tTree yyP361));
-extern void GenShowValue ARGS((tTree yyP371, tTree yyP370, tSymbol yyP369));
-extern void OccCodeType ARGS((tTree yyP339));
-extern tTree GenTypeDef ARGS((tTree T));
-extern tTree GenDeclStruct ARGS((tTree T));
-extern tTree GenCode ARGS((tTree T));
-extern tTree GenOccPrototypes ARGS((tTree yyP353));
-extern tTree GenCPrototype ARGS((tTree yyP355));
-extern int MapKinds ARGS((tTree yyP386, tTree yyP385, tSymbol yyP384));
-extern tSymbol CalcParent ARGS((tTree T));
-extern tIdent CalcModule ARGS((tTree yyP387));
-extern tStringRef CalcHeader ARGS((tTree yyP388));
-extern tUsage CalcUsage ARGS((tTree yyP389));
-extern bool IsAtomicProc ARGS((tTree yyP347));
-extern bool IsParProc ARGS((tTree yyP348));
-extern bool IsSTVFunction ARGS((tTree yyP398));
-extern bool IsAtomic ARGS((tTree yyP396));
-extern bool IsLocal ARGS((tSymbol yyP394));
-extern bool IsNonLocal ARGS((tSymbol yyP395));
-extern bool IsPrototype ARGS((tTree yyP349));
-extern void MarkRefParent ARGS((tSymbol yyP408, tTree yyP407, tVUsage yyP406));
-extern tTree GenCGDebug ARGS((tTree yyP356));
-
-extern void BeginCout ();
-extern void CloseCout ();
-
-# endif
+#endif
