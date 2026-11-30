@@ -21,6 +21,7 @@ PROGRAMS = {
     "parallel": (),
     "timers": (),
     "fracmul": (),
+    "intrinsics_bits": (),
     "module_main": (),
     "c_interface": (),
 }

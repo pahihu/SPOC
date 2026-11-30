@@ -13,6 +13,7 @@
 
 --}}}
 #H #include <math.h>
+#H #include <stdint.h>
 #H #if defined(sun4)||defined(solaris)||defined(darwin)||defined(linux)
 #H   #define have_mathfuncs 1
 #H #else
@@ -577,11 +578,125 @@ INT FUNCTION FRACMUL (VAL INT x, y)
     RESULT r
 :
 
---CRCWORD
---CRCBYTE
---ROUNDSN
---UNPACKSN
---ROUNDSN
+-- Shift the input into the low end of the CRC, feeding back the old top bit.
+#H static INT IntrinsicsCRC(INT data, INT crcIn, INT generator, unsigned bits, unsigned count)
+#H {
+#H   const uint32_t top = UINT32_C(1) << (bits - 1);
+#H   const uint32_t mask = top | (top - 1);
+#H   uint32_t input = (uint32_t)data;
+#H   uint32_t crc = (uint32_t)crcIn;
+#H   for (unsigned i = 0; i < count; ++i)
+#H   {
+#H     const uint32_t feedback = crc & top ? (uint32_t)generator : 0;
+#H     crc = ((crc << 1) | ((input & top) != 0)) ^ feedback;
+#H     input <<= 1;
+#H   }
+#H   crc &= mask;
+#H   return (INT)((int64_t)crc - ((crc & top) ? (INT64_C(1) << bits) : 0));
+#H }
+
+INT FUNCTION CRCWORD (VAL INT data, CRCIn, generator)
+  VAL []BYTE word RETYPES 0 :
+  VAL bits IS 8 * (SIZE word) :
+  INT r :
+  VALOF
+    #C $r = IntrinsicsCRC($data, $CRCIn, $generator, $bits, $bits);
+    RESULT r
+:
+
+INT FUNCTION CRCBYTE (VAL INT data, CRCIn, generator)
+  VAL []BYTE word RETYPES 0 :
+  VAL bits IS 8 * (SIZE word) :
+  INT r :
+  VALOF
+    #C $r = IntrinsicsCRC($data, $CRCIn, $generator, $bits, 8);
+    RESULT r
+:
+
+INT, INT, INT FUNCTION UNPACKSN (VAL INT x)
+  VAL []BYTE word RETYPES 0 :
+  VAL bits IS 8 * (SIZE word) :
+  INT fraction, exponent, type :
+  VALOF
+    SEQ
+      #C {
+      #C   const uint32_t value = (uint32_t)$x;
+      #C   const unsigned packed_exp = (value >> 23) & 255;
+      #C   uint32_t significand = value & UINT32_C(0x007fffff);
+      #C   if ($bits == 16)
+      #C   {
+      #C     SETERR("UNPACKSN requires a 32-bit Occam word\n");
+      #C     $fraction = $exponent = $type = 0;
+      #C   }
+      #C   else
+      #C   {
+      #C     $type = packed_exp == 255 ? (significand ? 3 : 2)
+      #C             : (packed_exp || significand ? 1 : 0);
+      #C     $exponent = packed_exp ? packed_exp : 1;
+      #C     if (packed_exp != 0 && packed_exp != 255)
+      #C       significand |= UINT32_C(0x00800000);
+      #C     significand <<= 8;
+      #C     $fraction = (INT)((int64_t)significand -
+      #C                       ((significand >> 31) ? (INT64_C(1) << 32) : 0));
+      #C   }
+      #C }
+    RESULT fraction, exponent, type
+:
+
+-- The fraction and guard form one unsigned, left-aligned significand.
+#H static uint32_t IntrinsicsRoundSingle(int64_t exponent, uint64_t significand)
+#H {
+#H   const uint64_t leading = UINT64_C(1) << 63;
+#H   const uint32_t hidden = UINT32_C(1) << 23;
+#H   const uint32_t infinity = UINT32_C(0x7f800000);
+#H   if (significand == 0 || exponent < -23)
+#H     return 0;
+#H   while (!(significand & leading) && exponent > 1)
+#H   {
+#H     significand <<= 1;
+#H     --exponent;
+#H   }
+#H   if (exponent >= 255)
+#H     return infinity;
+#H
+#H   /* Below exponent 1, round directly at the subnormal precision. */
+#H   const unsigned shift = exponent < 1 ? (unsigned)(41 - exponent) : 40;
+#H   const uint64_t half = UINT64_C(1) << (shift - 1);
+#H   const uint64_t remainder = significand & (half | (half - 1));
+#H   uint32_t rounded = shift == 64 ? 0 : (uint32_t)(significand >> shift);
+#H   if (remainder > half || (remainder == half && (rounded & 1)))
+#H     ++rounded;
+#H   if (rounded < hidden)
+#H     return rounded;
+#H   if (rounded == (hidden << 1))
+#H   {
+#H     rounded >>= 1;
+#H     ++exponent;
+#H   }
+#H   /* A subnormal rounded up to the hidden bit becomes the smallest normal. */
+#H   if (exponent < 1)
+#H     exponent = 1;
+#H   if (exponent >= 255)
+#H     return infinity;
+#H   return ((uint32_t)exponent << 23) | (rounded & (hidden - 1));
+#H }
+
+INT FUNCTION ROUNDSN (VAL INT Yexp, Yfrac, Yguard)
+  VAL []BYTE word RETYPES 0 :
+  VAL bits IS 8 * (SIZE word) :
+  INT r :
+  VALOF
+    SEQ
+      #C if ($bits == 16)
+      #C {
+      #C   SETERR("ROUNDSN requires a 32-bit Occam word\n");
+      #C   $r = 0;
+      #C }
+      #C else
+      #C   $r = (INT)IntrinsicsRoundSingle($Yexp,
+      #C         ((uint64_t)(uint32_t)$Yfrac << 32) | (uint32_t)$Yguard);
+    RESULT r
+:
 
 --{{{  PROC ASSERT(VAL BOOL test)
 PROC ASSERT(VAL BOOL test)

@@ -23,6 +23,7 @@ process runtime.
 | `parallel` | Replicated `PAR`, channels, captured local state, channel `ALT`, guard priority, and disjoint array slices |
 | `timers` | Direct timer reads and waits, `AFTER`, and a timed `ALT` |
 | `fracmul` and `fracmul_overflow` | Fixed-point multiplication, ties-to-even rounding, and the overflow error for −1 × −1 |
+| `intrinsics_bits` | MSB-first CRC updates, binary32 classification and unpacking, and normalization and rounding at exponent boundaries |
 | `module_main` and `export_lib` | `#INCLUDE`, `#USE`, library archive and header generation, exported function calls, and an exported Occam procedure called through its generated C declaration |
 | `c_interface` | `EXTERN_C` calls to a separate C object, including argument order, an open-array dimension, write-through of a slice, and a by-reference result |
 | `bounds` and `conversion` | Runtime checks emitted for dynamic out-of-bounds indexing and narrowing conversion failures |
