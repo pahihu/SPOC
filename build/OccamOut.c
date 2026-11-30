@@ -4,7 +4,6 @@
 # include <string.h>
 # include "Tree.h"
 
-# define yyInline
 # ifndef NULL
 # define NULL 0L
 # endif
@@ -15,15 +14,6 @@
 # define true 1
 # endif
 
-# ifdef yyInline
-# define yyALLOC(tree, free, max, alloc, nodesize, make, ptr, kind) \
-  if ((ptr = (tree) free) >= (tree) max) ptr = alloc (); \
-  free += nodesize [kind]; \
-  ptr->yyHead.yyMark = 0; \
-  ptr->Kind = kind;
-# else
-# define yyALLOC(tree, free, max, alloc, nodesize, make, ptr, kind) ptr = make (kind);
-# endif
 
 # define yyWrite(s) (void) fputs (s, yyf)
 # define yyWriteNl (void) fputc ('\n', yyf)

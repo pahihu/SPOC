@@ -5,7 +5,6 @@
 # include "Cout.h"
 # include "Tree.h"
 
-# define yyInline
 # ifndef NULL
 # define NULL 0L
 # endif
@@ -16,15 +15,6 @@
 # define true 1
 # endif
 
-# ifdef yyInline
-# define yyALLOC(tree, free, max, alloc, nodesize, make, ptr, kind) \
-  if ((ptr = (tree) free) >= (tree) max) ptr = alloc (); \
-  free += nodesize [kind]; \
-  ptr->yyHead.yyMark = 0; \
-  ptr->Kind = kind;
-# else
-# define yyALLOC(tree, free, max, alloc, nodesize, make, ptr, kind) ptr = make (kind);
-# endif
 
 # define yyWrite(s) (void) fputs (s, yyf)
 # define yyWriteNl (void) fputc ('\n', yyf)
@@ -251,7 +241,7 @@ tTree TypeUserDataType
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kUserArray)
+   yyV1 = MakeTree(kUserArray);
     yyV1->UserArray.Expr = yyP3->Array.Expr;
     yyV1->UserArray.Type = yyP3->Array.Type;
     yyV1->UserArray.Pos = yyP1;
@@ -266,7 +256,7 @@ tTree TypeUserDataType
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kUserInt)
+   yyV1 = MakeTree(kUserInt);
     yyV1->UserInt.Pos = yyP1;
     yyV1->UserInt.Sym = yyP2;
    return yyV1;
@@ -279,7 +269,7 @@ tTree TypeUserDataType
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kUserInt16)
+   yyV1 = MakeTree(kUserInt16);
     yyV1->UserInt16.Pos = yyP1;
     yyV1->UserInt16.Sym = yyP2;
    return yyV1;
@@ -292,7 +282,7 @@ tTree TypeUserDataType
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kUserInt32)
+   yyV1 = MakeTree(kUserInt32);
     yyV1->UserInt32.Pos = yyP1;
     yyV1->UserInt32.Sym = yyP2;
    return yyV1;
@@ -305,7 +295,7 @@ tTree TypeUserDataType
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kUserInt64)
+   yyV1 = MakeTree(kUserInt64);
     yyV1->UserInt64.Pos = yyP1;
     yyV1->UserInt64.Sym = yyP2;
    return yyV1;
@@ -318,7 +308,7 @@ tTree TypeUserDataType
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kUserReal32)
+   yyV1 = MakeTree(kUserReal32);
     yyV1->UserReal32.Pos = yyP1;
     yyV1->UserReal32.Sym = yyP2;
    return yyV1;
@@ -331,7 +321,7 @@ tTree TypeUserDataType
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kUserReal64)
+   yyV1 = MakeTree(kUserReal64);
     yyV1->UserReal64.Pos = yyP1;
     yyV1->UserReal64.Sym = yyP2;
    return yyV1;
@@ -344,7 +334,7 @@ tTree TypeUserDataType
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kUserByte)
+   yyV1 = MakeTree(kUserByte);
     yyV1->UserByte.Pos = yyP1;
     yyV1->UserByte.Sym = yyP2;
    return yyV1;
@@ -357,7 +347,7 @@ tTree TypeUserDataType
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kUserBool)
+   yyV1 = MakeTree(kUserBool);
     yyV1->UserBool.Pos = yyP1;
     yyV1->UserBool.Sym = yyP2;
    return yyV1;
@@ -707,7 +697,7 @@ tTree TypeRange
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kArray)
+   yyV1 = MakeTree(kArray);
     yyV1->Array.Expr = yyP16;
     yyV1->Array.Type = yyP15->Array.Type;
    return yyV1;
@@ -772,7 +762,7 @@ yyL2:;
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kBool)
+   yyV1 = MakeTree(kBool);
    return yyV1;
   }
  }
@@ -808,7 +798,7 @@ yyL4:;
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kBool)
+   yyV1 = MakeTree(kBool);
    return yyV1;
   }
  }
@@ -826,7 +816,7 @@ yyL5:;
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kBool)
+   yyV1 = MakeTree(kBool);
    return yyV1;
   }
  }
@@ -957,7 +947,7 @@ yyL4:;
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kInt)
+   yyV1 = MakeTree(kInt);
    return yyV1;
   }
  }
@@ -998,7 +988,7 @@ static tTree TypeExprSubList
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoType)
+   yyV1 = MakeTree(kNoType);
    return yyV1;
   }
  }
@@ -1009,7 +999,7 @@ static tTree TypeExprSubList
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kAType)
+   yyV1 = MakeTree(kAType);
     yyV1->AType.Next = TypeExprSubList (yyP25->AnExpr.Next);
     yyV1->AType.Type = ExprType (yyP25->AnExpr.Expr);
    return yyV1;
@@ -1033,7 +1023,7 @@ tTree TypeExprList
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoType)
+   yyV1 = MakeTree(kNoType);
    return yyV1;
   }
  }
@@ -1049,7 +1039,7 @@ tTree TypeExprList
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kAType)
+   yyV1 = MakeTree(kAType);
     yyV1->AType.Next = TypeExprSubList (yyP26->AnExpr.Next);
     yyV1->AType.Type = ExprType (yyP26->AnExpr.Expr);
    return yyV1;
@@ -1076,7 +1066,7 @@ tTree TypeTable
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kArray)
+   yyV1 = MakeTree(kArray);
     yyV1->Array.Expr = MakeConstInt (CountList (yyP29->AnExpr.Next, yyP28), yyP29->AnExpr.Expr->Expr.Pos);
     yyV1->Array.Type = yyP28;
    return yyV1;
@@ -1102,7 +1092,7 @@ yyL2:;
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kArray)
+   yyV1 = MakeTree(kArray);
     yyV1->Array.Expr = MakeConstInt (CountList (yyP29->AnExpr.Next, yyP28), yyP29->AnExpr.Expr->Expr.Pos);
     yyV1->Array.Type = yyP28;
    return yyV1;
@@ -1132,7 +1122,7 @@ tTree TypeTableExpr
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kTableExpr)
+   yyV1 = MakeTree(kTableExpr);
     yyV1->TableExpr.Pos = yyP30->Expr.Pos;
     yyV1->TableExpr.Expr = yyP30;
     yyV1->TableExpr.Sym = AddSymbol (NoIdent);
@@ -1172,7 +1162,7 @@ yyL1:;
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kArray)
+   yyV1 = MakeTree(kArray);
     yyV1->Array.Expr = MakeConstInt (yyP33, yyP31);
     yyV1->Array.Type = mByte ();
    return yyV1;
@@ -1263,9 +1253,9 @@ tTree SynthDefTableType
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kArray)
+   yyV1 = MakeTree(kArray);
    {register tTree yyW1;
-    yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyW1,kUnBound)
+    yyW1 = MakeTree(kUnBound);
     yyV1->Array.Expr = yyW1;
     yyW1->UnBound.Pos = NoPosition;
    }
@@ -1331,7 +1321,7 @@ tTree DefaultType
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kInt)
+   yyV1 = MakeTree(kInt);
    return yyV1;
   }
  }
@@ -1345,7 +1335,7 @@ yyL1:;
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kInt)
+   yyV1 = MakeTree(kInt);
    return yyV1;
   }
  }
@@ -1359,7 +1349,7 @@ yyL2:;
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kInt)
+   yyV1 = MakeTree(kInt);
    return yyV1;
   }
  }
@@ -1392,7 +1382,7 @@ yyL1:;
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kInt)
+   yyV1 = MakeTree(kInt);
    return yyV1;
   }
  }
@@ -1413,7 +1403,7 @@ yyL2:;
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kByte)
+   yyV1 = MakeTree(kByte);
    return yyV1;
   }
  }
@@ -1424,7 +1414,7 @@ yyL2:;
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kInt)
+   yyV1 = MakeTree(kInt);
    return yyV1;
   }
  }
@@ -8156,10 +8146,10 @@ static tTree CopyFuncBody
   register tTree yyV1;
   {
 /* line 1723 "/home/hpcc/SPOC/spoc.1.3/source/gmd/typechk.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kSkip)
+   yyV1 = MakeTree(kSkip);
     yyV1->Skip.Pos = yyP284->DefIsFunc.Pos;
    {register tTree yyW1;
-    yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyW1,kNoSpec)
+    yyW1 = MakeTree(kNoSpec);
     yyV1->Skip.SpecList = yyW1;
    }
    NODE = mValof (yyP284->DefIsFunc.Pos, yyP283, yyV1, CopyTree (yyP284->DefIsFunc.ExprList), yyP281, yyP282);

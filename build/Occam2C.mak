@@ -42,7 +42,7 @@ SUPPORT=CompilerMemory.o CompilerStrings.o CompilerSets.o
 SUPPORT_HEADERS=$(addprefix $(CSRC)/,CompilerMemory.h CompilerStrings.h CompilerSets.h CompilerTypes.h)
 OBJECTS=Lexer.o ParserDrv.o Symbol.o Positions.o Errors.o OccamParser.o OccamScanner.o Cout.o Tree.o TreeFix.o \
         OccamOut.o TypeChk.o TypeChkAg.o PreTypeChkAg.o Transform.o ParUsage.o ParUsageAg.o CoutAg.o Omega.o ip.o Fopenenv.o $(SUPPORT)
-TREE.H=Tree.h $(CSRC)$(S)Symbol.h $(CSRC)$(S)Scanner.h $(CSRC)$(S)Positions.h $(CSRC)$(S)Errors.h Tree.c $(CSRC)$(S)Omega.h ParUsage.h ARCH
+TREE.H=Tree.h TreeNodes.def $(CSRC)$(S)Symbol.h $(CSRC)$(S)Scanner.h $(CSRC)$(S)Positions.h $(CSRC)$(S)Errors.h Tree.c $(CSRC)$(S)Omega.h ParUsage.h ARCH
 
 #}}}
 
@@ -186,7 +186,8 @@ ip.o:	$(CSRC)$(S)ip.h $(CSRC)$(S)flags.h $(CSRC)$(S)portable.h $(CSRC)$(S)ip.c A
 #}}}
 #{{{  clean RULE
 gmdclean: clean
-	rm -f *.c *.h core *.w extoccam.P extoccam.TS occam.P occam.TS occam.lalr
+	rm -f $(filter-out Tree.c Tree.h Version.c,$(wildcard *.c *.h)) \
+	    core *.w extoccam.P extoccam.TS occam.P occam.TS occam.lalr
 
 clean:  cleano
 	rm -Rf $(BIN) $(LIB)

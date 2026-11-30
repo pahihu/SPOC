@@ -24,11 +24,11 @@
 - Compiler allocation, strings, identifier interning, and sets are implemented
   in `source/c/Compiler*.c`. Keep normal build and clean targets independent
   of the historical `gmdtools/` directory.
-- The current build compiles the checked-in tree, semantic passes, and emitter
-  in `build/`. Use these files as the behavioral reference for the GMD port.
-  The historical specifications in `source/gmd/` can differ from the checked-in
-  C. The legacy `generate-c-gmd` and `gmdclean` targets overwrite or remove
-  tracked compiler sources.
+- The AST is defined in `build/TreeNodes.def` and implemented in `build/Tree.c`.
+  Keep kind IDs and shared field offsets compatible with the semantic passes.
+  The checked-in pass and emitter C remains the behavioral reference. The
+  historical specifications in `source/gmd/` can differ from that C. Legacy
+  `generate-c-gmd` and `gmdclean` can overwrite or remove the tracked passes.
 - Preserve the compiler pass order, including retyping after lowering. Check
   diagnostics, generated headers and library interfaces, and runtime results
   when changing an AST representation or pass.

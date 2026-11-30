@@ -3,7 +3,6 @@
 # include <stdio.h>
 # include "Tree.h"
 
-# define yyInline
 # ifndef NULL
 # define NULL 0L
 # endif
@@ -14,15 +13,6 @@
 # define true 1
 # endif
 
-# ifdef yyInline
-# define yyALLOC(tree, free, max, alloc, nodesize, make, ptr, kind) \
-  if ((ptr = (tree) free) >= (tree) max) ptr = alloc (); \
-  free += nodesize [kind]; \
-  ptr->yyHead.yyMark = 0; \
-  ptr->Kind = kind;
-# else
-# define yyALLOC(tree, free, max, alloc, nodesize, make, ptr, kind) ptr = make (kind);
-# endif
 
 # define yyWrite(s) (void) fputs (s, yyf)
 # define yyWriteNl (void) fputc ('\n', yyf)
@@ -5445,7 +5435,7 @@ yyL17:;
 /* line 2272 "/home/hpcc/SPOC/spoc.1.3/source/gmd/c.trafo" */
    endlab = NewLabel ();
 /* line 2273 "/home/hpcc/SPOC/spoc.1.3/source/gmd/c.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    GenCodeAltType (yyP60, endlab, yyV1);
 /* line 2274 "/home/hpcc/SPOC/spoc.1.3/source/gmd/c.trafo" */
    WriteLabel (endlab);
@@ -6850,7 +6840,7 @@ static tTree BuildRevSpecList
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kASpec)
+   yyV1 = MakeTree(kASpec);
     yyV1->ASpec.Spec = yyP90->ASpec.Spec;
     yyV1->ASpec.Next = yyP91;
    return BuildRevSpecList (yyV1, yyP90->ASpec.Next);

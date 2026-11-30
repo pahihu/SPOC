@@ -15,14 +15,14 @@
 #{{{  
 S=/
 LFLAGS=-c -d -b -v
-FULLAOPTS=-kwqtby
+
 SRC=$(SPOC)$(S)source
 TSRC=$(SRC)$(S)tables
 GSRC=$(SRC)$(S)gmd
 AST=$(GSRC)$(S)occam.ast $(GSRC)$(S)extend.ast
 TREE=$(AST) $(GSRC)$(S)pretypechk.attr $(GSRC)$(S)typechk.attr $(GSRC)$(S)cstuff.attr $(GSRC)$(S)parusage.attr 
 KEYWORDS=$(TSRC)$(S)Keywords $(TSRC)$(S)Keywords.ext $(TSRC)$(S)Keywords.udt $(TSRC)$(S)Keywords.ims
-MODULES=CoutAg Cout Transform TypeChk TypeChkAg OccamOut ParUsageAg ParUsage Parser Tree TreeFix PreTypeChkAg
+MODULES=CoutAg Cout Transform TypeChk TypeChkAg OccamOut ParUsageAg ParUsage Parser TreeFix PreTypeChkAg
 OTHERS=TokenDefs.h KeyTable.h
 
 .KEEP_STATE:
@@ -135,16 +135,6 @@ KeyTable.h:	$(TSRC)$(S)Tokens $(KEYWORDS)
 		echo "struct KeyList KeyTable[] = " >>KeyTable.h 
 		(echo "{"; cat $(KEYWORDS) | sort | sed "s/\(.*\)/  {\"\1\",KEYWORD(\1)},/") >>KeyTable.h
 		(echo "  {0,0}"; echo "};") >>KeyTable.h
-
-#}}}
-#{{{  Tree MODULE
-Tree.c:         $(TREE)
-		cat $(TREE) | cg -cmRdis $(FULLAOPTS) 
-		rm -f Tree.c.new
-		cat Tree.c | sed "s/^static FILE[ -z]*yyf[ -z]*;/extern FILE \*yyf;/"  >Tree.c.new
-		mv -f Tree.c.new Tree.c
-
-Tree.h:         Tree.c
 
 #}}}
 #{{{  TreeFix MODULE

@@ -1,0 +1,1768 @@
+/*
+ * SPOC syntax tree schema. Keep kind numbers and field layout compatible with
+ * the parser and passes. A field's third argument is its expected child kind,
+ * or 0 for an attribute. Tree-valued attributes are shared by CopyTree.
+ *
+ * TREE_NODE takes the name, id, last subtype, fields, reversible link,
+ * field moved to the end of the dump, constructor parameters and assignments.
+ * The field layout and the dump order differ for a few historical list nodes.
+ */
+#define TREE_FIELDS_SpecCounters(F, N) \
+    F(int, V1In, 0, N) \
+    F(int, V1Out, 0, N) \
+    F(int, VS, 0, N) \
+    F(int, VIn, 0, N) \
+    F(int, VOut, 0, N)
+#define TREE_FIELDS_SpecList(F, N) \
+    TREE_FIELDS_SpecCounters(F, N) \
+    F(int, DCL, 0, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(bool, AtomicSpec, 0, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+#define TREE_FIELDS_Spec(F, N) \
+    F(tPosition, Pos, 0, N) \
+    F(int, V1In, 0, N) \
+    F(int, V1Out, 0, N) \
+    F(int, VS, 0, N) \
+    F(int, VIn, 0, N) \
+    F(int, VOut, 0, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(bool, AtomicSpec, 0, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+#define TREE_FIELDS_DeclType(F, N) \
+    TREE_FIELDS_Spec(F, N) \
+    F(tTree, Type, kType, N)
+#define TREE_FIELDS_Is(F, N) \
+    TREE_FIELDS_DeclType(F, N) \
+    F(tSymbol, Sym, 0, N)
+#define TREE_FIELDS_Retypes(F, N) \
+    TREE_FIELDS_Is(F, N) \
+    F(tTree, Elemental, kElemental, N)
+#define TREE_FIELDS_AVal(F, N) \
+    TREE_FIELDS_Is(F, N) \
+    F(tTree, Expr, kExpr, N)
+#define TREE_FIELDS_DefSeqPro(F, N) \
+    TREE_FIELDS_Spec(F, N) \
+    F(tSymbol, Sym, 0, N)
+#define TREE_FIELDS_DefAProc(F, N) \
+    TREE_FIELDS_DefSeqPro(F, N) \
+    F(tTree, Formals, kFormals, N) \
+    F(tUsage, U, 0, N) \
+    F(tChain, CGNext, 0, N)
+#define TREE_FIELDS_DefAFunc(F, N) \
+    TREE_FIELDS_DefSeqPro(F, N) \
+    F(tTree, TypeList, kTypeList, N) \
+    F(tTree, Formals, kFormals, N) \
+    F(tUsage, U, 0, N) \
+    F(tChain, CGNext, 0, N)
+#define TREE_FIELDS_VariableCounters(F, N) \
+    F(int, V1In, 0, N) \
+    F(int, V1Out, 0, N) \
+    F(int, VIn, 0, N) \
+    F(int, VOut, 0, N)
+#define TREE_FIELDS_Formals(F, N) \
+    TREE_FIELDS_VariableCounters(F, N) \
+    F(bool, InPrototype, 0, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(bool, AtomicSpec, 0, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+#define TREE_FIELDS_Type(F, N) \
+    TREE_FIELDS_VariableCounters(F, N) \
+    F(int, D, 0, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+#define TREE_FIELDS_UserInt(F, N) \
+    TREE_FIELDS_Type(F, N) \
+    F(tPosition, Pos, 0, N) \
+    F(tSymbol, Sym, 0, N)
+#define TREE_FIELDS_UserStructTypes(F, N) \
+    TREE_FIELDS_UserInt(F, N) \
+    F(tTree, FieldList, kFieldList, N)
+#define TREE_FIELDS_Protocol(F, N) \
+    F(tPosition, Pos, 0, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+#define TREE_FIELDS_ExprTypes(F, N) \
+    F(tPosition, Pos, 0, N) \
+    F(tType, DefType, 0, N) \
+    F(tType, FLIn, 0, N) \
+    F(tType, FLOut, 0, N) \
+    F(int, V1In, 0, N) \
+    F(int, V1Out, 0, N) \
+    F(tType, SynType, 0, N) \
+    F(tType, InhType, 0, N)
+#define TREE_FIELDS_Expr(F, N) \
+    TREE_FIELDS_ExprTypes(F, N) \
+    F(int, VIn, 0, N) \
+    F(int, VOut, 0, N) \
+    F(bool, C, 0, N) \
+    F(tValue, CV, 0, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N) \
+    F(bool, LV, 0, N)
+#define TREE_FIELDS_MostPos(F, N) \
+    TREE_FIELDS_Expr(F, N) \
+    F(tTree, Type, kType, N)
+#define TREE_FIELDS_Convert(F, N) \
+    TREE_FIELDS_MostPos(F, N) \
+    F(tTree, Expr, kExpr, N)
+#define TREE_FIELDS_StringElement(F, N) \
+    TREE_FIELDS_Expr(F, N) \
+    F(tConstArray, CA, 0, N) \
+    F(bool, SE, 0, N)
+#define TREE_FIELDS_Elemental(F, N) \
+    TREE_FIELDS_ExprTypes(F, N) \
+    F(int, W, 0, N) \
+    F(int, VIn, 0, N) \
+    F(int, VOut, 0, N) \
+    F(bool, C, 0, N) \
+    F(tValue, CV, 0, N) \
+    F(tConstArray, CA, 0, N) \
+    F(tUsage, U, 0, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N) \
+    F(bool, LV, 0, N) \
+    F(bool, SE, 0, N) \
+    F(tTree, RVL, 0, N)
+#define TREE_FIELDS_ElementAccess(F, N) \
+    TREE_FIELDS_Elemental(F, N) \
+    F(tTree, Next, kElement, N)
+#define TREE_FIELDS_ExprList(F, N) \
+    F(tType, DefType, 0, N) \
+    F(tType, FLIn, 0, N) \
+    F(tType, FLOut, 0, N) \
+    F(int, V1In, 0, N) \
+    F(int, V1Out, 0, N) \
+    F(tType, SynType, 0, N) \
+    F(tType, InhType, 0, N) \
+    F(int, VIn, 0, N) \
+    F(int, VOut, 0, N) \
+    F(bool, C, 0, N) \
+    F(bool, TR, 0, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N) \
+    F(bool, PAR, 0, N) \
+    F(bool, LV, 0, N)
+#define TREE_FIELDS_Process(F, N) \
+    F(tPosition, Pos, 0, N) \
+    F(tTree, SpecList, kSpecList, N) \
+    F(int, V1In, 0, N) \
+    F(int, V1Out, 0, N) \
+    F(int, VS, 0, N) \
+    F(int, VIn, 0, N) \
+    F(int, VOut, 0, N) \
+    F(bool, ATOMIC, 0, N) \
+    F(int, SLC, 0, N) \
+    F(bool, TLA, 0, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+#define TREE_FIELDS_AltType(F, N) \
+    TREE_FIELDS_Process(F, N) \
+    F(bool, Pri, 0, N) \
+    F(int, ARC, 0, N)
+#define TREE_FIELDS_ParType(F, N) \
+    TREE_FIELDS_Process(F, N) \
+    F(tParType, PType, 0, N)
+#define TREE_FIELDS_IfType(F, N) \
+    TREE_FIELDS_Process(F, N) \
+    F(tChoiceList, BackChoiceList, 0, N) \
+    F(tIfType, BackIfType, 0, N)
+#define TREE_FIELDS_Input(F, N) \
+    TREE_FIELDS_Process(F, N) \
+    F(tTree, Element, kElement, N)
+#define TREE_FIELDS_AltList(F, N) \
+    TREE_FIELDS_SpecCounters(F, N) \
+    F(int, SLC, 0, N) \
+    F(int, ARC, 0, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+#define TREE_FIELDS_AnAlts(F, N) \
+    TREE_FIELDS_AltList(F, N) \
+    F(tTree, SpecList, kSpecList, N) \
+    F(tTree, Next, kAltList, N)
+#define TREE_FIELDS_Guard(F, N) \
+    F(tPosition, Pos, 0, N) \
+    F(tTree, Expr, kExpr, N) \
+    F(int, V1In, 0, N) \
+    F(int, V1Out, 0, N) \
+    F(int, VS, 0, N) \
+    F(int, VIn, 0, N) \
+    F(int, VOut, 0, N) \
+    F(int, SLC, 0, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+#define TREE_FIELDS_ChoiceList(F, N) \
+    F(tType, DefType, 0, N) \
+    F(int, V1In, 0, N) \
+    F(int, V1Out, 0, N) \
+    F(tType, SynType, 0, N) \
+    F(tType, InhType, 0, N) \
+    F(int, VS, 0, N) \
+    F(int, VIn, 0, N) \
+    F(int, VOut, 0, N) \
+    F(bool, ATOMIC, 0, N) \
+    F(int, SLC, 0, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+#define TREE_FIELDS_AChoices(F, N) \
+    TREE_FIELDS_ChoiceList(F, N) \
+    F(tTree, SpecList, kSpecList, N) \
+    F(tTree, Next, kChoiceList, N)
+#define TREE_FIELDS_ProcList(F, N) \
+    TREE_FIELDS_SpecCounters(F, N) \
+    F(bool, ATOMIC, 0, N) \
+    F(int, SLC, 0, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N) \
+    F(bool, PAR, 0, N) \
+    F(tPosition, Pos, 0, N)
+#define TREE_FIELDS_CaseList(F, N) \
+    F(tType, FLIn, 0, N) \
+    F(tType, FLOut, 0, N) \
+    F(int, V1In, 0, N) \
+    F(int, V1Out, 0, N) \
+    F(tType, InhType, 0, N) \
+    F(int, VS, 0, N) \
+    F(int, VIn, 0, N) \
+    F(int, VOut, 0, N) \
+    F(int, SLC, 0, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+
+#define TREE_FIELDS_NODE_Start(F, N) \
+    F(tTree, Process, kProcess, N) \
+    F(tChain, CGNext, 0, N) \
+    F(tSymbol, OuterProc, 0, N)
+TREE_NODE(Start, 1, Start, TREE_FIELDS_NODE_Start, NO_FIELD, Process,
+          (tTree pProcess),
+          (node->Start.Process = pProcess;))
+
+#undef TREE_FIELDS_NODE_Start
+TREE_NODE(SpecList, 2, ASpec, TREE_FIELDS_SpecList, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(NoSpec, 3, NoSpec, TREE_FIELDS_SpecList, NO_FIELD, NO_FIELD, (void), ())
+
+#define TREE_FIELDS_NODE_ASpec(F, N) \
+    TREE_FIELDS_SpecList(F, N) \
+    F(tTree, Spec, kSpec, N) \
+    F(tTree, Next, kSpecList, N)
+TREE_NODE(ASpec, 4, ASpec, TREE_FIELDS_NODE_ASpec, Next, NO_FIELD,
+          (tTree pSpec, tTree pNext),
+          (node->ASpec.Spec = pSpec; node->ASpec.Next = pNext;))
+
+#undef TREE_FIELDS_NODE_ASpec
+TREE_NODE(Spec, 5, ParFrame, TREE_FIELDS_Spec, NO_FIELD, NO_FIELD,
+          (tPosition pPos),
+          (node->Spec.Pos = pPos;))
+
+TREE_NODE(DeclType, 6, DeclType, TREE_FIELDS_DeclType, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType),
+          (node->DeclType.Pos = pPos; node->DeclType.Type = pType;))
+
+#define TREE_FIELDS_NODE_Decl(F, N) \
+    TREE_FIELDS_DeclType(F, N) \
+    F(tTree, IdList, kIdList, N)
+TREE_NODE(Decl, 7, Decl, TREE_FIELDS_NODE_Decl, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType, tTree pIdList),
+          (node->Decl.Pos = pPos; node->Decl.Type = pType; node->Decl.IdList = pIdList;))
+
+#undef TREE_FIELDS_NODE_Decl
+#define TREE_FIELDS_NODE_Is(F, N) \
+    TREE_FIELDS_Retypes(F, N) \
+    F(tUsage, U, 0, N)
+TREE_NODE(Is, 8, Is, TREE_FIELDS_NODE_Is, NO_FIELD, Elemental,
+          (tPosition pPos, tTree pType, tSymbol pSym, tTree pElemental),
+          (node->Is.Pos = pPos;
+           node->Is.Type = pType;
+           node->Is.Sym = pSym;
+           node->Is.Elemental = pElemental;))
+
+#undef TREE_FIELDS_NODE_Is
+TREE_NODE(AVal, 9, ValReshapes, TREE_FIELDS_AVal, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType, tSymbol pSym, tTree pExpr),
+          (node->AVal.Pos = pPos;
+           node->AVal.Type = pType;
+           node->AVal.Sym = pSym;
+           node->AVal.Expr = pExpr;))
+
+TREE_NODE(Val, 10, Val, TREE_FIELDS_AVal, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType, tSymbol pSym, tTree pExpr),
+          (node->Val.Pos = pPos; node->Val.Type = pType; node->Val.Sym = pSym; node->Val.Expr = pExpr;))
+
+TREE_NODE(ValRetypes, 11, ValReshapes, TREE_FIELDS_AVal, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType, tSymbol pSym, tTree pExpr),
+          (node->ValRetypes.Pos = pPos;
+           node->ValRetypes.Type = pType;
+           node->ValRetypes.Sym = pSym;
+           node->ValRetypes.Expr = pExpr;))
+
+TREE_NODE(ValReshapes, 12, ValReshapes, TREE_FIELDS_AVal, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType, tSymbol pSym, tTree pExpr),
+          (node->ValReshapes.Pos = pPos;
+           node->ValReshapes.Type = pType;
+           node->ValReshapes.Sym = pSym;
+           node->ValReshapes.Expr = pExpr;))
+
+TREE_NODE(Retypes, 13, Reshapes, TREE_FIELDS_Retypes, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType, tSymbol pSym, tTree pElemental),
+          (node->Retypes.Pos = pPos;
+           node->Retypes.Type = pType;
+           node->Retypes.Sym = pSym;
+           node->Retypes.Elemental = pElemental;))
+
+TREE_NODE(Reshapes, 14, Reshapes, TREE_FIELDS_Retypes, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType, tSymbol pSym, tTree pElemental),
+          (node->Reshapes.Pos = pPos;
+           node->Reshapes.Type = pType;
+           node->Reshapes.Sym = pSym;
+           node->Reshapes.Elemental = pElemental;))
+
+TREE_NODE(DefAPro, 15, DefTagPro, TREE_FIELDS_Spec, NO_FIELD, NO_FIELD,
+          (tPosition pPos),
+          (node->DefAPro.Pos = pPos;))
+
+#define TREE_FIELDS_NODE_DefSeqPro(F, N) \
+    TREE_FIELDS_DefSeqPro(F, N) \
+    F(tTree, SeqProList, kSeqProList, N)
+TREE_NODE(DefSeqPro, 16, DefSeqPro, TREE_FIELDS_NODE_DefSeqPro, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym, tTree pSeqProList),
+          (node->DefSeqPro.Pos = pPos;
+           node->DefSeqPro.Sym = pSym;
+           node->DefSeqPro.SeqProList = pSeqProList;))
+
+#undef TREE_FIELDS_NODE_DefSeqPro
+#define TREE_FIELDS_NODE_DefTagPro(F, N) \
+    TREE_FIELDS_DefSeqPro(F, N) \
+    F(tTree, TagProList, kTagProList, N)
+TREE_NODE(DefTagPro, 17, DefTagPro, TREE_FIELDS_NODE_DefTagPro, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym, tTree pTagProList),
+          (node->DefTagPro.Pos = pPos;
+           node->DefTagPro.Sym = pSym;
+           node->DefTagPro.TagProList = pTagProList;))
+
+#undef TREE_FIELDS_NODE_DefTagPro
+TREE_NODE(DefAProc, 18, PrototypeProc, TREE_FIELDS_DefAProc, NO_FIELD, Formals,
+          (tPosition pPos, tSymbol pSym, tTree pFormals),
+          (node->DefAProc.Pos = pPos; node->DefAProc.Sym = pSym; node->DefAProc.Formals = pFormals;))
+
+#define TREE_FIELDS_NODE_DefProc(F, N) \
+    TREE_FIELDS_DefAProc(F, N) \
+    F(tTree, Process, kProcess, N) \
+    F(bool, ATOMIC, 0, N) \
+    F(bool, isPar, 0, N)
+TREE_NODE(DefProc, 19, InlineDefProc, TREE_FIELDS_NODE_DefProc, NO_FIELD, Process,
+          (tPosition pPos, tSymbol pSym, tTree pFormals, tTree pProcess),
+          (node->DefProc.Pos = pPos;
+           node->DefProc.Sym = pSym;
+           node->DefProc.Formals = pFormals;
+           node->DefProc.Process = pProcess;))
+
+#undef TREE_FIELDS_NODE_DefProc
+#define TREE_FIELDS_NODE_InlineDefProc(F, N) \
+    TREE_FIELDS_DefAProc(F, N) \
+    F(tTree, Process, kProcess, N) \
+    F(bool, ATOMIC, 0, N) \
+    F(bool, isPar, 0, N)
+TREE_NODE(InlineDefProc, 20, InlineDefProc, TREE_FIELDS_NODE_InlineDefProc, NO_FIELD, Process,
+          (tPosition pPos, tSymbol pSym, tTree pFormals, tTree pProcess),
+          (node->InlineDefProc.Pos = pPos;
+           node->InlineDefProc.Sym = pSym;
+           node->InlineDefProc.Formals = pFormals;
+           node->InlineDefProc.Process = pProcess;))
+
+#undef TREE_FIELDS_NODE_InlineDefProc
+#define TREE_FIELDS_NODE_PrototypeProc(F, N) \
+    TREE_FIELDS_DefAProc(F, N) \
+    F(tIdent, Module, 0, N) \
+    F(tLang, Lang, 0, N)
+TREE_NODE(PrototypeProc, 21, PrototypeProc, TREE_FIELDS_NODE_PrototypeProc, NO_FIELD, Formals,
+          (tPosition pPos, tSymbol pSym, tTree pFormals, tIdent pModule, tLang pLang),
+          (node->PrototypeProc.Pos = pPos;
+           node->PrototypeProc.Sym = pSym;
+           node->PrototypeProc.Formals = pFormals;
+           node->PrototypeProc.Module = pModule;
+           node->PrototypeProc.Lang = pLang;))
+
+#undef TREE_FIELDS_NODE_PrototypeProc
+TREE_NODE(DefAFunc, 22, PrototypeFunc, TREE_FIELDS_DefAFunc, NO_FIELD, Formals,
+          (tPosition pPos, tSymbol pSym, tTree pTypeList, tTree pFormals),
+          (node->DefAFunc.Pos = pPos;
+           node->DefAFunc.Sym = pSym;
+           node->DefAFunc.TypeList = pTypeList;
+           node->DefAFunc.Formals = pFormals;))
+
+#define TREE_FIELDS_NODE_DefFunc(F, N) \
+    TREE_FIELDS_DefAFunc(F, N) \
+    F(tTree, Valof, kValof, N) \
+    F(bool, ATOMIC, 0, N)
+TREE_NODE(DefFunc, 23, InlineDefFunc, TREE_FIELDS_NODE_DefFunc, NO_FIELD, Valof,
+          (tPosition pPos, tSymbol pSym, tTree pTypeList, tTree pFormals, tTree pValof),
+          (node->DefFunc.Pos = pPos;
+           node->DefFunc.Sym = pSym;
+           node->DefFunc.TypeList = pTypeList;
+           node->DefFunc.Formals = pFormals;
+           node->DefFunc.Valof = pValof;))
+
+#undef TREE_FIELDS_NODE_DefFunc
+#define TREE_FIELDS_NODE_InlineDefFunc(F, N) \
+    TREE_FIELDS_DefAFunc(F, N) \
+    F(tTree, Valof, kValof, N) \
+    F(bool, ATOMIC, 0, N)
+TREE_NODE(InlineDefFunc, 24, InlineDefFunc, TREE_FIELDS_NODE_InlineDefFunc, NO_FIELD, Valof,
+          (tPosition pPos, tSymbol pSym, tTree pTypeList, tTree pFormals, tTree pValof),
+          (node->InlineDefFunc.Pos = pPos;
+           node->InlineDefFunc.Sym = pSym;
+           node->InlineDefFunc.TypeList = pTypeList;
+           node->InlineDefFunc.Formals = pFormals;
+           node->InlineDefFunc.Valof = pValof;))
+
+#undef TREE_FIELDS_NODE_InlineDefFunc
+#define TREE_FIELDS_NODE_DefIsFunc(F, N) \
+    TREE_FIELDS_DefAFunc(F, N) \
+    F(tTree, ExprList, kExprList, N) \
+    F(bool, ATOMIC, 0, N)
+TREE_NODE(DefIsFunc, 25, InlineDefIsFunc, TREE_FIELDS_NODE_DefIsFunc, NO_FIELD, ExprList,
+          (tPosition pPos, tSymbol pSym, tTree pTypeList, tTree pFormals, tTree pExprList),
+          (node->DefIsFunc.Pos = pPos;
+           node->DefIsFunc.Sym = pSym;
+           node->DefIsFunc.TypeList = pTypeList;
+           node->DefIsFunc.Formals = pFormals;
+           node->DefIsFunc.ExprList = pExprList;))
+
+#undef TREE_FIELDS_NODE_DefIsFunc
+#define TREE_FIELDS_NODE_InlineDefIsFunc(F, N) \
+    TREE_FIELDS_DefAFunc(F, N) \
+    F(tTree, ExprList, kExprList, N) \
+    F(bool, ATOMIC, 0, N)
+TREE_NODE(InlineDefIsFunc, 26, InlineDefIsFunc, TREE_FIELDS_NODE_InlineDefIsFunc, NO_FIELD, ExprList,
+          (tPosition pPos, tSymbol pSym, tTree pTypeList, tTree pFormals, tTree pExprList),
+          (node->InlineDefIsFunc.Pos = pPos;
+           node->InlineDefIsFunc.Sym = pSym;
+           node->InlineDefIsFunc.TypeList = pTypeList;
+           node->InlineDefIsFunc.Formals = pFormals;
+           node->InlineDefIsFunc.ExprList = pExprList;))
+
+#undef TREE_FIELDS_NODE_InlineDefIsFunc
+#define TREE_FIELDS_NODE_PrototypeFunc(F, N) \
+    TREE_FIELDS_DefAFunc(F, N) \
+    F(tIdent, Module, 0, N) \
+    F(tLang, Lang, 0, N)
+TREE_NODE(PrototypeFunc, 27, PrototypeFunc, TREE_FIELDS_NODE_PrototypeFunc, NO_FIELD, Formals,
+          (tPosition pPos, tSymbol pSym, tTree pTypeList, tTree pFormals, tIdent pModule, tLang pLang),
+          (node->PrototypeFunc.Pos = pPos;
+           node->PrototypeFunc.Sym = pSym;
+           node->PrototypeFunc.TypeList = pTypeList;
+           node->PrototypeFunc.Formals = pFormals;
+           node->PrototypeFunc.Module = pModule;
+           node->PrototypeFunc.Lang = pLang;))
+
+#undef TREE_FIELDS_NODE_PrototypeFunc
+TREE_NODE(NullSpec, 28, NullSpec, TREE_FIELDS_Spec, NO_FIELD, NO_FIELD,
+          (tPosition pPos),
+          (node->NullSpec.Pos = pPos;))
+
+#define TREE_FIELDS_NODE_HCode(F, N) \
+    TREE_FIELDS_Spec(F, N) \
+    F(tStringRef, Code, 0, N) \
+    F(tSymbol, Scope, 0, N) \
+    F(tChain, CGNext, 0, N)
+TREE_NODE(HCode, 29, HCode, TREE_FIELDS_NODE_HCode, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tStringRef pCode, tSymbol pScope),
+          (node->HCode.Pos = pPos; node->HCode.Code = pCode; node->HCode.Scope = pScope;))
+
+#undef TREE_FIELDS_NODE_HCode
+#define TREE_FIELDS_NODE_CallFrame(F, N) \
+    TREE_FIELDS_Spec(F, N) \
+    F(tIdent, Id, 0, N) \
+    F(tSymbol, Sym, 0, N)
+TREE_NODE(CallFrame, 30, CallFrame, TREE_FIELDS_NODE_CallFrame, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tIdent pId, tSymbol pSym),
+          (node->CallFrame.Pos = pPos; node->CallFrame.Id = pId; node->CallFrame.Sym = pSym;))
+
+#undef TREE_FIELDS_NODE_CallFrame
+#define TREE_FIELDS_NODE_ParFrame(F, N) \
+    TREE_FIELDS_Spec(F, N) \
+    F(tIdent, TId, 0, N) \
+    F(tIdent, FId, 0, N) \
+    F(tSymbol, Sym, 0, N) \
+    F(int, Rep, 0, N)
+TREE_NODE(ParFrame, 31, ParFrame, TREE_FIELDS_NODE_ParFrame, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tIdent pTId, tIdent pFId, tSymbol pSym, int pRep),
+          (node->ParFrame.Pos = pPos;
+           node->ParFrame.TId = pTId;
+           node->ParFrame.FId = pFId;
+           node->ParFrame.Sym = pSym;
+           node->ParFrame.Rep = pRep;))
+
+#undef TREE_FIELDS_NODE_ParFrame
+TREE_NODE(Formals, 32, AFormal, TREE_FIELDS_Formals, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(NoFormal, 33, NoFormals, TREE_FIELDS_Formals, NO_FIELD, NO_FIELD, (void), ())
+
+#define TREE_FIELDS_NODE_NoFormals(F, N) \
+    TREE_FIELDS_Formals(F, N) \
+    F(tSymbol, Sym, 0, N)
+TREE_NODE(NoFormals, 34, NoFormals, TREE_FIELDS_NODE_NoFormals, NO_FIELD, NO_FIELD,
+          (tSymbol pSym),
+          (node->NoFormals.Sym = pSym;))
+
+#undef TREE_FIELDS_NODE_NoFormals
+#define TREE_FIELDS_NODE_AFormal(F, N) \
+    TREE_FIELDS_Formals(F, N) \
+    F(tTree, Next, kFormals, N) \
+    F(tPosition, Pos, 0, N) \
+    F(tTree, By, kBy, N) \
+    F(tTree, Type, kType, N) \
+    F(tSymbol, Sym, 0, N) \
+    F(tUsage, U, 0, N)
+TREE_NODE(AFormal, 35, AFormal, TREE_FIELDS_NODE_AFormal, NO_FIELD, Type,
+          (tTree pNext, tPosition pPos, tTree pBy, tTree pType, tSymbol pSym),
+          (node->AFormal.Next = pNext;
+           node->AFormal.Pos = pPos;
+           node->AFormal.By = pBy;
+           node->AFormal.Type = pType;
+           node->AFormal.Sym = pSym;))
+
+#undef TREE_FIELDS_NODE_AFormal
+#define TREE_FIELDS_NODE_Replicator(F, N) \
+    F(tSymbol, Sym, 0, N) \
+    F(tTree, From, kExpr, N) \
+    F(tTree, For, kExpr, N) \
+    F(int, V1In, 0, N) \
+    F(int, V1Out, 0, N) \
+    F(int, VIn, 0, N) \
+    F(int, VOut, 0, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(bool, AtomicSpec, 0, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N) \
+    F(bool, SE, 0, N) \
+    F(pLinExpr, FromLE, 0, N) \
+    F(pLinExpr, ForLE, 0, N)
+TREE_NODE(Replicator, 36, Replicator, TREE_FIELDS_NODE_Replicator, NO_FIELD, For,
+          (tSymbol pSym, tTree pFrom, tTree pFor),
+          (node->Replicator.Sym = pSym; node->Replicator.From = pFrom; node->Replicator.For = pFor;))
+
+#undef TREE_FIELDS_NODE_Replicator
+#define TREE_FIELDS_NODE_TagProList(F, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+TREE_NODE(TagProList, 37, ATagPro, TREE_FIELDS_NODE_TagProList, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_TagProList
+#define TREE_FIELDS_NODE_NoTagPro(F, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+TREE_NODE(NoTagPro, 38, NoTagPro, TREE_FIELDS_NODE_NoTagPro, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_NoTagPro
+#define TREE_FIELDS_NODE_ATagPro(F, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N) \
+    F(tTree, Next, kTagProList, N) \
+    F(tSymbol, Sym, 0, N) \
+    F(tTree, SeqProList, kSeqProList, N)
+TREE_NODE(ATagPro, 39, ATagPro, TREE_FIELDS_NODE_ATagPro, Next, Next,
+          (tTree pNext, tSymbol pSym, tTree pSeqProList),
+          (node->ATagPro.Next = pNext;
+           node->ATagPro.Sym = pSym;
+           node->ATagPro.SeqProList = pSeqProList;))
+
+#undef TREE_FIELDS_NODE_ATagPro
+#define TREE_FIELDS_NODE_By(F, N)
+TREE_NODE(By, 40, ByUndef, TREE_FIELDS_NODE_By, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_By
+#define TREE_FIELDS_NODE_ByVal(F, N)
+TREE_NODE(ByVal, 41, ByVal, TREE_FIELDS_NODE_ByVal, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_ByVal
+#define TREE_FIELDS_NODE_ByRef(F, N)
+TREE_NODE(ByRef, 42, ByRef, TREE_FIELDS_NODE_ByRef, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_ByRef
+#define TREE_FIELDS_NODE_ByUndef(F, N)
+TREE_NODE(ByUndef, 43, ByUndef, TREE_FIELDS_NODE_ByUndef, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_ByUndef
+#define TREE_FIELDS_NODE_IdList(F, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(bool, AtomicSpec, 0, N)
+TREE_NODE(IdList, 44, AnId, TREE_FIELDS_NODE_IdList, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_IdList
+#define TREE_FIELDS_NODE_NoId(F, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(bool, AtomicSpec, 0, N)
+TREE_NODE(NoId, 45, NoId, TREE_FIELDS_NODE_NoId, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_NoId
+#define TREE_FIELDS_NODE_AnId(F, N) \
+    F(tSymbol, Parent, 0, N) \
+    F(bool, AtomicSpec, 0, N) \
+    F(tTree, Next, kIdList, N) \
+    F(tSymbol, Sym, 0, N) \
+    F(tUsage, U, 0, N)
+TREE_NODE(AnId, 46, AnId, TREE_FIELDS_NODE_AnId, Next, Next,
+          (tTree pNext, tSymbol pSym),
+          (node->AnId.Next = pNext; node->AnId.Sym = pSym;))
+
+#undef TREE_FIELDS_NODE_AnId
+TREE_NODE(Type, 47, AType, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+#define TREE_FIELDS_NODE_Array(F, N) \
+    TREE_FIELDS_Type(F, N) \
+    F(tTree, Expr, kExpr, N) \
+    F(tTree, Type, kType, N) \
+    F(bool, SE, 0, N) \
+    F(pLinExpr, LE, 0, N)
+TREE_NODE(Array, 48, UserArray, TREE_FIELDS_NODE_Array, NO_FIELD, Type,
+          (tTree pExpr, tTree pType),
+          (node->Array.Expr = pExpr; node->Array.Type = pType;))
+
+#undef TREE_FIELDS_NODE_Array
+#define TREE_FIELDS_NODE_UserArray(F, N) \
+    TREE_FIELDS_Type(F, N) \
+    F(tTree, Expr, kExpr, N) \
+    F(tTree, Type, kType, N) \
+    F(bool, SE, 0, N) \
+    F(pLinExpr, LE, 0, N) \
+    F(tPosition, Pos, 0, N) \
+    F(tSymbol, Sym, 0, N)
+TREE_NODE(UserArray, 49, UserArray, TREE_FIELDS_NODE_UserArray, NO_FIELD, Type,
+          (tTree pExpr, tTree pType, tPosition pPos, tSymbol pSym),
+          (node->UserArray.Expr = pExpr;
+           node->UserArray.Type = pType;
+           node->UserArray.Pos = pPos;
+           node->UserArray.Sym = pSym;))
+
+#undef TREE_FIELDS_NODE_UserArray
+#define TREE_FIELDS_NODE_Chan(F, N) \
+    TREE_FIELDS_Type(F, N) \
+    F(tTree, Protocol, kProtocol, N)
+TREE_NODE(Chan, 50, Chan, TREE_FIELDS_NODE_Chan, NO_FIELD, NO_FIELD,
+          (tTree pProtocol),
+          (node->Chan.Protocol = pProtocol;))
+
+#undef TREE_FIELDS_NODE_Chan
+TREE_NODE(Timer, 51, Timer, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(Untyped, 52, UntypedHex, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(UntypedByte, 53, UntypedByte, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(UntypedReal, 54, UntypedReal, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(UntypedInteger, 55, UntypedHex, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(UntypedInt, 56, UntypedInt, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(UntypedHex, 57, UntypedHex, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(Primitive, 58, UserBool, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(Numeric, 59, UserReal64, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(Integer, 60, UserInt64, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(Int, 61, UserInt, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(UserInt, 62, UserInt, TREE_FIELDS_UserInt, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym),
+          (node->UserInt.Pos = pPos; node->UserInt.Sym = pSym;))
+
+TREE_NODE(Int16, 63, UserInt16, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(UserInt16, 64, UserInt16, TREE_FIELDS_UserInt, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym),
+          (node->UserInt16.Pos = pPos; node->UserInt16.Sym = pSym;))
+
+TREE_NODE(Int32, 65, UserInt32, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(UserInt32, 66, UserInt32, TREE_FIELDS_UserInt, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym),
+          (node->UserInt32.Pos = pPos; node->UserInt32.Sym = pSym;))
+
+TREE_NODE(Int64, 67, UserInt64, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(UserInt64, 68, UserInt64, TREE_FIELDS_UserInt, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym),
+          (node->UserInt64.Pos = pPos; node->UserInt64.Sym = pSym;))
+
+TREE_NODE(Real, 69, UserReal64, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(Real32, 70, UserReal32, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(UserReal32, 71, UserReal32, TREE_FIELDS_UserInt, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym),
+          (node->UserReal32.Pos = pPos; node->UserReal32.Sym = pSym;))
+
+TREE_NODE(Real64, 72, UserReal64, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(UserReal64, 73, UserReal64, TREE_FIELDS_UserInt, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym),
+          (node->UserReal64.Pos = pPos; node->UserReal64.Sym = pSym;))
+
+TREE_NODE(Byte, 74, UserByte, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(UserByte, 75, UserByte, TREE_FIELDS_UserInt, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym),
+          (node->UserByte.Pos = pPos; node->UserByte.Sym = pSym;))
+
+TREE_NODE(Bool, 76, UserBool, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(UserBool, 77, UserBool, TREE_FIELDS_UserInt, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym),
+          (node->UserBool.Pos = pPos; node->UserBool.Sym = pSym;))
+
+TREE_NODE(UserStructTypes, 78, UserChanRecord, TREE_FIELDS_UserStructTypes, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym, tTree pFieldList),
+          (node->UserStructTypes.Pos = pPos;
+           node->UserStructTypes.Sym = pSym;
+           node->UserStructTypes.FieldList = pFieldList;))
+
+TREE_NODE(UserDataTypes, 79, UserUnion, TREE_FIELDS_UserStructTypes, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym, tTree pFieldList),
+          (node->UserDataTypes.Pos = pPos;
+           node->UserDataTypes.Sym = pSym;
+           node->UserDataTypes.FieldList = pFieldList;))
+
+TREE_NODE(UserRecord, 80, UserRecord, TREE_FIELDS_UserStructTypes, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym, tTree pFieldList),
+          (node->UserRecord.Pos = pPos;
+           node->UserRecord.Sym = pSym;
+           node->UserRecord.FieldList = pFieldList;))
+
+TREE_NODE(UserPackedRecord, 81, UserPackedRecord, TREE_FIELDS_UserStructTypes, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym, tTree pFieldList),
+          (node->UserPackedRecord.Pos = pPos;
+           node->UserPackedRecord.Sym = pSym;
+           node->UserPackedRecord.FieldList = pFieldList;))
+
+TREE_NODE(UserUnion, 82, UserUnion, TREE_FIELDS_UserStructTypes, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym, tTree pFieldList),
+          (node->UserUnion.Pos = pPos;
+           node->UserUnion.Sym = pSym;
+           node->UserUnion.FieldList = pFieldList;))
+
+TREE_NODE(UserChanRecord, 83, UserChanRecord, TREE_FIELDS_UserStructTypes, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym, tTree pFieldList),
+          (node->UserChanRecord.Pos = pPos;
+           node->UserChanRecord.Sym = pSym;
+           node->UserChanRecord.FieldList = pFieldList;))
+
+TREE_NODE(TypeList, 84, AType, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(NoType, 85, NoType, TREE_FIELDS_Type, NO_FIELD, NO_FIELD, (void), ())
+
+#define TREE_FIELDS_NODE_AType(F, N) \
+    TREE_FIELDS_Type(F, N) \
+    F(tTree, Next, kTypeList, N) \
+    F(tTree, Type, kType, N)
+TREE_NODE(AType, 86, AType, TREE_FIELDS_NODE_AType, Next, Next,
+          (tTree pNext, tTree pType),
+          (node->AType.Next = pNext; node->AType.Type = pType;))
+
+#undef TREE_FIELDS_NODE_AType
+#define TREE_FIELDS_NODE_FieldList(F, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+TREE_NODE(FieldList, 87, AField, TREE_FIELDS_NODE_FieldList, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_FieldList
+#define TREE_FIELDS_NODE_NoField(F, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+TREE_NODE(NoField, 88, NoField, TREE_FIELDS_NODE_NoField, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_NoField
+#define TREE_FIELDS_NODE_AField(F, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N) \
+    F(tTree, Next, kFieldList, N) \
+    F(tSymbol, Sym, 0, N) \
+    F(tTree, Type, kType, N)
+TREE_NODE(AField, 89, AField, TREE_FIELDS_NODE_AField, Next, Next,
+          (tTree pNext, tSymbol pSym, tTree pType),
+          (node->AField.Next = pNext; node->AField.Sym = pSym; node->AField.Type = pType;))
+
+#undef TREE_FIELDS_NODE_AField
+TREE_NODE(Protocol, 90, Counted, TREE_FIELDS_Protocol, NO_FIELD, NO_FIELD,
+          (tPosition pPos),
+          (node->Protocol.Pos = pPos;))
+
+TREE_NODE(Any, 91, Any, TREE_FIELDS_Protocol, NO_FIELD, NO_FIELD,
+          (tPosition pPos),
+          (node->Any.Pos = pPos;))
+
+#define TREE_FIELDS_NODE_Named(F, N) \
+    TREE_FIELDS_Protocol(F, N) \
+    F(tSymbol, Sym, 0, N)
+TREE_NODE(Named, 92, Named, TREE_FIELDS_NODE_Named, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym),
+          (node->Named.Pos = pPos; node->Named.Sym = pSym;))
+
+#undef TREE_FIELDS_NODE_Named
+#define TREE_FIELDS_NODE_Simple(F, N) \
+    TREE_FIELDS_Protocol(F, N) \
+    F(tTree, Type, kType, N)
+TREE_NODE(Simple, 93, Simple, TREE_FIELDS_NODE_Simple, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType),
+          (node->Simple.Pos = pPos; node->Simple.Type = pType;))
+
+#undef TREE_FIELDS_NODE_Simple
+#define TREE_FIELDS_NODE_Counted(F, N) \
+    TREE_FIELDS_Protocol(F, N) \
+    F(tTree, Length, kType, N) \
+    F(tTree, Type, kType, N)
+TREE_NODE(Counted, 94, Counted, TREE_FIELDS_NODE_Counted, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pLength, tTree pType),
+          (node->Counted.Pos = pPos; node->Counted.Length = pLength; node->Counted.Type = pType;))
+
+#undef TREE_FIELDS_NODE_Counted
+#define TREE_FIELDS_NODE_SeqProList(F, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+TREE_NODE(SeqProList, 95, ASeqPro, TREE_FIELDS_NODE_SeqProList, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_SeqProList
+#define TREE_FIELDS_NODE_NoSeqPro(F, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N)
+TREE_NODE(NoSeqPro, 96, NoSeqPro, TREE_FIELDS_NODE_NoSeqPro, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_NoSeqPro
+#define TREE_FIELDS_NODE_ASeqPro(F, N) \
+    F(tParUsage, PUIn, 0, N) \
+    F(tParUsage, PUOut, 0, N) \
+    F(tTree, Next, kSeqProList, N) \
+    F(tTree, Protocol, kProtocol, N)
+TREE_NODE(ASeqPro, 97, ASeqPro, TREE_FIELDS_NODE_ASeqPro, Next, Next,
+          (tTree pNext, tTree pProtocol),
+          (node->ASeqPro.Next = pNext; node->ASeqPro.Protocol = pProtocol;))
+
+#undef TREE_FIELDS_NODE_ASeqPro
+TREE_NODE(Expr, 98, StringRange, TREE_FIELDS_Expr, NO_FIELD, NO_FIELD,
+          (tPosition pPos),
+          (node->Expr.Pos = pPos;))
+
+#define TREE_FIELDS_NODE_Binary(F, N) \
+    TREE_FIELDS_Expr(F, N) \
+    F(tTree, Lop, kExpr, N) \
+    F(tTree, Rop, kExpr, N) \
+    F(tTree, Op, kOp, N)
+TREE_NODE(Binary, 99, Binary, TREE_FIELDS_NODE_Binary, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pLop, tTree pRop, tTree pOp),
+          (node->Binary.Pos = pPos;
+           node->Binary.Lop = pLop;
+           node->Binary.Rop = pRop;
+           node->Binary.Op = pOp;))
+
+#undef TREE_FIELDS_NODE_Binary
+#define TREE_FIELDS_NODE_Unary(F, N) \
+    TREE_FIELDS_Expr(F, N) \
+    F(tTree, Expr, kExpr, N) \
+    F(tTree, Op, kOp, N)
+TREE_NODE(Unary, 100, Unary, TREE_FIELDS_NODE_Unary, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pExpr, tTree pOp),
+          (node->Unary.Pos = pPos; node->Unary.Expr = pExpr; node->Unary.Op = pOp;))
+
+#undef TREE_FIELDS_NODE_Unary
+#define TREE_FIELDS_NODE_Const(F, N) \
+    TREE_FIELDS_Expr(F, N) \
+    F(tValue, Value, 0, N) \
+    F(tTree, Type, kType, N)
+TREE_NODE(Const, 101, Const, TREE_FIELDS_NODE_Const, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tValue pValue, tTree pType),
+          (node->Const.Pos = pPos; node->Const.Value = pValue; node->Const.Type = pType;))
+
+#undef TREE_FIELDS_NODE_Const
+#define TREE_FIELDS_NODE_Valof(F, N) \
+    TREE_FIELDS_Expr(F, N) \
+    F(tTree, SpecList, kSpecList, N) \
+    F(tTree, Process, kProcess, N) \
+    F(tTree, ExprList, kExprList, N) \
+    F(tSymbol, Sym, 0, N) \
+    F(tTree, FuncCall, 0, N) \
+    F(int, VS, 0, N)
+TREE_NODE(Valof, 102, Valof, TREE_FIELDS_NODE_Valof, NO_FIELD, ExprList,
+          (tPosition pPos, tTree pSpecList, tTree pProcess, tTree pExprList, tSymbol pSym, int pVS),
+          (node->Valof.Pos = pPos;
+           node->Valof.SpecList = pSpecList;
+           node->Valof.Process = pProcess;
+           node->Valof.ExprList = pExprList;
+           node->Valof.Sym = pSym;
+           node->Valof.VS = pVS;))
+
+#undef TREE_FIELDS_NODE_Valof
+#define TREE_FIELDS_NODE_FuncCall(F, N) \
+    TREE_FIELDS_Expr(F, N) \
+    F(tSymbol, Sym, 0, N) \
+    F(tTree, ExprList, kExprList, N) \
+    F(int, Depth, 0, N) \
+    F(tFrame, Frame, 0, N)
+TREE_NODE(FuncCall, 103, FuncCall, TREE_FIELDS_NODE_FuncCall, NO_FIELD, ExprList,
+          (tPosition pPos, tSymbol pSym, tTree pExprList, int pDepth),
+          (node->FuncCall.Pos = pPos;
+           node->FuncCall.Sym = pSym;
+           node->FuncCall.ExprList = pExprList;
+           node->FuncCall.Depth = pDepth;))
+
+#undef TREE_FIELDS_NODE_FuncCall
+#define TREE_FIELDS_NODE_ElementalExpr(F, N) \
+    TREE_FIELDS_Expr(F, N) \
+    F(tTree, Elemental, kElemental, N) \
+    F(bool, PAR, 0, N)
+TREE_NODE(ElementalExpr, 104, ElementalExpr, TREE_FIELDS_NODE_ElementalExpr, NO_FIELD, Elemental,
+          (tPosition pPos, tTree pElemental),
+          (node->ElementalExpr.Pos = pPos; node->ElementalExpr.Elemental = pElemental;))
+
+#undef TREE_FIELDS_NODE_ElementalExpr
+TREE_NODE(Default, 105, Default, TREE_FIELDS_Expr, NO_FIELD, NO_FIELD,
+          (tPosition pPos),
+          (node->Default.Pos = pPos;))
+
+TREE_NODE(Convert, 106, Convert, TREE_FIELDS_Convert, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType, tTree pExpr),
+          (node->Convert.Pos = pPos; node->Convert.Type = pType; node->Convert.Expr = pExpr;))
+
+TREE_NODE(Round, 107, Round, TREE_FIELDS_Convert, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType, tTree pExpr),
+          (node->Round.Pos = pPos; node->Round.Type = pType; node->Round.Expr = pExpr;))
+
+TREE_NODE(Trunc, 108, Trunc, TREE_FIELDS_Convert, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType, tTree pExpr),
+          (node->Trunc.Pos = pPos; node->Trunc.Type = pType; node->Trunc.Expr = pExpr;))
+
+TREE_NODE(MostPos, 109, MostPos, TREE_FIELDS_MostPos, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType),
+          (node->MostPos.Pos = pPos; node->MostPos.Type = pType;))
+
+TREE_NODE(MostNeg, 110, MostNeg, TREE_FIELDS_MostPos, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType),
+          (node->MostNeg.Pos = pPos; node->MostNeg.Type = pType;))
+
+#define TREE_FIELDS_NODE_CountArray(F, N) \
+    TREE_FIELDS_Expr(F, N) \
+    F(tTree, Length, kExpr, N) \
+    F(tTree, Expr, kExpr, N)
+TREE_NODE(CountArray, 111, CountArray, TREE_FIELDS_NODE_CountArray, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pLength, tTree pExpr),
+          (node->CountArray.Pos = pPos;
+           node->CountArray.Length = pLength;
+           node->CountArray.Expr = pExpr;))
+
+#undef TREE_FIELDS_NODE_CountArray
+TREE_NODE(UnBound, 112, UnBound, TREE_FIELDS_Expr, NO_FIELD, NO_FIELD,
+          (tPosition pPos),
+          (node->UnBound.Pos = pPos;))
+
+TREE_NODE(BytesIn, 113, BytesInExpr, TREE_FIELDS_Expr, NO_FIELD, NO_FIELD,
+          (tPosition pPos),
+          (node->BytesIn.Pos = pPos;))
+
+TREE_NODE(BytesInType, 114, BytesInType, TREE_FIELDS_MostPos, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType),
+          (node->BytesInType.Pos = pPos; node->BytesInType.Type = pType;))
+
+#define TREE_FIELDS_NODE_BytesInExpr(F, N) \
+    TREE_FIELDS_Expr(F, N) \
+    F(tTree, Expr, kExpr, N)
+TREE_NODE(BytesInExpr, 115, BytesInExpr, TREE_FIELDS_NODE_BytesInExpr, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pExpr),
+          (node->BytesInExpr.Pos = pPos; node->BytesInExpr.Expr = pExpr;))
+
+#undef TREE_FIELDS_NODE_BytesInExpr
+TREE_NODE(SizeOf, 116, SizeOf, TREE_FIELDS_MostPos, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType),
+          (node->SizeOf.Pos = pPos; node->SizeOf.Type = pType;))
+
+#define TREE_FIELDS_NODE_OffsetOf(F, N) \
+    TREE_FIELDS_MostPos(F, N) \
+    F(tTree, UnmappedIdentifier, kUnmappedIdentifier, N)
+TREE_NODE(OffsetOf, 117, OffsetOf, TREE_FIELDS_NODE_OffsetOf, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pType, tTree pUnmappedIdentifier),
+          (node->OffsetOf.Pos = pPos;
+           node->OffsetOf.Type = pType;
+           node->OffsetOf.UnmappedIdentifier = pUnmappedIdentifier;))
+
+#undef TREE_FIELDS_NODE_OffsetOf
+TREE_NODE(StringElement, 118, StringRange, TREE_FIELDS_StringElement, NO_FIELD, NO_FIELD,
+          (tPosition pPos),
+          (node->StringElement.Pos = pPos;))
+
+#define TREE_FIELDS_NODE_String(F, N) \
+    TREE_FIELDS_StringElement(F, N) \
+    F(tStringRef, Value, 0, N) \
+    F(tTree, Type, kType, N) \
+    F(int, Depth, 0, N) \
+    F(tSymbol, Sym, 0, N) \
+    F(pLinExpr, LE, 0, N)
+TREE_NODE(String, 119, String, TREE_FIELDS_NODE_String, NO_FIELD, Type,
+          (tPosition pPos, tStringRef pValue, tTree pType, int pDepth, tSymbol pSym),
+          (node->String.Pos = pPos;
+           node->String.Value = pValue;
+           node->String.Type = pType;
+           node->String.Depth = pDepth;
+           node->String.Sym = pSym;))
+
+#undef TREE_FIELDS_NODE_String
+#define TREE_FIELDS_NODE_StringSubscript(F, N) \
+    TREE_FIELDS_StringElement(F, N) \
+    F(tTree, Next, kStringElement, N) \
+    F(tTree, Expr, kExpr, N) \
+    F(pLinExpr, LE, 0, N)
+TREE_NODE(StringSubscript, 120, StringSubscript, TREE_FIELDS_NODE_StringSubscript, NO_FIELD, Expr,
+          (tPosition pPos, tTree pNext, tTree pExpr),
+          (node->StringSubscript.Pos = pPos;
+           node->StringSubscript.Next = pNext;
+           node->StringSubscript.Expr = pExpr;))
+
+#undef TREE_FIELDS_NODE_StringSubscript
+#define TREE_FIELDS_NODE_StringRange(F, N) \
+    TREE_FIELDS_StringElement(F, N) \
+    F(tTree, Next, kStringElement, N) \
+    F(tTree, From, kExpr, N) \
+    F(tTree, For, kExpr, N) \
+    F(pLinExpr, FromLE, 0, N) \
+    F(pLinExpr, ForLE, 0, N)
+TREE_NODE(StringRange, 121, StringRange, TREE_FIELDS_NODE_StringRange, NO_FIELD, For,
+          (tPosition pPos, tTree pNext, tTree pFrom, tTree pFor),
+          (node->StringRange.Pos = pPos;
+           node->StringRange.Next = pNext;
+           node->StringRange.From = pFrom;
+           node->StringRange.For = pFor;))
+
+#undef TREE_FIELDS_NODE_StringRange
+TREE_NODE(Elemental, 122, Range, TREE_FIELDS_Elemental, NO_FIELD, NO_FIELD,
+          (tPosition pPos),
+          (node->Elemental.Pos = pPos;))
+
+TREE_NODE(TableElement, 123, TableRange, TREE_FIELDS_Elemental, NO_FIELD, NO_FIELD,
+          (tPosition pPos),
+          (node->TableElement.Pos = pPos;))
+
+#define TREE_FIELDS_NODE_Table(F, N) \
+    TREE_FIELDS_Elemental(F, N) \
+    F(tTree, ExprList, kExprList, N) \
+    F(int, Depth, 0, N) \
+    F(tSymbol, Sym, 0, N) \
+    F(pLinExpr, LE, 0, N)
+TREE_NODE(Table, 124, UserLiteral, TREE_FIELDS_NODE_Table, NO_FIELD, ExprList,
+          (tPosition pPos, tTree pExprList, int pDepth, tSymbol pSym),
+          (node->Table.Pos = pPos;
+           node->Table.ExprList = pExprList;
+           node->Table.Depth = pDepth;
+           node->Table.Sym = pSym;))
+
+#undef TREE_FIELDS_NODE_Table
+#define TREE_FIELDS_NODE_UserLiteral(F, N) \
+    TREE_FIELDS_Elemental(F, N) \
+    F(tTree, ExprList, kExprList, N) \
+    F(int, Depth, 0, N) \
+    F(tSymbol, Sym, 0, N) \
+    F(pLinExpr, LE, 0, N) \
+    F(tTree, Type, kType, N)
+TREE_NODE(UserLiteral, 125, UserLiteral, TREE_FIELDS_NODE_UserLiteral, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pExprList, int pDepth, tSymbol pSym, tTree pType),
+          (node->UserLiteral.Pos = pPos;
+           node->UserLiteral.ExprList = pExprList;
+           node->UserLiteral.Depth = pDepth;
+           node->UserLiteral.Sym = pSym;
+           node->UserLiteral.Type = pType;))
+
+#undef TREE_FIELDS_NODE_UserLiteral
+#define TREE_FIELDS_NODE_TableExpr(F, N) \
+    TREE_FIELDS_Elemental(F, N) \
+    F(tTree, Expr, kExpr, N) \
+    F(tSymbol, Sym, 0, N)
+TREE_NODE(TableExpr, 126, TableExpr, TREE_FIELDS_NODE_TableExpr, NO_FIELD, Expr,
+          (tPosition pPos, tTree pExpr, tSymbol pSym),
+          (node->TableExpr.Pos = pPos; node->TableExpr.Expr = pExpr; node->TableExpr.Sym = pSym;))
+
+#undef TREE_FIELDS_NODE_TableExpr
+#define TREE_FIELDS_NODE_TableSubscript(F, N) \
+    TREE_FIELDS_Elemental(F, N) \
+    F(tTree, Next, kTableElement, N) \
+    F(tTree, Expr, kExpr, N) \
+    F(pLinExpr, LE, 0, N)
+TREE_NODE(TableSubscript, 127, TableSubscript, TREE_FIELDS_NODE_TableSubscript, NO_FIELD, Expr,
+          (tPosition pPos, tTree pNext, tTree pExpr),
+          (node->TableSubscript.Pos = pPos;
+           node->TableSubscript.Next = pNext;
+           node->TableSubscript.Expr = pExpr;))
+
+#undef TREE_FIELDS_NODE_TableSubscript
+#define TREE_FIELDS_NODE_TableRange(F, N) \
+    TREE_FIELDS_Elemental(F, N) \
+    F(tTree, Next, kTableElement, N) \
+    F(tTree, From, kExpr, N) \
+    F(tTree, For, kExpr, N) \
+    F(pLinExpr, FromLE, 0, N) \
+    F(pLinExpr, ForLE, 0, N)
+TREE_NODE(TableRange, 128, TableRange, TREE_FIELDS_NODE_TableRange, NO_FIELD, For,
+          (tPosition pPos, tTree pNext, tTree pFrom, tTree pFor),
+          (node->TableRange.Pos = pPos;
+           node->TableRange.Next = pNext;
+           node->TableRange.From = pFrom;
+           node->TableRange.For = pFor;))
+
+#undef TREE_FIELDS_NODE_TableRange
+TREE_NODE(Element, 129, Range, TREE_FIELDS_Elemental, NO_FIELD, NO_FIELD,
+          (tPosition pPos),
+          (node->Element.Pos = pPos;))
+
+#define TREE_FIELDS_NODE_Identifier(F, N) \
+    TREE_FIELDS_Elemental(F, N) \
+    F(tSymbol, Sym, 0, N) \
+    F(tSymbol, Scope, 0, N)
+TREE_NODE(Identifier, 130, UnmappedIdentifier, TREE_FIELDS_NODE_Identifier, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym, tSymbol pScope),
+          (node->Identifier.Pos = pPos; node->Identifier.Sym = pSym; node->Identifier.Scope = pScope;))
+
+#undef TREE_FIELDS_NODE_Identifier
+#define TREE_FIELDS_NODE_UnmappedIdentifier(F, N) \
+    TREE_FIELDS_Elemental(F, N) \
+    F(tSymbol, Sym, 0, N) \
+    F(tSymbol, Scope, 0, N) \
+    F(tIdent, Ident, 0, N)
+TREE_NODE(UnmappedIdentifier, 131, UnmappedIdentifier, TREE_FIELDS_NODE_UnmappedIdentifier, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tSymbol pSym, tSymbol pScope, tIdent pIdent),
+          (node->UnmappedIdentifier.Pos = pPos;
+           node->UnmappedIdentifier.Sym = pSym;
+           node->UnmappedIdentifier.Scope = pScope;
+           node->UnmappedIdentifier.Ident = pIdent;))
+
+#undef TREE_FIELDS_NODE_UnmappedIdentifier
+TREE_NODE(ElementAccess, 132, Range, TREE_FIELDS_ElementAccess, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pNext),
+          (node->ElementAccess.Pos = pPos; node->ElementAccess.Next = pNext;))
+
+#define TREE_FIELDS_NODE_Subscript(F, N) \
+    TREE_FIELDS_ElementAccess(F, N) \
+    F(tTree, Expr, kExpr, N) \
+    F(bool, CB, 0, N) \
+    F(pLinExpr, LE, 0, N)
+TREE_NODE(Subscript, 133, Subscript, TREE_FIELDS_NODE_Subscript, NO_FIELD, Expr,
+          (tPosition pPos, tTree pNext, tTree pExpr),
+          (node->Subscript.Pos = pPos; node->Subscript.Next = pNext; node->Subscript.Expr = pExpr;))
+
+#undef TREE_FIELDS_NODE_Subscript
+#define TREE_FIELDS_NODE_Range(F, N) \
+    TREE_FIELDS_ElementAccess(F, N) \
+    F(tTree, From, kExpr, N) \
+    F(tTree, For, kExpr, N) \
+    F(bool, CLB, 0, N) \
+    F(bool, CUB, 0, N) \
+    F(pLinExpr, FromLE, 0, N) \
+    F(pLinExpr, ForLE, 0, N)
+TREE_NODE(Range, 134, Range, TREE_FIELDS_NODE_Range, NO_FIELD, For,
+          (tPosition pPos, tTree pNext, tTree pFrom, tTree pFor),
+          (node->Range.Pos = pPos;
+           node->Range.Next = pNext;
+           node->Range.From = pFrom;
+           node->Range.For = pFor;))
+
+#undef TREE_FIELDS_NODE_Range
+TREE_NODE(ExprList, 135, AnExpr, TREE_FIELDS_ExprList, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(NoExpr, 136, NoExpr, TREE_FIELDS_ExprList, NO_FIELD, NO_FIELD, (void), ())
+
+#define TREE_FIELDS_NODE_AnExpr(F, N) \
+    TREE_FIELDS_ExprList(F, N) \
+    F(tTree, Next, kExprList, N) \
+    F(tTree, Expr, kExpr, N)
+TREE_NODE(AnExpr, 137, AnExpr, TREE_FIELDS_NODE_AnExpr, Next, Next,
+          (tTree pNext, tTree pExpr),
+          (node->AnExpr.Next = pNext; node->AnExpr.Expr = pExpr;))
+
+#undef TREE_FIELDS_NODE_AnExpr
+#define TREE_FIELDS_NODE_Op(F, N)
+TREE_NODE(Op, 138, AfterOp, TREE_FIELDS_NODE_Op, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_Op
+#define TREE_FIELDS_NODE_RelOp(F, N)
+TREE_NODE(RelOp, 139, NotEqual, TREE_FIELDS_NODE_RelOp, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_RelOp
+#define TREE_FIELDS_NODE_Less(F, N)
+TREE_NODE(Less, 140, Less, TREE_FIELDS_NODE_Less, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_Less
+#define TREE_FIELDS_NODE_Greater(F, N)
+TREE_NODE(Greater, 141, Greater, TREE_FIELDS_NODE_Greater, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_Greater
+#define TREE_FIELDS_NODE_LessEqual(F, N)
+TREE_NODE(LessEqual, 142, LessEqual, TREE_FIELDS_NODE_LessEqual, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_LessEqual
+#define TREE_FIELDS_NODE_GreaterEqual(F, N)
+TREE_NODE(GreaterEqual, 143, GreaterEqual, TREE_FIELDS_NODE_GreaterEqual, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_GreaterEqual
+#define TREE_FIELDS_NODE_Equal(F, N)
+TREE_NODE(Equal, 144, Equal, TREE_FIELDS_NODE_Equal, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_Equal
+#define TREE_FIELDS_NODE_NotEqual(F, N)
+TREE_NODE(NotEqual, 145, NotEqual, TREE_FIELDS_NODE_NotEqual, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_NotEqual
+#define TREE_FIELDS_NODE_MathsOp(F, N)
+TREE_NODE(MathsOp, 146, Rem, TREE_FIELDS_NODE_MathsOp, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_MathsOp
+#define TREE_FIELDS_NODE_Add(F, N)
+TREE_NODE(Add, 147, Add, TREE_FIELDS_NODE_Add, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_Add
+#define TREE_FIELDS_NODE_Subtract(F, N)
+TREE_NODE(Subtract, 148, Subtract, TREE_FIELDS_NODE_Subtract, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_Subtract
+#define TREE_FIELDS_NODE_Multiply(F, N)
+TREE_NODE(Multiply, 149, Multiply, TREE_FIELDS_NODE_Multiply, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_Multiply
+#define TREE_FIELDS_NODE_Divide(F, N)
+TREE_NODE(Divide, 150, Divide, TREE_FIELDS_NODE_Divide, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_Divide
+#define TREE_FIELDS_NODE_Rem(F, N)
+TREE_NODE(Rem, 151, Rem, TREE_FIELDS_NODE_Rem, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_Rem
+#define TREE_FIELDS_NODE_BitOp(F, N)
+TREE_NODE(BitOp, 152, BitEor, TREE_FIELDS_NODE_BitOp, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_BitOp
+#define TREE_FIELDS_NODE_BitAnd(F, N)
+TREE_NODE(BitAnd, 153, BitAnd, TREE_FIELDS_NODE_BitAnd, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_BitAnd
+#define TREE_FIELDS_NODE_BitOr(F, N)
+TREE_NODE(BitOr, 154, BitOr, TREE_FIELDS_NODE_BitOr, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_BitOr
+#define TREE_FIELDS_NODE_BitEor(F, N)
+TREE_NODE(BitEor, 155, BitEor, TREE_FIELDS_NODE_BitEor, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_BitEor
+#define TREE_FIELDS_NODE_ShiftOp(F, N)
+TREE_NODE(ShiftOp, 156, RightShift, TREE_FIELDS_NODE_ShiftOp, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_ShiftOp
+#define TREE_FIELDS_NODE_LeftShift(F, N)
+TREE_NODE(LeftShift, 157, LeftShift, TREE_FIELDS_NODE_LeftShift, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_LeftShift
+#define TREE_FIELDS_NODE_RightShift(F, N)
+TREE_NODE(RightShift, 158, RightShift, TREE_FIELDS_NODE_RightShift, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_RightShift
+#define TREE_FIELDS_NODE_UniOp(F, N)
+TREE_NODE(UniOp, 159, Not, TREE_FIELDS_NODE_UniOp, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_UniOp
+#define TREE_FIELDS_NODE_Size(F, N)
+TREE_NODE(Size, 160, Size, TREE_FIELDS_NODE_Size, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_Size
+#define TREE_FIELDS_NODE_BitNot(F, N)
+TREE_NODE(BitNot, 161, BitNot, TREE_FIELDS_NODE_BitNot, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_BitNot
+#define TREE_FIELDS_NODE_Not(F, N)
+TREE_NODE(Not, 162, Not, TREE_FIELDS_NODE_Not, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_Not
+#define TREE_FIELDS_NODE_ClockOp(F, N)
+TREE_NODE(ClockOp, 163, Times, TREE_FIELDS_NODE_ClockOp, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_ClockOp
+#define TREE_FIELDS_NODE_Plus(F, N)
+TREE_NODE(Plus, 164, Plus, TREE_FIELDS_NODE_Plus, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_Plus
+#define TREE_FIELDS_NODE_Minus(F, N)
+TREE_NODE(Minus, 165, Minus, TREE_FIELDS_NODE_Minus, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_Minus
+#define TREE_FIELDS_NODE_Times(F, N)
+TREE_NODE(Times, 166, Times, TREE_FIELDS_NODE_Times, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_Times
+#define TREE_FIELDS_NODE_LogOp(F, N)
+TREE_NODE(LogOp, 167, Or, TREE_FIELDS_NODE_LogOp, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_LogOp
+#define TREE_FIELDS_NODE_And(F, N)
+TREE_NODE(And, 168, And, TREE_FIELDS_NODE_And, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_And
+#define TREE_FIELDS_NODE_Or(F, N)
+TREE_NODE(Or, 169, Or, TREE_FIELDS_NODE_Or, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_Or
+#define TREE_FIELDS_NODE_AfterOp(F, N)
+TREE_NODE(AfterOp, 170, AfterOp, TREE_FIELDS_NODE_AfterOp, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_AfterOp
+TREE_NODE(Process, 171, NullProcess, TREE_FIELDS_Process, NO_FIELD, SpecList,
+          (tPosition pPos, tTree pSpecList),
+          (node->Process.Pos = pPos; node->Process.SpecList = pSpecList;))
+
+#define TREE_FIELDS_NODE_Assign(F, N) \
+    TREE_FIELDS_Process(F, N) \
+    F(tTree, Lval, kExprList, N) \
+    F(tTree, Rval, kExprList, N)
+TREE_NODE(Assign, 172, Assign, TREE_FIELDS_NODE_Assign, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pSpecList, tTree pLval, tTree pRval),
+          (node->Assign.Pos = pPos;
+           node->Assign.SpecList = pSpecList;
+           node->Assign.Lval = pLval;
+           node->Assign.Rval = pRval;))
+
+#undef TREE_FIELDS_NODE_Assign
+TREE_NODE(AltType, 173, AltRep, TREE_FIELDS_AltType, NO_FIELD, SpecList,
+          (tPosition pPos, tTree pSpecList, bool pPri),
+          (node->AltType.Pos = pPos; node->AltType.SpecList = pSpecList; node->AltType.Pri = pPri;))
+
+#define TREE_FIELDS_NODE_Alt(F, N) \
+    TREE_FIELDS_AltType(F, N) \
+    F(tTree, AltList, kAltList, N)
+TREE_NODE(Alt, 174, Alt, TREE_FIELDS_NODE_Alt, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pSpecList, bool pPri, tTree pAltList),
+          (node->Alt.Pos = pPos;
+           node->Alt.SpecList = pSpecList;
+           node->Alt.Pri = pPri;
+           node->Alt.AltList = pAltList;))
+
+#undef TREE_FIELDS_NODE_Alt
+#define TREE_FIELDS_NODE_AltRep(F, N) \
+    TREE_FIELDS_AltType(F, N) \
+    F(tTree, Replicator, kReplicator, N) \
+    F(tTree, AltList, kAltList, N)
+TREE_NODE(AltRep, 175, AltRep, TREE_FIELDS_NODE_AltRep, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pSpecList, bool pPri, tTree pReplicator, tTree pAltList),
+          (node->AltRep.Pos = pPos;
+           node->AltRep.SpecList = pSpecList;
+           node->AltRep.Pri = pPri;
+           node->AltRep.Replicator = pReplicator;
+           node->AltRep.AltList = pAltList;))
+
+#undef TREE_FIELDS_NODE_AltRep
+TREE_NODE(ParType, 176, ParRep, TREE_FIELDS_ParType, NO_FIELD, SpecList,
+          (tPosition pPos, tTree pSpecList, tParType pPType),
+          (node->ParType.Pos = pPos; node->ParType.SpecList = pSpecList; node->ParType.PType = pPType;))
+
+#define TREE_FIELDS_NODE_Par(F, N) \
+    TREE_FIELDS_ParType(F, N) \
+    F(tTree, ProcList, kProcList, N)
+TREE_NODE(Par, 177, Par, TREE_FIELDS_NODE_Par, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pSpecList, tParType pPType, tTree pProcList),
+          (node->Par.Pos = pPos;
+           node->Par.SpecList = pSpecList;
+           node->Par.PType = pPType;
+           node->Par.ProcList = pProcList;))
+
+#undef TREE_FIELDS_NODE_Par
+#define TREE_FIELDS_NODE_ParRep(F, N) \
+    TREE_FIELDS_ParType(F, N) \
+    F(tTree, Replicator, kReplicator, N) \
+    F(tTree, Process, kProcess, N) \
+    F(tSymbol, Sym, 0, N)
+TREE_NODE(ParRep, 178, ParRep, TREE_FIELDS_NODE_ParRep, NO_FIELD, Process,
+          (tPosition pPos, tTree pSpecList, tParType pPType, tTree pReplicator, tTree pProcess, tSymbol pSym),
+          (node->ParRep.Pos = pPos;
+           node->ParRep.SpecList = pSpecList;
+           node->ParRep.PType = pPType;
+           node->ParRep.Replicator = pReplicator;
+           node->ParRep.Process = pProcess;
+           node->ParRep.Sym = pSym;))
+
+#undef TREE_FIELDS_NODE_ParRep
+#define TREE_FIELDS_NODE_Processor(F, N) \
+    TREE_FIELDS_Process(F, N) \
+    F(tTree, Expr, kExpr, N) \
+    F(tIdent, Name, 0, N) \
+    F(tTree, Process, kProcess, N)
+TREE_NODE(Processor, 179, Processor, TREE_FIELDS_NODE_Processor, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pSpecList, tTree pExpr, tIdent pName, tTree pProcess),
+          (node->Processor.Pos = pPos;
+           node->Processor.SpecList = pSpecList;
+           node->Processor.Expr = pExpr;
+           node->Processor.Name = pName;
+           node->Processor.Process = pProcess;))
+
+#undef TREE_FIELDS_NODE_Processor
+TREE_NODE(IfType, 180, IfRep, TREE_FIELDS_IfType, NO_FIELD, SpecList,
+          (tPosition pPos, tTree pSpecList),
+          (node->IfType.Pos = pPos; node->IfType.SpecList = pSpecList;))
+
+#define TREE_FIELDS_NODE_If(F, N) \
+    TREE_FIELDS_IfType(F, N) \
+    F(tTree, ChoiceList, kChoiceList, N)
+TREE_NODE(If, 181, If, TREE_FIELDS_NODE_If, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pSpecList, tTree pChoiceList),
+          (node->If.Pos = pPos; node->If.SpecList = pSpecList; node->If.ChoiceList = pChoiceList;))
+
+#undef TREE_FIELDS_NODE_If
+#define TREE_FIELDS_NODE_IfRep(F, N) \
+    TREE_FIELDS_IfType(F, N) \
+    F(tTree, Replicator, kReplicator, N) \
+    F(tTree, ChoiceList, kChoiceList, N)
+TREE_NODE(IfRep, 182, IfRep, TREE_FIELDS_NODE_IfRep, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pSpecList, tTree pReplicator, tTree pChoiceList),
+          (node->IfRep.Pos = pPos;
+           node->IfRep.SpecList = pSpecList;
+           node->IfRep.Replicator = pReplicator;
+           node->IfRep.ChoiceList = pChoiceList;))
+
+#undef TREE_FIELDS_NODE_IfRep
+#define TREE_FIELDS_NODE_Input(F, N) \
+    TREE_FIELDS_Input(F, N) \
+    F(tTree, ExprList, kExprList, N)
+TREE_NODE(Input, 183, Input, TREE_FIELDS_NODE_Input, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pSpecList, tTree pElement, tTree pExprList),
+          (node->Input.Pos = pPos;
+           node->Input.SpecList = pSpecList;
+           node->Input.Element = pElement;
+           node->Input.ExprList = pExprList;))
+
+#undef TREE_FIELDS_NODE_Input
+#define TREE_FIELDS_NODE_Output(F, N) \
+    TREE_FIELDS_Input(F, N) \
+    F(tTree, ExprList, kExprList, N)
+TREE_NODE(Output, 184, Output, TREE_FIELDS_NODE_Output, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pSpecList, tTree pElement, tTree pExprList),
+          (node->Output.Pos = pPos;
+           node->Output.SpecList = pSpecList;
+           node->Output.Element = pElement;
+           node->Output.ExprList = pExprList;))
+
+#undef TREE_FIELDS_NODE_Output
+#define TREE_FIELDS_NODE_CaseIn(F, N) \
+    TREE_FIELDS_Input(F, N) \
+    F(tTree, CaseList, kCaseList, N)
+TREE_NODE(CaseIn, 185, CaseIn, TREE_FIELDS_NODE_CaseIn, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pSpecList, tTree pElement, tTree pCaseList),
+          (node->CaseIn.Pos = pPos;
+           node->CaseIn.SpecList = pSpecList;
+           node->CaseIn.Element = pElement;
+           node->CaseIn.CaseList = pCaseList;))
+
+#undef TREE_FIELDS_NODE_CaseIn
+#define TREE_FIELDS_NODE_After(F, N) \
+    TREE_FIELDS_Input(F, N) \
+    F(tTree, Expr, kExpr, N)
+TREE_NODE(After, 186, After, TREE_FIELDS_NODE_After, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pSpecList, tTree pElement, tTree pExpr),
+          (node->After.Pos = pPos;
+           node->After.SpecList = pSpecList;
+           node->After.Element = pElement;
+           node->After.Expr = pExpr;))
+
+#undef TREE_FIELDS_NODE_After
+#define TREE_FIELDS_NODE_SeqRep(F, N) \
+    TREE_FIELDS_Process(F, N) \
+    F(tTree, Replicator, kReplicator, N) \
+    F(tTree, Process, kProcess, N)
+TREE_NODE(SeqRep, 187, SeqRep, TREE_FIELDS_NODE_SeqRep, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pSpecList, tTree pReplicator, tTree pProcess),
+          (node->SeqRep.Pos = pPos;
+           node->SeqRep.SpecList = pSpecList;
+           node->SeqRep.Replicator = pReplicator;
+           node->SeqRep.Process = pProcess;))
+
+#undef TREE_FIELDS_NODE_SeqRep
+#define TREE_FIELDS_NODE_Seq(F, N) \
+    TREE_FIELDS_Process(F, N) \
+    F(tTree, ProcList, kProcList, N)
+TREE_NODE(Seq, 188, Seq, TREE_FIELDS_NODE_Seq, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pSpecList, tTree pProcList),
+          (node->Seq.Pos = pPos; node->Seq.SpecList = pSpecList; node->Seq.ProcList = pProcList;))
+
+#undef TREE_FIELDS_NODE_Seq
+#define TREE_FIELDS_NODE_Case(F, N) \
+    TREE_FIELDS_Process(F, N) \
+    F(tTree, Selector, kExpr, N) \
+    F(tTree, ChoiceList, kChoiceList, N)
+TREE_NODE(Case, 189, Case, TREE_FIELDS_NODE_Case, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pSpecList, tTree pSelector, tTree pChoiceList),
+          (node->Case.Pos = pPos;
+           node->Case.SpecList = pSpecList;
+           node->Case.Selector = pSelector;
+           node->Case.ChoiceList = pChoiceList;))
+
+#undef TREE_FIELDS_NODE_Case
+#define TREE_FIELDS_NODE_While(F, N) \
+    TREE_FIELDS_Process(F, N) \
+    F(tTree, Expr, kExpr, N) \
+    F(tTree, Process, kProcess, N)
+TREE_NODE(While, 190, While, TREE_FIELDS_NODE_While, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pSpecList, tTree pExpr, tTree pProcess),
+          (node->While.Pos = pPos;
+           node->While.SpecList = pSpecList;
+           node->While.Expr = pExpr;
+           node->While.Process = pProcess;))
+
+#undef TREE_FIELDS_NODE_While
+TREE_NODE(Skip, 191, Skip, TREE_FIELDS_Process, NO_FIELD, SpecList,
+          (tPosition pPos, tTree pSpecList),
+          (node->Skip.Pos = pPos; node->Skip.SpecList = pSpecList;))
+
+TREE_NODE(Stop, 192, Stop, TREE_FIELDS_Process, NO_FIELD, SpecList,
+          (tPosition pPos, tTree pSpecList),
+          (node->Stop.Pos = pPos; node->Stop.SpecList = pSpecList;))
+
+#define TREE_FIELDS_NODE_Instance(F, N) \
+    TREE_FIELDS_Process(F, N) \
+    F(tSymbol, Sym, 0, N) \
+    F(tTree, ExprList, kExprList, N) \
+    F(tSymbol, Scope, 0, N) \
+    F(tFrame, Frame, 0, N)
+TREE_NODE(Instance, 193, Instance, TREE_FIELDS_NODE_Instance, NO_FIELD, ExprList,
+          (tPosition pPos, tTree pSpecList, tSymbol pSym, tTree pExprList, tSymbol pScope),
+          (node->Instance.Pos = pPos;
+           node->Instance.SpecList = pSpecList;
+           node->Instance.Sym = pSym;
+           node->Instance.ExprList = pExprList;
+           node->Instance.Scope = pScope;))
+
+#undef TREE_FIELDS_NODE_Instance
+#define TREE_FIELDS_NODE_CCode(F, N) \
+    TREE_FIELDS_Process(F, N) \
+    F(tStringRef, Code, 0, N) \
+    F(tSymbol, Scope, 0, N)
+TREE_NODE(CCode, 194, CCode, TREE_FIELDS_NODE_CCode, NO_FIELD, SpecList,
+          (tPosition pPos, tTree pSpecList, tStringRef pCode, tSymbol pScope),
+          (node->CCode.Pos = pPos;
+           node->CCode.SpecList = pSpecList;
+           node->CCode.Code = pCode;
+           node->CCode.Scope = pScope;))
+
+#undef TREE_FIELDS_NODE_CCode
+TREE_NODE(NullProcess, 195, NullProcess, TREE_FIELDS_Process, NO_FIELD, SpecList,
+          (tPosition pPos, tTree pSpecList),
+          (node->NullProcess.Pos = pPos; node->NullProcess.SpecList = pSpecList;))
+
+TREE_NODE(AltList, 196, ANewAlt, TREE_FIELDS_AltList, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(NoAlt, 197, NoAlt, TREE_FIELDS_AltList, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(AnAlts, 198, ANewAlt, TREE_FIELDS_AnAlts, Next, NO_FIELD,
+          (tTree pSpecList, tTree pNext),
+          (node->AnAlts.SpecList = pSpecList; node->AnAlts.Next = pNext;))
+
+#define TREE_FIELDS_NODE_AnAlt(F, N) \
+    TREE_FIELDS_AnAlts(F, N) \
+    F(tTree, Guard, kGuard, N) \
+    F(int, Label, 0, N)
+TREE_NODE(AnAlt, 199, AnAlt, TREE_FIELDS_NODE_AnAlt, Next, Next,
+          (tTree pSpecList, tTree pNext, tTree pGuard),
+          (node->AnAlt.SpecList = pSpecList; node->AnAlt.Next = pNext; node->AnAlt.Guard = pGuard;))
+
+#undef TREE_FIELDS_NODE_AnAlt
+#define TREE_FIELDS_NODE_ANewAlt(F, N) \
+    TREE_FIELDS_AnAlts(F, N) \
+    F(tTree, AltType, kAltType, N)
+TREE_NODE(ANewAlt, 200, ANewAlt, TREE_FIELDS_NODE_ANewAlt, Next, Next,
+          (tTree pSpecList, tTree pNext, tTree pAltType),
+          (node->ANewAlt.SpecList = pSpecList;
+           node->ANewAlt.Next = pNext;
+           node->ANewAlt.AltType = pAltType;))
+
+#undef TREE_FIELDS_NODE_ANewAlt
+TREE_NODE(Guard, 201, NoInput, TREE_FIELDS_Guard, NO_FIELD, Expr,
+          (tPosition pPos, tTree pExpr),
+          (node->Guard.Pos = pPos; node->Guard.Expr = pExpr;))
+
+#define TREE_FIELDS_NODE_AltInput(F, N) \
+    TREE_FIELDS_Guard(F, N) \
+    F(tTree, Input, kInput, N) \
+    F(tTree, Process, kProcess, N)
+TREE_NODE(AltInput, 202, AltInput, TREE_FIELDS_NODE_AltInput, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pExpr, tTree pInput, tTree pProcess),
+          (node->AltInput.Pos = pPos;
+           node->AltInput.Expr = pExpr;
+           node->AltInput.Input = pInput;
+           node->AltInput.Process = pProcess;))
+
+#undef TREE_FIELDS_NODE_AltInput
+#define TREE_FIELDS_NODE_AltTimer(F, N) \
+    TREE_FIELDS_Guard(F, N) \
+    F(tTree, After, kAfter, N) \
+    F(tTree, Process, kProcess, N)
+TREE_NODE(AltTimer, 203, AltTimer, TREE_FIELDS_NODE_AltTimer, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pExpr, tTree pAfter, tTree pProcess),
+          (node->AltTimer.Pos = pPos;
+           node->AltTimer.Expr = pExpr;
+           node->AltTimer.After = pAfter;
+           node->AltTimer.Process = pProcess;))
+
+#undef TREE_FIELDS_NODE_AltTimer
+#define TREE_FIELDS_NODE_AltCaseIn(F, N) \
+    TREE_FIELDS_Guard(F, N) \
+    F(tTree, CaseIn, kCaseIn, N)
+TREE_NODE(AltCaseIn, 204, AltCaseIn, TREE_FIELDS_NODE_AltCaseIn, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pExpr, tTree pCaseIn),
+          (node->AltCaseIn.Pos = pPos; node->AltCaseIn.Expr = pExpr; node->AltCaseIn.CaseIn = pCaseIn;))
+
+#undef TREE_FIELDS_NODE_AltCaseIn
+#define TREE_FIELDS_NODE_NoInput(F, N) \
+    TREE_FIELDS_Guard(F, N) \
+    F(tTree, Process, kProcess, N)
+TREE_NODE(NoInput, 205, NoInput, TREE_FIELDS_NODE_NoInput, NO_FIELD, NO_FIELD,
+          (tPosition pPos, tTree pExpr, tTree pProcess),
+          (node->NoInput.Pos = pPos; node->NoInput.Expr = pExpr; node->NoInput.Process = pProcess;))
+
+#undef TREE_FIELDS_NODE_NoInput
+TREE_NODE(ChoiceList, 206, ANewIf, TREE_FIELDS_ChoiceList, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(NoChoice, 207, NoChoice, TREE_FIELDS_ChoiceList, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(AChoices, 208, ANewIf, TREE_FIELDS_AChoices, Next, NO_FIELD,
+          (tTree pSpecList, tTree pNext),
+          (node->AChoices.SpecList = pSpecList; node->AChoices.Next = pNext;))
+
+#define TREE_FIELDS_NODE_AChoice(F, N) \
+    TREE_FIELDS_AChoices(F, N) \
+    F(tTree, ExprList, kExprList, N) \
+    F(tTree, Process, kProcess, N) \
+    F(int, Label, 0, N)
+TREE_NODE(AChoice, 209, AChoice, TREE_FIELDS_NODE_AChoice, Next, Next,
+          (tTree pSpecList, tTree pNext, tTree pExprList, tTree pProcess),
+          (node->AChoice.SpecList = pSpecList;
+           node->AChoice.Next = pNext;
+           node->AChoice.ExprList = pExprList;
+           node->AChoice.Process = pProcess;))
+
+#undef TREE_FIELDS_NODE_AChoice
+#define TREE_FIELDS_NODE_ANewIf(F, N) \
+    TREE_FIELDS_AChoices(F, N) \
+    F(tTree, IfType, kIfType, N)
+TREE_NODE(ANewIf, 210, ANewIf, TREE_FIELDS_NODE_ANewIf, Next, Next,
+          (tTree pSpecList, tTree pNext, tTree pIfType),
+          (node->ANewIf.SpecList = pSpecList;
+           node->ANewIf.Next = pNext;
+           node->ANewIf.IfType = pIfType;))
+
+#undef TREE_FIELDS_NODE_ANewIf
+TREE_NODE(ProcList, 211, AProcess, TREE_FIELDS_ProcList, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(NoProcess, 212, NoProcess, TREE_FIELDS_ProcList, NO_FIELD, NO_FIELD, (void), ())
+
+#define TREE_FIELDS_NODE_AProcess(F, N) \
+    TREE_FIELDS_ProcList(F, N) \
+    F(tTree, Next, kProcList, N) \
+    F(tTree, Process, kProcess, N) \
+    F(tSymbol, Sym, 0, N)
+TREE_NODE(AProcess, 213, AProcess, TREE_FIELDS_NODE_AProcess, Next, Next,
+          (tTree pNext, tTree pProcess, tSymbol pSym),
+          (node->AProcess.Next = pNext; node->AProcess.Process = pProcess; node->AProcess.Sym = pSym;))
+
+#undef TREE_FIELDS_NODE_AProcess
+TREE_NODE(CaseList, 214, ACase, TREE_FIELDS_CaseList, NO_FIELD, NO_FIELD, (void), ())
+
+TREE_NODE(NoCase, 215, NoCase, TREE_FIELDS_CaseList, NO_FIELD, NO_FIELD, (void), ())
+
+#define TREE_FIELDS_NODE_ACase(F, N) \
+    TREE_FIELDS_CaseList(F, N) \
+    F(tTree, Next, kCaseList, N) \
+    F(tTree, SpecList, kSpecList, N) \
+    F(tTree, ExprList, kExprList, N) \
+    F(tTree, Process, kProcess, N) \
+    F(int, Label, 0, N)
+TREE_NODE(ACase, 216, ACase, TREE_FIELDS_NODE_ACase, Next, Next,
+          (tTree pNext, tTree pSpecList, tTree pExprList, tTree pProcess),
+          (node->ACase.Next = pNext;
+           node->ACase.SpecList = pSpecList;
+           node->ACase.ExprList = pExprList;
+           node->ACase.Process = pProcess;))
+
+#undef TREE_FIELDS_NODE_ACase
+#define TREE_FIELDS_NODE_AccessList(F, N)
+TREE_NODE(AccessList, 217, NoAccess, TREE_FIELDS_NODE_AccessList, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_AccessList
+#define TREE_FIELDS_NODE_AnAccess(F, N) \
+    F(tTree, Next, kAccessList, N) \
+    F(tSymbol, Sym, 0, N) \
+    F(tTree, ElementList, kElementList, N)
+TREE_NODE(AnAccess, 218, AnAccess, TREE_FIELDS_NODE_AnAccess, NO_FIELD, NO_FIELD,
+          (tTree pNext, tSymbol pSym, tTree pElementList),
+          (node->AnAccess.Next = pNext;
+           node->AnAccess.Sym = pSym;
+           node->AnAccess.ElementList = pElementList;))
+
+#undef TREE_FIELDS_NODE_AnAccess
+#define TREE_FIELDS_NODE_NoAccess(F, N)
+TREE_NODE(NoAccess, 219, NoAccess, TREE_FIELDS_NODE_NoAccess, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_NoAccess
+#define TREE_FIELDS_NODE_ElementList(F, N)
+TREE_NODE(ElementList, 220, NoElement, TREE_FIELDS_NODE_ElementList, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_ElementList
+#define TREE_FIELDS_NODE_AnElement(F, N) \
+    F(tTree, Next, kElementList, N) \
+    F(tTree, Element, kElement, N)
+TREE_NODE(AnElement, 221, AnElement, TREE_FIELDS_NODE_AnElement, NO_FIELD, NO_FIELD,
+          (tTree pNext, tTree pElement),
+          (node->AnElement.Next = pNext; node->AnElement.Element = pElement;))
+
+#undef TREE_FIELDS_NODE_AnElement
+#define TREE_FIELDS_NODE_NoElement(F, N)
+TREE_NODE(NoElement, 222, NoElement, TREE_FIELDS_NODE_NoElement, NO_FIELD, NO_FIELD, (void), ())
+
+#undef TREE_FIELDS_NODE_NoElement
+#undef TREE_FIELDS_SpecCounters
+#undef TREE_FIELDS_SpecList
+#undef TREE_FIELDS_Spec
+#undef TREE_FIELDS_DeclType
+#undef TREE_FIELDS_Is
+#undef TREE_FIELDS_Retypes
+#undef TREE_FIELDS_AVal
+#undef TREE_FIELDS_DefSeqPro
+#undef TREE_FIELDS_DefAProc
+#undef TREE_FIELDS_DefAFunc
+#undef TREE_FIELDS_VariableCounters
+#undef TREE_FIELDS_Formals
+#undef TREE_FIELDS_Type
+#undef TREE_FIELDS_UserInt
+#undef TREE_FIELDS_UserStructTypes
+#undef TREE_FIELDS_Protocol
+#undef TREE_FIELDS_ExprTypes
+#undef TREE_FIELDS_Expr
+#undef TREE_FIELDS_MostPos
+#undef TREE_FIELDS_Convert
+#undef TREE_FIELDS_StringElement
+#undef TREE_FIELDS_Elemental
+#undef TREE_FIELDS_ElementAccess
+#undef TREE_FIELDS_ExprList
+#undef TREE_FIELDS_Process
+#undef TREE_FIELDS_AltType
+#undef TREE_FIELDS_ParType
+#undef TREE_FIELDS_IfType
+#undef TREE_FIELDS_Input
+#undef TREE_FIELDS_AltList
+#undef TREE_FIELDS_AnAlts
+#undef TREE_FIELDS_Guard
+#undef TREE_FIELDS_ChoiceList
+#undef TREE_FIELDS_AChoices
+#undef TREE_FIELDS_ProcList
+#undef TREE_FIELDS_CaseList

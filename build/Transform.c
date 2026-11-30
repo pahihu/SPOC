@@ -4,7 +4,6 @@
 # include <string.h>
 # include "Tree.h"
 
-# define yyInline
 # ifndef NULL
 # define NULL 0L
 # endif
@@ -15,15 +14,6 @@
 # define true 1
 # endif
 
-# ifdef yyInline
-# define yyALLOC(tree, free, max, alloc, nodesize, make, ptr, kind) \
-  if ((ptr = (tree) free) >= (tree) max) ptr = alloc (); \
-  free += nodesize [kind]; \
-  ptr->yyHead.yyMark = 0; \
-  ptr->Kind = kind;
-# else
-# define yyALLOC(tree, free, max, alloc, nodesize, make, ptr, kind) ptr = make (kind);
-# endif
 
 # define yyWrite(s) (void) fputs (s, yyf)
 # define yyWriteNl (void) fputc ('\n', yyf)
@@ -821,7 +811,7 @@ static tTree TransCall
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kCallFrame)
+   yyV1 = MakeTree(kCallFrame);
     yyV1->CallFrame.Pos = yyP18;
     yyV1->CallFrame.Id = UniqueId ('C');
     yyV1->CallFrame.Sym = yyP19;
@@ -850,7 +840,7 @@ static tTree TransExprList
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -887,7 +877,7 @@ static tTree TransParamList
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -1039,14 +1029,14 @@ yyL5:;
    if (! ((! (* E) -> Valof . C || ! IsScalarType ((* E) -> Valof . SynType)))) goto yyL6;
   {
 /* line 363 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoFormal)
+   yyV1 = MakeTree(kNoFormal);
    TMP1 = mInlineDefFunc ((* E)->Valof.Pos, (* E) -> Valof . Sym, ForceTypeList ((* E) -> Valof . SynType), yyV1, (* E));
 /* line 364 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
    SymbolKind (TMP1 -> DefFunc . Sym) = TMP1;
 /* line 365 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
    SymbolType (TMP1 -> DefFunc . Sym) = (* E) -> Valof . SynType;
 /* line 366 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV2,kASpec)
+   yyV2 = MakeTree(kASpec);
     yyV2->ASpec.Spec = TMP1;
     yyV2->ASpec.Next = TransSpec (TMP1);
    SL = yyV2;
@@ -1150,7 +1140,7 @@ yyL6:;
 /* line 398 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
    SL = TransStringElement ((* E), & yyV1);
 /* line 399 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV2,kElementalExpr)
+   yyV2 = MakeTree(kElementalExpr);
     yyV2->ElementalExpr.Pos = (* E)->StringElement.Pos;
     yyV2->ElementalExpr.Elemental = yyV1;
    (* E) = yyV2;
@@ -1178,7 +1168,7 @@ yyL6:;
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -1211,7 +1201,7 @@ static tTree TransCaseList
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -1256,7 +1246,7 @@ static tTree TransElement
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -1336,7 +1326,7 @@ static tTree TransTableElement
 /* line 472 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
    SL = TransExprList (yyP31->Table.ExprList, ConstFlag (yyP31 -> TableElement));
 /* line 475 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kElementalExpr)
+   yyV1 = MakeTree(kElementalExpr);
     yyV1->ElementalExpr.Pos = yyP31->Table.Pos;
     yyV1->ElementalExpr.Elemental = yyP31;
    TMP1 = yyV1;
@@ -1382,7 +1372,7 @@ static tTree TransTableElement
 /* line 495 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
    SL = TransTableElement (yyP31->TableSubscript.Next, yyP30, & yyV1);
 /* line 496 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV2,kSubscript)
+   yyV2 = MakeTree(kSubscript);
     yyV2->Subscript.Pos = yyP31->TableSubscript.Pos;
     yyV2->Subscript.Next = yyV1;
     yyV2->Subscript.Expr = yyP31->TableSubscript.Expr;
@@ -1411,7 +1401,7 @@ static tTree TransTableElement
 /* line 503 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
    SL = TransTableElement (yyP31->TableRange.Next, yyP30, & yyV1);
 /* line 504 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV2,kRange)
+   yyV2 = MakeTree(kRange);
     yyV2->Range.Pos = yyP31->TableRange.Pos;
     yyV2->Range.Next = yyV1;
     yyV2->Range.From = yyP31->TableRange.From;
@@ -1441,7 +1431,7 @@ static tTree TransTableElement
 /* line 512 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
    SL = TransTableElement (yyP31->TableRange.Next, yyP30, & yyV1);
 /* line 513 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV2,kRange)
+   yyV2 = MakeTree(kRange);
     yyV2->Range.Pos = yyP31->TableRange.Pos;
     yyV2->Range.Next = yyV1;
     yyV2->Range.From = yyP31->TableRange.From;
@@ -1484,7 +1474,7 @@ static tTree TransStringElement
 /* line 530 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
  tTree T; tSymbol Sym = yyP33->String.Sym; 
 /* line 531 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kVal)
+   yyV1 = MakeTree(kVal);
     yyV1->Val.Pos = yyP33->String.Pos;
     yyV1->Val.Type = ExprType (yyP33);
     yyV1->Val.Sym = Sym;
@@ -1497,10 +1487,10 @@ static tTree TransStringElement
 /* line 534 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
    SymbolType (Sym) = T -> Val . Type;
 /* line 535 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV2,kASpec)
+   yyV2 = MakeTree(kASpec);
     yyV2->ASpec.Spec = T;
    {register tTree yyW1;
-    yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyW1,kNoSpec)
+    yyW1 = MakeTree(kNoSpec);
     yyV2->ASpec.Next = yyW1;
    }
    SL = yyV2;
@@ -1529,7 +1519,7 @@ static tTree TransStringElement
 /* line 544 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
    SL = TransStringElement (yyP33->StringSubscript.Next, & yyV1);
 /* line 545 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV2,kSubscript)
+   yyV2 = MakeTree(kSubscript);
     yyV2->Subscript.Pos = yyP33->StringSubscript.Pos;
     yyV2->Subscript.Next = yyV1;
     yyV2->Subscript.Expr = yyP33->StringSubscript.Expr;
@@ -1558,7 +1548,7 @@ static tTree TransStringElement
 /* line 553 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
    SL = TransStringElement (yyP33->StringRange.Next, & yyV1);
 /* line 554 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV2,kRange)
+   yyV2 = MakeTree(kRange);
     yyV2->Range.Pos = yyP33->StringRange.Pos;
     yyV2->Range.Next = yyV1;
     yyV2->Range.From = yyP33->StringRange.From;
@@ -1588,7 +1578,7 @@ static tTree TransStringElement
 /* line 563 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
    SL = TransStringElement (yyP33->StringRange.Next, & yyV1);
 /* line 564 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV2,kRange)
+   yyV2 = MakeTree(kRange);
     yyV2->Range.Pos = yyP33->StringRange.Pos;
     yyV2->Range.Next = yyV1;
     yyV2->Range.From = yyP33->StringRange.From;
@@ -1681,7 +1671,7 @@ static tTree RecurseStringElement
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -1996,7 +1986,7 @@ yyL6:;
 /* line 751 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
    ConstFlag (TMP2 -> Element) = false;
 /* line 753 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kElementalExpr)
+   yyV1 = MakeTree(kElementalExpr);
     yyV1->ElementalExpr.Pos = yyP42->ValRetypes.Pos;
     yyV1->ElementalExpr.Elemental = TMP2;
    TMP1 = yyV1;
@@ -2007,7 +1997,7 @@ yyL6:;
 /* line 757 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
    SL = TransExpr (& yyP42->ValRetypes.Expr, false, false);
 /* line 758 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV2,kVal)
+   yyV2 = MakeTree(kVal);
     yyV2->Val.Pos = yyP42->ValRetypes.Pos;
     yyV2->Val.Type = ExprType (yyP42->ValRetypes.Expr);
     yyV2->Val.Sym = Sym;
@@ -2045,7 +2035,7 @@ yyL6:;
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -2068,7 +2058,7 @@ yyL6:;
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -2084,7 +2074,7 @@ yyL6:;
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -2100,7 +2090,7 @@ yyL6:;
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -2110,7 +2100,7 @@ yyL6:;
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -2120,7 +2110,7 @@ yyL6:;
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -2130,7 +2120,7 @@ yyL6:;
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -2140,7 +2130,7 @@ yyL6:;
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -2150,7 +2140,7 @@ yyL6:;
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -2164,7 +2154,7 @@ yyL6:;
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -2183,7 +2173,7 @@ yyL6:;
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoSpec)
+   yyV1 = MakeTree(kNoSpec);
    return yyV1;
   }
  }
@@ -2291,17 +2281,17 @@ tTree SL,DP,EX,FL;
       }
     
 /* line 875 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kDefProc)
+   yyV1 = MakeTree(kDefProc);
     yyV1->DefProc.Pos = yyP46;
     yyV1->DefProc.Sym = yyP44;
     yyV1->DefProc.Formals = FL;
     yyV1->DefProc.Process = yyP47;
    DP = yyV1;
 /* line 876 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV2,kASpec)
+   yyV2 = MakeTree(kASpec);
     yyV2->ASpec.Spec = DP;
    {register tTree yyW1;
-    yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyW1,kNoSpec)
+    yyW1 = MakeTree(kNoSpec);
     yyV2->ASpec.Next = yyW1;
    }
    SL = TransSpecList (yyV2);
@@ -2318,7 +2308,7 @@ tTree SL,DP,EX,FL;
   }
   {
   register tTree yyV3;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV3,kInstance)
+   yyV3 = MakeTree(kInstance);
     yyV3->Instance.Pos = yyP46;
     yyV3->Instance.SpecList = SL;
     yyV3->Instance.Sym = yyP44;
@@ -2369,7 +2359,7 @@ static tTree AppendSpec
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kASpec)
+   yyV1 = MakeTree(kASpec);
     yyV1->ASpec.Spec = yyP50;
     yyV1->ASpec.Next = yyP51;
    return yyV1;
@@ -2406,9 +2396,9 @@ static tTree ForceTypeList
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kAType)
+   yyV1 = MakeTree(kAType);
    {register tTree yyW1;
-    yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyW1,kNoType)
+    yyW1 = MakeTree(kNoType);
     yyV1->AType.Next = yyW1;
    }
     yyV1->AType.Type = yyP52;
@@ -2699,7 +2689,7 @@ static tTree EvalExprListConstantSlice
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoExpr)
+   yyV1 = MakeTree(kNoExpr);
    return yyV1;
   }
  }
@@ -2716,7 +2706,7 @@ yyL1:;
    if (! ((yyP56 == 1))) goto yyL2;
   {
 /* line 1063 "/home/hpcc/SPOC/spoc.1.3/source/gmd/trans.trafo" */
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoExpr)
+   yyV1 = MakeTree(kNoExpr);
    yyP58->AnExpr.Next = yyV1;
   }
   }

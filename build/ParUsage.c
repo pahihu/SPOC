@@ -4,7 +4,6 @@
 # include <stdlib.h>
 # include "Tree.h"
 
-# define yyInline
 # ifndef NULL
 # define NULL 0L
 # endif
@@ -15,15 +14,6 @@
 # define true 1
 # endif
 
-# ifdef yyInline
-# define yyALLOC(tree, free, max, alloc, nodesize, make, ptr, kind) \
-  if ((ptr = (tree) free) >= (tree) max) ptr = alloc (); \
-  free += nodesize [kind]; \
-  ptr->yyHead.yyMark = 0; \
-  ptr->Kind = kind;
-# else
-# define yyALLOC(tree, free, max, alloc, nodesize, make, ptr, kind) ptr = make (kind);
-# endif
 
 # define yyWrite(s) (void) fputs (s, yyf)
 # define yyWriteNl (void) fputc ('\n', yyf)
@@ -1328,7 +1318,7 @@ yyL1:;
    * yyP55 = true;
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kAnAccess)
+   yyV1 = MakeTree(kAnAccess);
     yyV1->AnAccess.Next = yyP54;
     yyV1->AnAccess.Sym = yyP53;
     yyV1->AnAccess.ElementList = CreateElementList (yyP52);
@@ -1382,7 +1372,7 @@ yyL4:;
    * yyP55 = true;
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kAnAccess)
+   yyV1 = MakeTree(kAnAccess);
     yyV1->AnAccess.Next = yyP54;
     yyV1->AnAccess.Sym = yyP53;
     yyV1->AnAccess.ElementList = CreateElementList (yyP52);
@@ -1443,7 +1433,7 @@ tTree CreateElementList
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoElement)
+   yyV1 = MakeTree(kNoElement);
    return yyV1;
   }
  }
@@ -1453,9 +1443,9 @@ tTree CreateElementList
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kAnElement)
+   yyV1 = MakeTree(kAnElement);
    {register tTree yyW1;
-    yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyW1,kNoElement)
+    yyW1 = MakeTree(kNoElement);
     yyV1->AnElement.Next = yyW1;
    }
     yyV1->AnElement.Element = GetElement (yyP56);
@@ -1566,7 +1556,7 @@ static tTree InsertElement
    * yyP61 = true;
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kAnElement)
+   yyV1 = MakeTree(kAnElement);
     yyV1->AnElement.Next = yyP60;
     yyV1->AnElement.Element = yyP59;
    return yyV1;
@@ -1627,7 +1617,7 @@ static tTree MergeAccess
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kAnAccess)
+   yyV1 = MakeTree(kAnAccess);
     yyV1->AnAccess.Next = MergeAccess (yyP65, yyP64->AnAccess.Next, yyP63, yyP62);
     yyV1->AnAccess.Sym = yyP64->AnAccess.Sym;
     yyV1->AnAccess.ElementList = CopyElementList (yyP64->AnAccess.ElementList);
@@ -1713,7 +1703,7 @@ yyL3:;
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kAnAccess)
+   yyV1 = MakeTree(kAnAccess);
     yyV1->AnAccess.Next = MergeAccess (yyP69, yyP68->AnAccess.Next, yyP67, yyP66);
     yyV1->AnAccess.Sym = yyP68->AnAccess.Sym;
     yyV1->AnAccess.ElementList = yyP68->AnAccess.ElementList;
@@ -1762,7 +1752,7 @@ static tTree CopyElementList
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoElement)
+   yyV1 = MakeTree(kNoElement);
    return yyV1;
   }
  }
@@ -1773,7 +1763,7 @@ static tTree CopyElementList
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kAnElement)
+   yyV1 = MakeTree(kAnElement);
     yyV1->AnElement.Next = CopyElementList (yyP70->AnElement.Next);
     yyV1->AnElement.Element = yyP70->AnElement.Element;
    return yyV1;

@@ -4,7 +4,6 @@
 # include <stdio.h>
 # include "Tree.h"
 
-# define yyInline
 # ifndef NULL
 # define NULL 0L
 # endif
@@ -15,15 +14,6 @@
 # define true 1
 # endif
 
-# ifdef yyInline
-# define yyALLOC(tree, free, max, alloc, nodesize, make, ptr, kind) \
-  if ((ptr = (tree) free) >= (tree) max) ptr = alloc (); \
-  free += nodesize [kind]; \
-  ptr->yyHead.yyMark = 0; \
-  ptr->Kind = kind;
-# else
-# define yyALLOC(tree, free, max, alloc, nodesize, make, ptr, kind) ptr = make (kind);
-# endif
 
 # define yyWrite(s) (void) fputs (s, yyf)
 # define yyWriteNl (void) fputc ('\n', yyf)
@@ -69,7 +59,7 @@ tTree mArrayFromExprList
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kArray)
+   yyV1 = MakeTree(kArray);
     yyV1->Array.Expr = yyP2->AnExpr.Expr;
     yyV1->Array.Type = mArrayFromExprList (yyP2->AnExpr.Next, yyP1);
    return yyV1;
@@ -99,7 +89,7 @@ tTree mTableElementFromExprList
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoExpr)
+   yyV1 = MakeTree(kNoExpr);
    return mTable (yyP4, yyV1, yyP3, 0);
   }
  }
@@ -115,7 +105,7 @@ tTree mTableElementFromExprList
   }
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kNoExpr)
+   yyV1 = MakeTree(kNoExpr);
    return mTable (yyP4, yyV1, yyP3, 0);
   }
  }
@@ -130,7 +120,7 @@ tTree mTableElementFromExprList
  {
   {
   register tTree yyV1;
-   yyALLOC (tTree,Tree_PoolFreePtr,Tree_PoolMaxPtr,Tree_Alloc,Tree_NodeSize,MakeTree,yyV1,kTableSubscript)
+   yyV1 = MakeTree(kTableSubscript);
     yyV1->TableSubscript.Pos = yyP4;
     yyV1->TableSubscript.Next = mTableElementFromExprList (yyP5->AnExpr.Next, yyP4, yyP3);
     yyV1->TableSubscript.Expr = yyP5->AnExpr.Expr;
