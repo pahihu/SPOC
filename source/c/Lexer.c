@@ -39,24 +39,25 @@
 #include "Tree.h"
 #include "Fopenenv.h"
 #include "Symbol.h"
+#include "OccamParser.h"
+#include "TokenMatcher.h"
 
 extern bool showinfo;
 /*}}}*/
 /*{{{  defines*/
 #define  Error(s) { fprintf(stderr,"Fatal Error - %s\n",s); exit(-1); }
 
-#define  MAXLINE  256
 #define  STARTBUF  1024
 
-#define COMMENT 999
 /*}}}*/
 
 /*{{{  global variables*/
 static uint32_t lineExtent = STARTBUF;
 static char *line = NULL;
 
-char yytext[MAXLINE];
-int yylen;
+static char *yytext;
+static uint32_t textExtent = STARTBUF;
+static int yylen;
 
 static int llen;          /* how much in line */
 static int nolines = 0;   /* no of lines */
@@ -76,17 +77,9 @@ static bool between_brackets = false;
 
 static FILE *infile=NULL;
 
-static char *DV_PRAGMA = "PRAGMA";
-static char *DV_OPTION = "OPTION";
-static char *DV_COMMENT = "COMMENT";
-static char *DV_USE = "USE";
-static char *DV_INCLUDE = "INCLUDE";
-static char *DV_C = "C";
-static char *DV_H = "H";
-
 static enum lexstate
 {
-  Start, Rest, Eof, DoEol, DoStr, DoCStr, IgnoreIndentedText, IgnoreIndentedTextEol
+  Start, Rest, Eof, DoEol, DoCStr, IgnoreIndentedText, IgnoreIndentedTextEol
 } state = Start;
 
 /*}}}*/
@@ -97,82 +90,15 @@ struct KeyList
   int Val;
 };
 
-#include "TokenDefs.h"
+#define KEYWORD(token) SPOC_TOK_##token
 #include "KeyTable.h"
 #define IsUdtToken(t) ((t>(NoTokens+NoKeywords))&&(t<=(NoTokens+NoKeywords+NoKeywords_udt)))
 #define IsImsToken(t) ((t>(NoTokens+NoKeywords+NoKeywords_udt))&&(t<=(NoTokens+NoKeywords+NoKeywords_udt+NoKeywords_ims)))
 struct KeyList *KeyStart[26], *KeyEnd[26];
 
 /*}}}*/
-/*{{{  Punctuation */
-struct KeyList PuncList[] =
-{
-  {"--", COMMENT},
-  {":=", ASSIGN},
-  {"<>", NE},
-  {"<=", LE},
-  {">=", GE},
-  {"/\\", BITAND},
-  {"\\/", BITOR},
-  {"><", BITEOR},
-  {"\\", REM},
-  {"<<", LSHIFT},
-  {">>", RSHIFT},
-  {"::", DCOLON},
-  {"[",LSB},
-  {"]",RSB},
-  {"?",QUERY},
-  {"!",PLING},
-  {"&",AMPERSAND},
-  {",",COMMA},
-  {":", COLON},
-  {"=", EQ},
-  {"+", ADD},
-  {"-", SUBTRACT},
-  {"*", MULTIPLY},
-  {"/", DIVIDE},
-  {"~", BITNOT},
-  {"(", LP},
-  {")", RP},
-  {"<", LT},
-  {">", GT},
-  {";", SEMICOLON},
-  {0, 0}
-};
-
-/*}}}*/
-
 /*{{{  ScanAttribute declaration*/
 tScanAttribute Attribute;
-
-void ErrorAttribute(short yyToken,tScanAttribute *yyRepairAttribute)
-{
-  switch (yyToken)
-  {
-    case ID:
-      yyRepairAttribute->Value.Ident = NoIdent;
-      break;
-    case NUMBER:
-      yyRepairAttribute->Value.Number = 0;
-      break;
-    case HEXNUMBER:
-      yyRepairAttribute->Value.Number = 0;
-      break;
-    case RNUMBER:
-      yyRepairAttribute->Value.RNumber.n = 0.0;
-      yyRepairAttribute->Value.RNumber.p = 1;
-      break;
-    case CHCON:
-      yyRepairAttribute->Value.Char = '?';
-      break;
-    case STR:
-      yyRepairAttribute->Value.String = NoString;
-      break;
-    default:
-      yyRepairAttribute->Value.Number = 0;
-  }
-  yyRepairAttribute->Position=Attribute.Position;
-}
 
 /*}}}*/
 
@@ -384,6 +310,7 @@ FILE *fptr;
 
   tab_error = false;
   MakeArray(&line,&lineExtent,1);
+  MakeArray(&yytext,&textExtent,1);
 }
 
 /*}}}*/
@@ -476,7 +403,7 @@ static bool IsContinued()
   {
     int b = f + 1;
 
-    while (line[f] != ' ')
+    while (f >= 0 && line[f] != ' ')
       f--;
     f++;
     if (isalpha(line[f]) && isupper(line[f]))
@@ -484,16 +411,16 @@ static bool IsContinued()
       t = LUKeyword(&line[f], b - f);
       switch(t)
       {
-	case SIZE: case REM :
-	case IS: case RETYPES : /* Note retypes not in Occam2Ref */
-	case FROM:
-	case FOR:
-	case AFTER :
-	case MOSTNEG : case MOSTPOS :
-	case AND: case OR: case NOT:
-	case BITAND: case BITNOT: case BITOR:
-	case ROUND: case TRUNC:
-	case MINUS: case PLUS: case TIMES:
+	case SPOC_TOK_SIZE: case SPOC_TOK_REM :
+	case SPOC_TOK_IS: case SPOC_TOK_RETYPES : /* Note retypes not in Occam2Ref */
+	case SPOC_TOK_FROM:
+	case SPOC_TOK_FOR:
+	case SPOC_TOK_AFTER :
+	case SPOC_TOK_MOSTNEG : case SPOC_TOK_MOSTPOS :
+	case SPOC_TOK_AND: case SPOC_TOK_OR: case SPOC_TOK_NOT:
+	case SPOC_TOK_BITAND: case SPOC_TOK_BITNOT: case SPOC_TOK_BITOR:
+	case SPOC_TOK_ROUND: case SPOC_TOK_TRUNC:
+	case SPOC_TOK_MINUS: case SPOC_TOK_PLUS: case SPOC_TOK_TIMES:
 	  return (true);
       }
     }
@@ -590,6 +517,7 @@ static int GetLine()
   bool outside_string = true ;
   int oldlen = 0;
   bool full = false;
+  EndTokenMatcher();
   nolines = 0;
   llen = 0;
   
@@ -761,8 +689,93 @@ static void CalculateIndentation()
 }
 /*}}}*/
 
+static void UseModule(char *name, int length)
+{
+  const int mode = ExtnModes | BIT_Mode(xxPrototype);
+  int stem = length;
+  char *module;
+
+  while (stem > 0 && name[stem - 1] != '.')
+    stem--;
+  stem = stem == 0 ? length : stem - 1;
+
+  if (length - stem == 4 && memcmp(name + stem, ".lib", 4) == 0 &&
+      EnterInclude(PutString(name, length), mode))
+    return;
+
+  module = malloc(stem + sizeof ".t");
+  if (!module)
+  {
+    Message("Out of heap", xxFatal, Attribute.Position);
+    return;
+  }
+  memcpy(module, name, stem);
+  memcpy(module + stem, ".t", sizeof ".t");
+  if (!EnterInclude(PutString(module, stem + 2), mode))
+    Message("Could not open #USE file ", xxError, Attribute.Position);
+  free(module);
+}
+
+/* A hash can start a directive or a hexadecimal literal. */
+static int ScanDirective(void)
+{
+  char *name = line + idx + 1;
+  bool use = strncmp(name, "USE", 3) == 0;
+
+  if (use || strncmp(name, "INCLUDE", 7) == 0)
+  {
+    char *start = strchr(name, '"');
+    char *end = start ? strchr(start + 1, '"') : NULL;
+
+    UpdatePosition();
+    if (!end || end == start + 1)
+      Message("Expected quoted filename", xxError, Attribute.Position);
+    else if (use)
+      UseModule(start + 1, end - start - 1);
+    else if (!EnterInclude(PutString(start + 1, end - start - 1), ExtnModes))
+      Message("Could not open #INCLUDE file ", xxFatal, Attribute.Position);
+    state = Start;
+    return -1;
+  }
+
+  if (strncmp(name, "COMMENT", 7) == 0)
+  {
+    state = Start;
+    return -1;
+  }
+
+  if (strncmp(name, "PRAGMA", 6) == 0 || strncmp(name, "OPTION", 6) == 0)
+  {
+    UpdatePosition();
+    Message("Ignored Compiler Directive", xxWarning, Attribute.Position);
+    state = Start;
+    return -1;
+  }
+
+  if (firsttok && (*name == 'C' || *name == 'H'))
+  {
+    if (IS_Mode(xxCDirectives))
+    {
+      idx += 2;
+      state = DoCStr;
+      return *name == 'C' ? SPOC_TOK_HASHC : SPOC_TOK_HASHH;
+    }
+
+    UpdatePosition();
+    Message("In mode which ignores C compiler directives", xxWarning, Attribute.Position);
+    if (*name == 'C')
+    {
+      state = DoEol;
+      return SPOC_TOK_SKIP;
+    }
+    state = Start;
+    return -1;
+  }
+  return MATCH_INVALID;
+}
+
 /*{{{  int GetToken() */
-int GetToken()
+int GetToken(void)
 {
   int tok = -1;
   
@@ -792,375 +805,84 @@ int GetToken()
       /*{{{  case Rest:*/
       case Rest:
       {
-	/* do we have some indentation to adjust for ... */
-	if (curind > indent)
-	{    
-	  curind--;
-	  tok = END;
-	  break;
-	}    
-	else if (curind < indent)
-	{    
-	  curind++;
-	  tok = BEGIN;
-	  break;
-	}    
-      
-	while ((line[idx] == ' ' || line[idx] == '\n') && idx < llen)
-	{    
-	  sind++;
-	  idx++;
-	}    
-      
-	if (idx<llen)
-	{    
-	  char c = line[idx];
-      
-	  /*{{{  if (isdigit(c))*/
-	  if (isdigit(c))
-	  {
-	    /* gobble up digits */
-	    idx++;
-	    while (isdigit(line[idx]))
-	      idx++;
-	    if (line[idx] == '.')
-	    {  
-	      idx++;
-	      while (isdigit(line[idx]) || line[idx] == 'E' || ((line[idx] == '-' || line[idx] == '+') && line[idx - 1] == 'E'))
-		idx++;
-	     tok = RNUMBER;
-	    }  
-	    else
-	      tok = NUMBER;
-	    break;
-	  }
-	  /*}}}*/
-	  /*{{{  else if (isalpha(c))*/
-	  else if (isalpha(c))
-	  {
-	    int wlen = 1;
-	    bool has_ = false;
-	   
-	    idx++;
-	    /* gobble up associated chs */
-	    while (isalpha(line[idx])
-		|| isdigit(line[idx])
-		|| line[idx] == '.'
-		|| line[idx] == '_'
-		|| line[idx] == '%')
-	    {  
-	      wlen++;
-	      has_ |= (line[idx] == '_');
-	      idx++;
-	      
-	    }
-	    
-	    /* now check against reserved word list */
-	    if (isupper(c)) tok = LUKeyword(&line[idx - wlen], wlen);
-	    if (tok==ASM || tok==GUY)
-	    {
-	      UpdatePosition();
-	      Message("Ignoring assembler directives",xxWarning,Attribute.Position);
-	      state = IgnoreIndentedTextEol;
-	      tok=SKIP;
-	    }
-	    else if (tok < 0)
-	      tok = ID;
-	    break;
-	  }
-	      
-	  /*}}}*/
-	  /*{{{  else if (c == '#')*/
-	  else if (c == '#')
-	  {
-	    /*{{{  INCLUDE actions*/
-	    if (strncmp(&line[idx + 1], DV_INCLUDE, strlen(DV_INCLUDE)) == 0)
-	    {
-	      int s;
-	      
-	      while ((line[idx++] != '\"') && (idx < llen));
-	    
-	      s = idx;
-	    
-	      while ((line[++idx] != '\"') && (idx < llen));
-	    
-	      if (idx >= llen)
-		Message("Expected quoted filename", xxError, Attribute.Position);
-	      else 
-		if (!EnterInclude(PutString(&line[s], idx - s),ExtnModes))
-		  Message("Could not open #INCLUDE file ", xxFatal, Attribute.Position);
-		   
-	      state = Start;
-	      break;
-	    }
-	    
-	    /*}}}*/
-	    /*{{{  USE*/
-	    if (strncmp(&line[idx + 1], DV_USE, strlen(DV_USE)) == 0)
-	    {
-	      int s;
-	      
-	      while ((line[idx++] != '\"') && (idx < llen));
-	    
-	      s = idx;
-	    
-	      while ((line[++idx] != '\"') && (idx < llen));
-	    
-	      if (idx >= llen)
-		Message("Expected quoted filename",xxError, Attribute.Position);
-	      else
-		/*{{{  open file*/
-		{
-		  char module_string[] = ".t";
-		  int  size_module_string = sizeof(module_string)-1;
-		  char library_string[] = ".lib";
-		  int  size_library_string = sizeof(library_string)-1;
-		  int  dot, size;
-		  bool found = false;
-		
-		  for (dot=idx-1;dot>=s;dot--)
-		    if (line[dot] == '.')
-		      break ;
-		  if (dot < s) dot = idx;
-		
-		  size=dot-s;
-		
-		  if (size_library_string==(idx-dot) && strncmp(&line[dot],library_string,size_library_string)==0)
-		    /*{{{  attempt to open .lib file*/
-		    found = EnterInclude(PutString(&line[s], idx - s),ExtnModes|BIT_Mode(xxPrototype));
-		    /*}}}*/
-		
-		  if (!found)
-		  {
-		    if (size_module_string ==(idx-dot) && strncmp(&line[dot],module_string,size_module_string)==0)
-		      /*{{{  attempt to open .t file*/
-		      found = EnterInclude(PutString(&line[s], idx - s),ExtnModes|BIT_Mode(xxPrototype));
-		      /*}}}*/
-		    else
-		      /*{{{  convert extension to .t and attempt to open*/
-		      {
-			char *tmp = malloc (size+size_module_string+1);
-			if (tmp == NULL) Message("Out of heap",xxError,Attribute.Position);
-			strncpy (tmp,&line[s],size);
-			strcpy  (tmp+size,module_string);
-			found = EnterInclude(PutString(tmp, size+size_module_string),ExtnModes|BIT_Mode(xxPrototype));
-			free(tmp);
-		      }
-		      /*}}}*/
-		  }
-		
-		  if (!found)
-		    Message("Could not open #USE file ", xxError, Attribute.Position);
-		}
-		/*}}}*/
-		   
-	      state = Start;
-	      break;
-	    }
-	    /*}}}*/
-	    if (strncmp(&line[idx + 1], DV_COMMENT, strlen(DV_COMMENT)) == 0)
-	    {
-	      UpdatePosition();
-	      state = Start;
-	       break;
-	    }
-	    if (strncmp(&line[idx + 1], DV_PRAGMA, strlen(DV_PRAGMA)) == 0   ||
-		strncmp(&line[idx + 1], DV_OPTION, strlen(DV_OPTION)) == 0   )
-		{
-		  UpdatePosition();
-		  Message("Ignored Compiler Directive",xxWarning,Attribute.Position);
-		  state = Start;
-		  break;
-		}
-	    if (firsttok && strncmp(&line[idx + 1], DV_C,strlen(DV_C)) == 0)
-	      /*{{{  #C directive*/
-	      {
-		if (IS_Mode(xxCDirectives))
-		{    
-		  tok = HASHC;
-		  idx++;
-		  idx += strlen(DV_C);
-		  state=DoCStr;
-		  break;
-		}    
-		else 
-		{    
-		  UpdatePosition();
-		  Message("In mode which ignores C compiler directives",xxWarning,Attribute.Position);
-		  tok= SKIP;
-		  state=DoEol;
-		  break;
-		}    
-	      }
-	      /*}}}*/
-	    else if (firsttok && strncmp(&line[idx + 1], DV_H,strlen(DV_H)) == 0)
-	      /*{{{  #H directive*/
-	      {
-		if (IS_Mode(xxCDirectives))
-		{    
-		  tok = HASHH;
-		  idx++;
-		  idx += strlen(DV_H);
-		  state=DoCStr;
-		  break;
-		}    
-		else 
-		{    
-		  UpdatePosition();
-		  Message("In mode which ignores C compiler directives",xxWarning,Attribute.Position);
-		  tok= -1;
-		  state=Start;
-		  break;
-		}    
-	      }
-	      /*}}}*/
-	    if (isxdigit(line[idx + 1]))
-	    {
-	      /* gobble up hex digits */
-	      idx++;
-	      while (isxdigit(line[idx])) idx++;
-	      
-	      tok = HEXNUMBER;
-	    }
-	    else
-	      tok = -1;
-	  }
-	  
-	  /*}}}*/
-	  /*{{{  else if (c == '\n')*/
-	  else if (c == '\n')
-	  {
-	    break;
-	  }
-	  /*}}}*/
-	  /*{{{  else if (c == '\'')*/
-	  else if (c == '\'')
-	  {
-	    if (line[idx + 1] == '*')
-	    {
-	      if (line[idx + 2] == '#')
-	      {
-		if (isxdigit(line[idx + 3]) && isxdigit(line[idx + 4]) && line[idx + 5] == '\'')
-		{
-		  idx += 6;
-		  tok = CHCON;
-		}
-	      }
-	      else if (line[idx + 3] == '\'')
-	      {
-		idx += 4;
-		tok = CHCON;
-	      }
-	    }
-	    else if (line[idx + 2] == '\'')
-	    {
-	      idx += 3;
-	      tok = CHCON;
-	    }
-	  
-	    if (tok != CHCON)
-	    {
-	      int lidx = idx + 1;
-	  
-	      Message("Badly formed character constant",xxError,Attribute.Position);
-	  
-	      while (line[lidx] != '\'' && lidx <= llen)
-		lidx++;
-	  
-	      if (line[lidx] == '\'')
-	      {
-		idx = lidx + 1;
-		tok = CHCON ;
-	      }
-	      else
-	      {
-		Message("Unterminated character constant, skipping rest of line",xxError,Attribute.Position);
-		idx = lidx+1 ;
-	      }
-	    }
-	    
-	    break;
-	  }
-	  
-	  /*}}}*/
-	  /*{{{  else if (c == '"')*/
-	  else if (c == '"')
-	  {
-	    int lidx = idx + 1;
-	  
-	    while (true)
-	    {
-	      if (line[lidx]=='*' && line[lidx+1]=='*')
-		lidx+=2;
-	      else if (line[lidx]=='*' && line[lidx+1]=='"')
-		lidx+=2;
-	      else if (line[lidx]=='*' && line[lidx+1]=='\n')
-	      {
-		lidx+=2;
-		while (line[lidx]==' ') lidx++;
-		if (line[lidx++]!='*') Message("Multiline string missing continuation character",xxError,Attribute.Position);
-	      }
-	      else if (line[lidx]!='"' && lidx <= llen)
-		lidx++;
-	      else
-		break;
-	    }
-	    
-	    if (line[lidx] == '"')
-	    {
-	      idx = lidx + 1;
-	      tok = STR;
-	    }
-	    else
-	    {
-	      Message("Unterminated string constant, skipping rest of line",xxError,Attribute.Position);
-	      idx = lidx+1 ;
-	      tok = STR;
-	      state = DoEol;
-	    }
-	  
-	    break;
-	  }
-	  
-	  /*}}}*/
-	  /*{{{  else*/
-	  else
-	  {
-	    struct KeyList *kp=&PuncList[0];
-	  
-	    while(kp && kp->Name)
-	    {
-	      register char *key,*text;
-	      register int count=0;
-	      
-	      key = kp->Name;
-	      text = &line[idx];
-	  
-	      while(*key && *key==*text++) { key++; count++; }
-	      if (*key == 0)
-	      {
-		tok = kp->Val;
-		idx += count;
-		break;
-	      }
-	      kp++;
-	    }
-	  }
-	  /*}}}*/
-	}    
-	else 
-	{    
-	  tok = EOL;
-	  state = Start;
-	}    
-	/*{{{  if (tok==-1)*/
-	if (tok==-1)
-	{
-	  Message("Invalid character", xxError, Attribute.Position);
-	  idx++;
-	}
-	/*}}}*/
-       break;
+        int length;
+
+        if (curind > indent)
+        {
+          curind--;
+          tok = SPOC_TOK_END;
+          break;
+        }
+        if (curind < indent)
+        {
+          curind++;
+          tok = SPOC_TOK_BEGIN;
+          break;
+        }
+
+        if (idx >= llen)
+        {
+          tok = SPOC_TOK_EOL;
+          state = Start;
+          break;
+        }
+
+        if (line[idx] == '#')
+        {
+          tok = ScanDirective();
+          if (tok != MATCH_INVALID)
+            break;
+        }
+
+        tok = MatchToken(line + idx, llen - idx, &length);
+        idx += length;
+        switch (tok)
+        {
+          case MATCH_SPACE:
+            sind = idx;
+            tok = -1;
+            break;
+          case MATCH_COMMENT:
+            state = DoEol;
+            tok = -1;
+            break;
+          case SPOC_TOK_ID:
+            tok = LUKeyword(line + sind, length);
+            if (tok == SPOC_TOK_ASM || tok == SPOC_TOK_GUY)
+            {
+              UpdatePosition();
+              Message("Ignoring assembler directives", xxWarning, Attribute.Position);
+              state = IgnoreIndentedTextEol;
+              tok = SPOC_TOK_SKIP;
+            }
+            else if (tok < 0)
+              tok = SPOC_TOK_ID;
+            break;
+          case MATCH_BAD_CHARACTER:
+            UpdatePosition();
+            Message("Badly formed character constant", xxError, Attribute.Position);
+            tok = SPOC_TOK_CHCON;
+            break;
+          case MATCH_UNTERMINATED_CHARACTER:
+            UpdatePosition();
+            Message("Unterminated character constant, skipping rest of line", xxError, Attribute.Position);
+            state = DoEol;
+            tok = -1;
+            break;
+          case MATCH_UNTERMINATED_STRING:
+            UpdatePosition();
+            Message("Unterminated string constant, skipping rest of line", xxError, Attribute.Position);
+            state = DoEol;
+            tok = SPOC_TOK_STR;
+            break;
+          case MATCH_INVALID:
+            UpdatePosition();
+            Message("Invalid character", xxError, Attribute.Position);
+            sind = idx;
+            tok = -1;
+            break;
+        }
+        break;
       }
       /*}}}*/
       /*{{{  case Eof:*/
@@ -1170,7 +892,7 @@ int GetToken()
 	if (curind > 0)
 	{    
 	  curind--;
-	  tok = END;
+	  tok = SPOC_TOK_END;
 	}    
 	else if (inclevel > 0)
 	{    
@@ -1192,26 +914,19 @@ int GetToken()
       /*{{{  case DoEol:*/
       case DoEol:
 	state = Start;
-	tok = EOL;
+	tok = SPOC_TOK_EOL;
 	break;
       /*}}}*/
-      case DoStr:
-	sind = idx;
-	while (line[idx]!='\0' && line[idx]!='\n') idx++;
-	idx++;
-	tok = STR;
-	state = DoEol;
-	break;
       case DoCStr:
 	sind = idx;
-	while (line[idx]!='\0' && line[idx]!='\n') idx++;
-	idx++;
-	tok = CSTR;
+	while (idx < llen && line[idx] != '\n') idx++;
+	if (idx < llen) idx++;
+	tok = SPOC_TOK_CSTR;
 	state = DoEol;
 	break;
       case IgnoreIndentedTextEol:
 	state = IgnoreIndentedText;
-	tok = EOL;
+	tok = SPOC_TOK_EOL;
 	break;
       case IgnoreIndentedText:
 	yylineno+=nolines;
@@ -1233,8 +948,11 @@ int GetToken()
   if (idx > sind)
   {
     int i;
-  
-    if (tok!=STR)
+
+    while (idx - sind >= textExtent)
+      ExtendArray(&yytext, &textExtent, 1);
+
+    if (tok!=SPOC_TOK_STR)
     {
       yylen = idx - sind;
       for (i = 0; i < yylen; i++)
@@ -1269,14 +987,14 @@ int GetToken()
   /*{{{  setup token attributes*/
   switch (tok)
   {
-  case LSB : between_brackets = IsBetweenBrackets(); break;
-  case RSB : between_brackets = false; break;
-  case COMMA :
+  case SPOC_TOK_LSB : between_brackets = IsBetweenBrackets(); break;
+  case SPOC_TOK_RSB : between_brackets = false; break;
+  case SPOC_TOK_COMMA :
     /*{{{  */
-    if (colon_ended && (!between_brackets)) tok = DECLCOMMA;
+    if (colon_ended && (!between_brackets)) tok = SPOC_TOK_DECLCOMMA;
     break;
     /*}}}*/
-  case STR:
+  case SPOC_TOK_STR:
     /*{{{  */
     {
       char *temp,*t ;
@@ -1305,32 +1023,16 @@ int GetToken()
       
     break;
     /*}}}*/
-  case CSTR:
-    /*{{{  */
+  case SPOC_TOK_CSTR:
     {
-      char *temp,*t ;
-    
-      if ((temp=malloc((yylen==0)?1:yylen+1)) == NULL)
-	Message("Out of heap",xxError,Attribute.Position);
-      else
-      {
-	int i = 1 ;
-	t=temp;
-	   
-	while (i<yylen-1)
-	{  
-	  *t++ = yytext[i++] ;
-	}  
-	   
-	Attribute.Value.String = PutString(temp, t-temp);
-	   
-	free(temp) ;
-      }
+      int end = yylen;
+      if (end > 0 && yytext[end - 1] == '\n')
+        end--;
+      Attribute.Value.String = PutString(yytext + 1, end > 0 ? end - 1 : 0);
     }
-      
     break;
-    /*}}}*/
-  case HEXNUMBER:
+
+  case SPOC_TOK_HEXNUMBER:
     if (IS_Mode(xxSupportINT64))
     {
   #ifdef SUPPORT_INT64
@@ -1352,7 +1054,7 @@ int GetToken()
     
     break;
   
-  case NUMBER:
+  case SPOC_TOK_NUMBER:
     if (IS_Mode(xxSupportINT64))
     {
   #ifdef SUPPORT_INT64
@@ -1375,13 +1077,13 @@ int GetToken()
     
     break;
     
-  case RNUMBER:
+  case SPOC_TOK_RNUMBER:
     /*{{{  */
     Attribute.Value.RNumber.n = atof(yytext);
     Attribute.Value.RNumber.p = yylen - 2;
     break;
     /*}}}*/
-  case CHCON:
+  case SPOC_TOK_CHCON:
     /*{{{  */
     if (yylen == 3)
       Attribute.Value.Char = yytext[1];
@@ -1389,20 +1091,20 @@ int GetToken()
       MapEscapedCharacter (&yytext[1],yylen-2,&Attribute.Value.Char) ;
     break ;
     /*}}}*/
-  case ID:
+  case SPOC_TOK_ID:
     /*{{{  */
     {
       tSymbol S;
       Attribute.Value.Ident = MakeIdent(yytext, yylen);
       S = LookupSymbolWithNoFail(Attribute.Value.Ident);
-      if (Tree_IsType(SymbolKind(S),kDeclType)) tok = TYPEID;
+      if (Tree_IsType(SymbolKind(S),kDeclType)) tok = SPOC_TOK_TYPEID;
     }
     break;
     /*}}}*/
   }
   /*}}}*/
 
-  if (tok!=BEGIN && tok!=END) firsttok = false;
+  if (tok!=SPOC_TOK_BEGIN && tok!=SPOC_TOK_END) firsttok = false;
   lasttok = tok;
 /*{{{  DEBUG token */
 #ifdef YYDEBUG
@@ -1412,31 +1114,31 @@ if (ldebug)
      Attribute.Position.Line, Attribute.Position.Column, valofi, valofs[valofi],llen,(colon_ended)?'T':'F',tok);
   switch (tok)
   {
-  case BEGIN:
+  case SPOC_TOK_BEGIN:
     fprintf(stderr, "BEGIN\n");
     break;
-  case END:
+  case SPOC_TOK_END:
     fprintf(stderr, "END\n");
     break;
-  case EOL:
+  case SPOC_TOK_EOL:
     fprintf(stderr, "EOL\n");
     break;
-  case ID:
+  case SPOC_TOK_ID:
     fprintf(stderr, "ID:<%s>\n", yytext);
     break;
-  case NUMBER:
+  case SPOC_TOK_NUMBER:
     fprintf(stderr,"NUMBER:<%s>\n",yytext);
     break;
-  case RNUMBER:
+  case SPOC_TOK_RNUMBER:
     fprintf(stderr,"RNUMBER:<%s>\n",yytext);
     break;
-  case CHCON:
+  case SPOC_TOK_CHCON:
     fprintf(stderr,"CHCON:<%s>\n",yytext);
     break;
-  case STR:
+  case SPOC_TOK_STR:
     fprintf(stderr,"STR:<%s>\n",yytext);
     break;
-  case TYPEID:
+  case SPOC_TOK_TYPEID:
     fprintf(stderr,"TYPEID:<%s>\n",yytext);
     break;
   default:

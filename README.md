@@ -1,10 +1,35 @@
 How to build ?
 ==============
 
-Customize `spoc-env.sh`, then source it.
-Change to directory build and run `make select ARCH=<yourarch>`.
-Change back to here, then run `sh ./rebuild-arch.sh`.
-Good luck!
+Install GNU make 4.3 or newer, Bison 3.8 or newer, Flex, and a C
+toolchain. From the repository root on Linux:
+
+```sh
+export SPOC="$PWD"
+export ARCH=linux
+export PATH="$SPOC/bin/$ARCH:$PATH"
+make -C build select ARCH="$ARCH"
+make -C build all
+make -C build lib-install
+```
+
+On macOS, select `ARCH=darwin` and use a current GNU make
+(`gmake` if installed under that name). Set `BISON` and `FLEX` on the
+make command line if the desired versions are outside your `PATH`.
+For the rebuild script, set `GNUMAKE` to the same GNU make executable.
+
+Bison reads `source/c/occam.y`. Flex reads `source/c/occam.l`.
+The scanner in `source/c/Lexer.c` handles indentation, continuation
+lines, directives, and scope-dependent token classification.
+The normal build compiles the checked-in AST, analysis passes, and C
+backend (`build/Cout.c` and `build/CoutAg.c`) directly. It still links the
+bundled GMD support library for data structures, but the GMD generators
+are only used by the historical `generate-c-gmd` target.
+`make -C build generate-c` regenerates the Bison and Flex sources.
+
+The Bison parser stops at the first syntax error and reports the
+unexpected token. The compiler continues to report semantic diagnostics
+through the existing error handling.
 
 
 Changes

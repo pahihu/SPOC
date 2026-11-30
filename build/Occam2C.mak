@@ -18,6 +18,8 @@ ARCH=darwin
 CC=gcc $(CCARCH)
 CFLAGS=-Wno-return-type $(CCOPTIONS) -DFULL -I. -I$(CSRC) -I$(GMDTOOLS)$(S)c -DYYDEBUG=1 -DSUPPORT_INT64 -DARCH=\"$(ARCH)\"
 MKDIR=mkdir -p
+BISON ?= bison
+FLEX ?= flex
 #}}}
 #{{{  environment
 GMDTOOLS=$(SPOC)$(S)gmdtools$(S)reuse
@@ -34,7 +36,7 @@ OMEGAOPTS=-fno-builtin  -DExit=exit -DeliminateRedundantConstraints=1\
 
 GFLAGS=-s -G$@
 
-OBJECTS=Lexer.o ParserDrv.o Symbol.o Positions.o Errors.o Parser.o Cout.o Tree.o TreeFix.o \
+OBJECTS=Lexer.o ParserDrv.o Symbol.o Positions.o Errors.o OccamParser.o OccamScanner.o Cout.o Tree.o TreeFix.o \
         OccamOut.o TypeChk.o TypeChkAg.o PreTypeChkAg.o Transform.o ParUsage.o ParUsageAg.o CoutAg.o Omega.o ip.o Fopenenv.o
 TREE.H=Tree.h $(CSRC)$(S)Symbol.h $(CSRC)$(S)Scanner.h $(CSRC)$(S)Positions.h $(CSRC)$(S)Errors.h Tree.c $(CSRC)$(S)Omega.h ParUsage.h ARCH
 
@@ -96,9 +98,9 @@ $(LIB)$(S)Occam2C.c: $(LIBSRC)$(S)Occam2C.c
 
 #}}}
 #{{{  reusable module rules
-$(GMDTOOLS)$(S)$(ARCH)$(S)libreuse.a:
+$(GMDTOOLS)$(S)$(ARCH)$(S)libreuse.a: $(wildcard $(GMDTOOLS)/c/*.[ch]) $(GMDTOOLS)/c/Makefile
 	@if [ ! -d $(GMDTOOLS)$(S)$(ARCH) ]; then $(MKDIR) $(GMDTOOLS)$(S)$(ARCH); fi;
-	( cd $(GMDTOOLS)$(S)c; make clean; make CC="$(CC)"; cp libreuse.a ..$(S)$(ARCH) )
+	( cd $(GMDTOOLS)$(S)c; $(MAKE) clean && $(MAKE) CC="$(CC)" && cp libreuse.a ..$(S)$(ARCH) )
 #}}}
 #{{{  object dependencies of generated C
 CoutAg.o:       CoutAg.h CoutAg.c $(TREE.H)
@@ -119,8 +121,21 @@ ParUsageAg.o:   ParUsageAg.h ParUsageAg.c $(TREE.H) ParUsage.c ParUsage.h
 	$(COMPILE.c) ParUsageAg.c -o ParUsageAg.o
 ParUsage.o:     ParUsage.c ParUsage.h $(TREE.H)
 	$(COMPILE.c) ParUsage.c -o ParUsage.o
-Parser.o:       Parser.h Parser.c $(CSRC)$(S)Scanner.h $(TREE.H) TreeFix.h
-	$(COMPILE.c) Parser.c -o Parser.o
+OccamParser.o: OccamParser.c OccamParser.h $(TREE.H) TreeFix.h TypeChk.h
+	$(COMPILE.c) OccamParser.c -o $@
+
+OccamScanner.o: OccamScanner.c OccamParser.h $(CSRC)/TokenMatcher.h $(TREE.H)
+	$(COMPILE.c) OccamScanner.c -o $@
+
+.PHONY: frontend
+frontend: OccamParser.c OccamParser.h OccamScanner.c
+
+OccamParser.c OccamParser.h &: $(CSRC)/occam.y
+	$(BISON) $(BISONFLAGS) -Wall -Werror=conflicts-sr -Werror=conflicts-rr \
+	    --defines=OccamParser.h --output=OccamParser.c $<
+
+OccamScanner.c: $(CSRC)/occam.l
+	$(FLEX) $(FLEXFLAGS) --outfile=$@ $<
 Tree.o:         Tree.c $(TREE.H)
 	$(COMPILE.c) Tree.c -o Tree.o
 TreeFix.o:	TreeFix.h TreeFix.c $(TREE.H)
@@ -134,7 +149,7 @@ Fopenenv.o: $(CSRC)$(S)Fopenenv.c $(CSRC)$(S)Fopenenv.h ARCH
 	$(COMPILE.c) $(CSRC)$(S)Fopenenv.c -o Fopenenv.o
 #}}}
 #{{{  Lexer MODULE
-Lexer.o:        KeyTable.h TokenDefs.h $(TREE.H)  $(CSRC)$(S)Lexer.c $(CSRC)$(S)Fopenenv.h
+Lexer.o:        KeyTable.h OccamParser.h $(CSRC)/TokenMatcher.h $(TREE.H)  $(CSRC)$(S)Lexer.c $(CSRC)$(S)Fopenenv.h
 	$(COMPILE.c) $(CSRC)$(S)Lexer.c -o Lexer.o
 
 #}}}
@@ -147,7 +162,7 @@ Errors.o:	$(CSRC)$(S)Errors.h $(CSRC)$(S)Positions.h  $(CSRC)$(S)Errors.c $(CSRC
 	$(COMPILE.c) $(CSRC)$(S)Errors.c -o Errors.o
 #}}}
 #{{{  ParserDrv MODULE
-ParserDrv.o:    Parser.h $(TREE.H) OccamOut.h TypeChkAg.h Cout.h ParUsage.h ParUsageAg.h CoutAg.h $(CSRC)$(S)ParserDrv.c
+ParserDrv.o:    OccamParser.h $(TREE.H) OccamOut.h TypeChkAg.h Cout.h ParUsage.h ParUsageAg.h CoutAg.h $(CSRC)$(S)ParserDrv.c
 	$(COMPILE.c) $(DRVOPTS) $(CSRC)$(S)ParserDrv.c -o ParserDrv.o
 #}}}
 #{{{  Symbol MODULE
@@ -175,5 +190,5 @@ clean:  cleano
 	cd $(GMDTOOLS)$(S)c; make clean
 
 cleano: 
-	rm -f *.o
+	rm -f *.o OccamParser.c OccamParser.h OccamScanner.c
 #}}}

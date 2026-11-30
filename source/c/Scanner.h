@@ -68,14 +68,12 @@ typedef struct { tPosition Position; tValue Value; } tScanAttribute;
 
 extern	tScanAttribute	Attribute;
 
-extern	int	GetToken	();
+extern	int	GetToken	(void);
 extern  int     LUIncludeLevel  ARGS((tStringRef f));
-extern	void	ErrorAttribute	ARGS((short yyToken, tScanAttribute * yyRepairAttribute));
 extern  void    InitScanner ARGS((char *filename, FILE* fileptr));
 extern  FILE   *OpenInclude ARGS((char *inc));
 extern  void    CloseInclude ARGS((FILE *fptr));
 extern  bool    EnterInclude ARGS((tStringRef f, int NewMode));
-extern  int yydebug;
 extern  void PushTokenColumn ARGS((void));
 extern void PushColumn ARGS((int l));
 extern void PopColumn ARGS((void));

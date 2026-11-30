@@ -15,6 +15,10 @@
 #{{{  environment
 VERSION=1.3
 TARGET=all
+SPOC ?= $(abspath ..)
+export SPOC
+
+.PHONY: help all all-wotools develop develop-wotools select clean gmdclean generate-c generate-c-gmd lib-install
 #}}}
 
 #{{{  architecure selection stuff
@@ -31,10 +35,10 @@ help:
 	echo "          predefined names are {linux solaris sun4 win95}" ;\
 	echo " " ;\
 	echo "  2. Build the compiler. Choose one of:" ;\
-	echo "     > make all               : compile using GMD tools" ;\
-	echo "     > make all-wotools       : compile from generated C files" ;\
+	echo "     > make all               : compile using Bison and Flex" ;\
+	echo "     > make all-wotools       : alias for all" ;\
 	echo "     > make develop           : compile for debug" ;\
-	echo "     > make develop-wotools   : compile for debug from generated C files" ;\
+	echo "     > make develop-wotools   : alias for develop" ;\
 	echo "" ;\
 	echo "  3. Install the libraries. Choose one of:" ;\
 	echo "     > make lib-install       : install public domain libraries" ;\
@@ -43,27 +47,21 @@ help:
 	echo " " ;\
 	echo "Other options: " ;\
 	echo "     > make generate-c        : just regenerate C files" ;\
-	echo "         useful when current architecture has no GMD toolkit installed" ;\
+	echo "     > make generate-c-gmd    : regenerate legacy GMD sources" ;\
 	echo "     > clean                  : tidy up" ;\
 	echo "" ;\
 	echo "  Once installed you will need to set SPOC=`dirname $(PWD)`" ;\
 	echo "  and add `dirname $(PWD)`/bin/`cat ARCH` to your PATH" 
 
-all:    ARCH generate-c
-	@echo Compiling SPOC for `cat ARCH` ...
-	make -f Occam2C.mak $(TARGET) VERSION=$(VERSION) ARCH=`cat ARCH` CCOPTIONS=-O
+all: ARCH
+	$(MAKE) -f Occam2C.mak $(TARGET) VERSION=$(VERSION) ARCH=`cat ARCH` CCOPTIONS=-O
 
-all-wotools: ARCH 
-	@echo Compiling SPOC for `cat ARCH` without using GMD Compiler Toolkit....
-	make -f Occam2C.mak $(TARGET) VERSION=$(VERSION) ARCH=`cat ARCH` CCOPTIONS=-O
+all-wotools: all
 
-develop: ARCH generate-c
-	@echo Compiling SPOC for `cat ARCH` development ...
-	make -f Occam2C.mak $(TARGET) VERSION=$(VERSION) ARCH=`cat ARCH` CCOPTIONS=-g DRVOPTS=-DCORE_DUMP
+develop: ARCH
+	$(MAKE) -f Occam2C.mak $(TARGET) VERSION=$(VERSION) ARCH=`cat ARCH` CCOPTIONS=-g DRVOPTS=-DCORE_DUMP
 
-develop-wotools: ARCH 
-	@echo Compiling SPOC for `cat ARCH` development ...
-	make -f Occam2C.mak $(TARGET) VERSION=$(VERSION) ARCH=`cat ARCH` CCOPTIONS=-g DRVOPTS=-DCORE_DUMP
+develop-wotools: develop
 
 select:	ARCH 
 	@Arch=`cat ARCH` ; \
@@ -80,18 +78,20 @@ ARCH:
 	echo $(ARCH) > ARCH
 
 clean:  
-	make -f Occam2C.mak clean
+	$(MAKE) -f Occam2C.mak clean ARCH=`cat ARCH`
 
 gmdclean:
-	make -f Occam2C.mak gmdclean
+	$(MAKE) -f Occam2C.mak gmdclean ARCH=`cat ARCH`
 
 generate-c:
-	@echo "Regenerating C files using GMD tools ..."
-	make -f Gmd.mak
+	$(MAKE) -f Occam2C.mak frontend
+
+generate-c-gmd:
+	$(MAKE) -f Gmd.mak
 
 lib-install:
 	@echo "Library installation procedure for architecture `cat ARCH`"
-	@SPOC=`dirname $(PWD)` INMOS_SRC=$(INMOS_SRC) ARCH=`cat ARCH` \
+	@GNUMAKE=$(MAKE) INMOS_SRC="$(INMOS_SRC)" ARCH=`cat ARCH` \
 	../lib/src/libinstall
 	
 #}}}

@@ -172,7 +172,7 @@ static void WriteMessage (bool IsErrorCode, int ErrorCode, int ErrorClass, tPosi
 	  if (buff[i]<' ' || buff[i]>126) buff[i]=' ';
 	
 	fprintf(Out,":%s\n",buff);
-	for(i = 0; i < Position.Column; ++i)
+	for(i = 0; i < Position.Column && i < (int)sizeof(buff) - 2; ++i)
 	  buff[i] = '-';
       
 	buff[i] = '^'; buff[i+1] = 0;

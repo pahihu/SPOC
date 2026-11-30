@@ -2,6 +2,10 @@
 # rebuild for ARCH
 #
 
+set -e
+GNUMAKE=${GNUMAKE:-make}
+export GNUMAKE
+
 if [ ! -f $SPOC/build/ARCH ];
 then
   echo "no ARCH file in $SPOC/build"
@@ -15,8 +19,8 @@ fi
 ARCH=`cat $SPOC/build/ARCH`
 cd $SPOC/gmdtools/reuse/c
 rm -f ../$ARCH/*
-make clean
-make
+"$GNUMAKE" clean
+"$GNUMAKE"
 
 #
 # translator
@@ -24,7 +28,7 @@ make
 cd $SPOC/build
 rm -f $SPOC/bin/$ARCH/*
 rm -f *.o
-make all-wotools
+"$GNUMAKE" all
 
 #
 # libraries

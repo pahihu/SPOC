@@ -133,7 +133,7 @@ KeyTable.h:	$(TSRC)$(S)Tokens $(KEYWORDS)
 		echo "#define NoKeywords_udt" `cat $(TSRC)$(S)Keywords.udt | wc -l` >>KeyTable.h
 		echo "#define NoKeywords_ims" `cat $(TSRC)$(S)Keywords.ims | wc -l` >>KeyTable.h
 		echo "struct KeyList KeyTable[] = " >>KeyTable.h 
-		(echo "{"; cat $(KEYWORDS) | sort | sed "s/\(.*\)/  {\"\1\",\1},/") >>KeyTable.h 
+		(echo "{"; cat $(KEYWORDS) | sort | sed "s/\(.*\)/  {\"\1\",KEYWORD(\1)},/") >>KeyTable.h
 		(echo "  {0,0}"; echo "};") >>KeyTable.h
 
 #}}}

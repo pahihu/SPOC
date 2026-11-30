@@ -17,7 +17,7 @@
 #include <signal.h>
 #include <ctype.h>
 
-#include "Parser.h"
+#include "OccamParser.h"
 #include "Tree.h"
 #include "OccamOut.h"
 #include "PreTypeChkAg.h"
@@ -38,7 +38,6 @@ extern char *VersionDate;
 /*}}}*/
 /*{{{  switches*/
 bool cgdebug = false;
-int yydebug = false;
 int ldebug = false;
 bool showinfo = false;
 
@@ -442,7 +441,7 @@ int main (int argc,char **argv)
 			 switch (argv[i][j])
 			 {   
 			    case 'c' : SET_Mode(xxOccamLines,false); cgdebug = true; dostore = false; outfile = "-"; j++; break;
-			    case 'd' : yydebug = true; j++; break;
+			    case 'd' : spoc_debug = true; j++; break;
 			    case 'e' : dostore = false; j++; break;
 			    case 'l' : lexonly = true; j++; break;
 			    case 'n' : SET_Mode(xxLinesAsComments,true); j++; break;
@@ -539,9 +538,10 @@ int main (int argc,char **argv)
   {
     nowarnings= nowarningsatall || noparsewarnings;
     if (showinfo) fprintf(stderr,"Parsing code\n") ;
-    (void) Parser	();
-    CloseParser	();
-    nowarnings= nowarningsatall;
+    int parse_status = Parser();
+    nowarnings = nowarningsatall;
+    if (parse_status != 0)
+      goto report_diagnostics;
     
     OccSymSize=SymSize;
     ApplyAttributeGrammars();
@@ -605,6 +605,7 @@ int main (int argc,char **argv)
       }
       /*}}}*/
 
+report_diagnostics:
     if (dostore) WriteMessages(stderr);
     if (ErrorCount>0) fprintf(stderr,"%d Errors encountered.\n",ErrorCount);
   }
