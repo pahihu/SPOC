@@ -804,7 +804,7 @@ typedef struct
 static tSF_P_spoc_iserver_caller spoc_iserver_data;
 static tTask spoc_iserver_task;
 
-static tFuncPtr P_spoc_iserver_caller (tSF_P_spoc_iserver_caller *FP)
+static void P_spoc_iserver_caller (tSF_P_spoc_iserver_caller *FP)
 {
   while(true)
   {
@@ -847,7 +847,7 @@ typedef struct
 static tSF_P_spoc_aserver_caller spoc_aserver_data;
 static tTask spoc_aserver_task;
 
-static tFuncPtr P_spoc_aserver_caller (tSF_P_spoc_aserver_caller *FP)
+static void P_spoc_aserver_caller (tSF_P_spoc_aserver_caller *FP)
 {
   while(true)
   {

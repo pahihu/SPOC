@@ -15,7 +15,10 @@
 HEADER1
 {
 XOCCOPT=-s
+# Windows uses the simulated i-server's in-process transport.
+ifneq ($(ARCH),windows)
 XCCOPT=-DUSE_NONBLOCKING_SOCKETS
+endif
 XCL-DEP=$(SPOC)/lib/$(ARCH)/libspserver.a
 }
 
