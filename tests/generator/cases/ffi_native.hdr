@@ -1,0 +1,8 @@
+#ifndef SPOC_GENERATOR_FFI_NATIVE_H
+#define SPOC_GENERATOR_FFI_NATIVE_H
+
+#include <stdint.h>
+
+void native_scale(int32_t factor, intptr_t count, int32_t *values, int32_t *result);
+
+#endif

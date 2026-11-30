@@ -1,0 +1,7 @@
+
+:  PAR i = 0 FOR 2 
+---^
+parallel_overlap.occ(3,2): Error - Parallel use violation within replicated PAR
+parallel_overlap.occ(3,2): Information -	Write/Read Conflict on values
+parallel_overlap.occ(3,2): Information -	Write/Write Conflict on values
+1 Errors encountered.

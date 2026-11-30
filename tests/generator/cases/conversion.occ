@@ -1,0 +1,8 @@
+PROC main()
+  INT32 wide:
+  INT16 narrow:
+  SEQ
+    #C $wide = 40000;
+    narrow := INT16 wide
+    #C printf("unexpected conversion success %d\n", (int)$narrow);
+:

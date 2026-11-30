@@ -1,0 +1,5 @@
+PROC main()
+  [4]INT values:
+  PAR i = 0 FOR 2
+    [values FROM i FOR 2] := [1, 2]
+:

@@ -1,0 +1,6 @@
+PROC main()
+  SEQ
+    INT32 local:
+    local := 1
+    missing := 2
+:

@@ -1,0 +1,27 @@
+DATA TYPE payload
+  RECORD
+    [3]BYTE label:
+    INT32 code:
+:
+DATA TYPE envelope
+  RECORD
+    payload body:
+    BOOL valid:
+:
+
+PROC main()
+  envelope item:
+  payload copy:
+  SEQ
+    item[body][label] := "xyz"
+    item[body][code] := 301
+    item[valid] := TRUE
+    copy := item[body]
+    item[body][code] := 402
+    IF
+      item[valid] AND (copy[label][1] = 'y') AND
+      (copy[code] = 301) AND (item[body][code] = 402)
+        #C puts("ok records");
+      TRUE
+        STOP
+:

@@ -1,0 +1,4 @@
+PROC main()
+  CHAN OF INT32 wire:
+  wire ! TRUE
+:

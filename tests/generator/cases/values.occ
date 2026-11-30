@@ -1,0 +1,31 @@
+INT, INT FUNCTION pair(VAL INT n)
+  INT doubled:
+  VALOF
+    doubled := n * 2
+    RESULT doubled, n REM 3
+:
+
+PROC main()
+  INT a, b, count:
+  BOOL ok:
+  REAL64 real.value:
+  SEQ
+    a, b := pair(8)
+    a, b := b, a
+    count := 0
+    WHILE count < 3
+      count := count + 1
+    CASE a
+      0, 1
+        STOP
+      2
+        ok := TRUE
+      ELSE
+        STOP
+    real.value := REAL64 ROUND b
+    IF
+      ok AND (count = 3) AND ((INT TRUNC real.value) = 16)
+        #C puts("ok values");
+      TRUE
+        STOP
+:

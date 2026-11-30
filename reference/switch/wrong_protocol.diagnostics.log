@@ -1,0 +1,5 @@
+
+:  wire ! TRUE 
+----------^
+wrong_protocol.occ(3,9): Error - Variable is not of correct type for protocol
+1 Errors encountered.

@@ -1,0 +1,4 @@
+PROC main()
+  [2]INT values:
+  values[2] := 12
+:

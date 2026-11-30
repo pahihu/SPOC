@@ -1,0 +1,5 @@
+
+:  number := TRUE 
+---^
+wrong_type.occ(3,2): Error - Type mismatch during assignment
+1 Errors encountered.

@@ -1,0 +1,23 @@
+PROC fill([]INT values, VAL INT base)
+  SEQ i = 0 FOR SIZE values
+    values[i] := base + (INT i)
+:
+
+PROC main()
+  [6]INT values:
+  [2][3]INT grid:
+  VAL [4]BYTE bytes IS "A*#00B*#FF":
+  VAL [2][2]BYTE view RETYPES bytes:
+  SEQ
+    values := [0, 0, 0, 0, 0, 0]
+    fill([values FROM 1 FOR 4], 20)
+    grid := [[1, 2, 3], [4, 5, 6]]
+    fill(grid[1], 40)
+    IF
+      (values[0] = 0) AND (values[1] = 20) AND (values[4] = 23) AND
+      (values[5] = 0) AND (grid[0][2] = 3) AND (grid[1][2] = 42) AND
+      (view[0][0] = 'A') AND (view[0][1] = 0(BYTE)) AND (view[1][0] = 'B') AND (view[1][1] = 255(BYTE))
+        #C puts("ok arrays");
+      TRUE
+        STOP
+:

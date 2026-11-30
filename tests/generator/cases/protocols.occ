@@ -1,0 +1,42 @@
+PROTOCOL packet
+  CASE
+    bytes; INT32::[]BYTE
+    number; INT32
+    done
+:
+
+PROC send(CHAN OF packet out)
+  VAL [3]BYTE data IS "xyz":
+  SEQ
+    out ! bytes; 3(INT32)::data
+    out ! number; 27(INT32)
+    out ! done
+:
+
+PROC main()
+  CHAN OF packet wire:
+  [5]BYTE data:
+  INT32 count, value:
+  PAR
+    send(wire)
+    SEQ
+      wire ? CASE
+        bytes; count::data
+          IF
+            (count = 3(INT32)) AND (data[0] = 'x') AND (data[2] = 'z')
+              SKIP
+            TRUE
+              STOP
+        done
+          STOP
+      wire ? CASE
+        number; value
+          IF
+            value = 27(INT32)
+              SKIP
+            TRUE
+              STOP
+      wire ? CASE
+        done
+          #C puts("ok protocols");
+:

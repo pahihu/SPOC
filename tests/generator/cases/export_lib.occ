@@ -1,0 +1,13 @@
+INT FUNCTION exported.sum(VAL []INT values)
+  INT total:
+  VALOF
+    SEQ
+      total := 0
+      SEQ i = 0 FOR SIZE values
+        total := total + values[i]
+    RESULT total
+:
+
+PROC exported.increment(INT value)
+  value := value + 1
+:

@@ -90,6 +90,13 @@ On a Pthreads installation, run the runtime regression with
 `tests/`. The test should exit with status zero.
 
 
+Compiler regression tests
+-------------------------
+
+Run `python3 tests/generator/run.py` after installing the standard
+libraries. The [generator corpus](tests/generator/README.md) covers
+code generation, C interop, runtime behavior, and compiler diagnostics.
+
 Changes
 =======
 

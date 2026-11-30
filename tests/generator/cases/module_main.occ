@@ -1,0 +1,18 @@
+#INCLUDE "module_constants.inc"
+#USE "export_lib.lib"
+
+PROC main()
+  [4]INT values:
+  INT total:
+  SEQ
+    values := [100, 8, 13, 100]
+    total := exported.sum([values FROM 1 FOR 2])
+    exported.increment(total)
+    -- Exercise the same public entry point from native C.
+    #C P_exported_increment_export_lib(&$total);
+    IF
+      total = expected.total
+        #C puts("ok module_main");
+      TRUE
+        STOP
+:

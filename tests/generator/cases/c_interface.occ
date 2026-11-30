@@ -1,0 +1,19 @@
+#USE "ffi_native.t"
+#H #include "ffi_native.hdr"
+
+PROC main()
+  [5]INT32 data:
+  INT32 result:
+  INT width:
+  SEQ
+    width := 3
+    result := 0(INT32)
+    data := [90(INT32), 2(INT32), 4(INT32), 8(INT32), 91(INT32)]
+    native_scale(5(INT32), [data FROM 1 FOR width], result)
+    IF
+      (data[0] = 90(INT32)) AND (data[1] = 10(INT32)) AND (data[2] = 20(INT32)) AND
+      (data[3] = 40(INT32)) AND (data[4] = 91(INT32)) AND (result = 70(INT32))
+        #C puts("ok c_interface");
+      TRUE
+        STOP
+:

@@ -1,0 +1,48 @@
+PROC receive(CHAN OF INT32 channel, INT32 result)
+  channel ? result
+:
+
+PROC main()
+  [4]CHAN OF INT32 wires:
+  [4]INT32 results:
+  [4]INT segments:
+  CHAN OF INT32 first, second:
+  INT32 chosen:
+  SEQ
+    PAR i = 0 FOR 4
+      PAR
+        wires[i] ! (INT32 i) + 10(INT32)
+        receive(wires[i], results[i])
+    PAR i = 0 FOR 2
+      [segments FROM (2 * i) FOR 2] := [i, i + 10]
+    PAR
+      first ! 9(INT32)
+      second ! 8(INT32)
+      SEQ
+        PRI ALT
+          first ? chosen
+            IF
+              chosen = 9(INT32)
+                second ? chosen
+              TRUE
+                STOP
+          second ? chosen
+            IF
+              chosen = 8(INT32)
+                first ? chosen
+              TRUE
+                STOP
+    PRI ALT
+      TRUE & SKIP
+        SKIP
+      TRUE & SKIP
+        STOP
+    IF
+      (results[0] = 10(INT32)) AND (results[1] = 11(INT32)) AND
+      (results[2] = 12(INT32)) AND (results[3] = 13(INT32)) AND
+      (segments[0] = 0) AND (segments[1] = 10) AND
+      (segments[2] = 1) AND (segments[3] = 11)
+        #C puts("ok parallel");
+      TRUE
+        STOP
+:

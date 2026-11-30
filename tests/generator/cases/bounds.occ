@@ -1,0 +1,10 @@
+PROC main()
+  [2]INT values:
+  INT index:
+  SEQ
+    values := [1, 2]
+    -- Fetch a dynamic index so the generator must emit the check.
+    #C $index = 2;
+    values[index] := 9
+    #C puts("unexpected bounds success");
+:

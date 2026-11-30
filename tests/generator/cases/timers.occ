@@ -1,0 +1,18 @@
+PROC main()
+  TIMER clock:
+  INT deadline, reads:
+  SEQ
+    clock ? deadline
+    deadline := deadline PLUS 32
+    clock ? AFTER deadline
+    clock ? reads
+    IF
+      reads AFTER deadline
+        SKIP
+      TRUE
+        STOP
+    deadline := reads PLUS 32
+    ALT
+      clock ? AFTER deadline
+        #C puts("ok timers");
+:

@@ -1,0 +1,5 @@
+
+:    missing := 2 
+-----^
+bad_scope.occ(5,4): Error - Could not find identifier
+1 Errors encountered.

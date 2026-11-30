@@ -1,0 +1,5 @@
+
+:: 
+-^
+bad_syntax.occ(6,0): Error - syntax error, unexpected END, expecting EOL or BEGIN
+1 Errors encountered.

@@ -1,0 +1,1 @@
+EXTERN_C PROC native_scale(VAL INT32, []INT32, INT32) :
