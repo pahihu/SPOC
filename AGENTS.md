@@ -21,6 +21,9 @@
 
 - The active grammar and token matcher are `source/c/occam.y` and
   `source/c/occam.l`. The indentation-aware scanner is `source/c/Lexer.c`.
+- Compiler allocation, strings, identifier interning, and sets are implemented
+  in `source/c/Compiler*.c`. Keep normal build and clean targets independent
+  of the historical `gmdtools/` directory.
 - The current build compiles the checked-in tree, semantic passes, and emitter
   in `build/`. Use these files as the behavioral reference for the GMD port.
   The historical specifications in `source/gmd/` can differ from the checked-in

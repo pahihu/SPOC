@@ -1,6 +1,5 @@
 # include "OccamOut.h"
 # include "yyOccamOut.w"
-# include "System.h"
 # include <stdio.h>
 # include <string.h>
 # include "Tree.h"
@@ -228,7 +227,7 @@
 
 
 
-static void yyExit () { Exit (1); }
+static void yyExit () { exit(1); }
 
 void (* OccamOut_Exit) () = yyExit;
 

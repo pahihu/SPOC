@@ -16,7 +16,7 @@
 #ifndef Included_Omega
 #define Included_Omega
 
-#include "Sets.h"
+#include "CompilerSets.h"
 
 struct tLinExpr
 {

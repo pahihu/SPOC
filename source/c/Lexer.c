@@ -35,7 +35,7 @@
 
 #include "Scanner.h"
 #include "Errors.h"
-#include "DynArray.h"
+#include "CompilerMemory.h"
 #include "Tree.h"
 #include "Fopenenv.h"
 #include "Symbol.h"
@@ -311,8 +311,8 @@ FILE *fptr;
   Attribute.Position.File = file[0].name;
 
   tab_error = false;
-  MakeArray(&line,&lineExtent,1);
-  MakeArray(&yytext,&textExtent,1);
+  line = CompilerArray(lineExtent, sizeof(*line));
+  yytext = CompilerArray(textExtent, sizeof(*yytext));
 }
 
 /*}}}*/
@@ -535,7 +535,7 @@ static int GetLine()
     llen += strlen(&line[llen]);
     while (full)
     {
-      ExtendArray(&line,&lineExtent,1);
+      line = GrowCompilerArray(line, &lineExtent, sizeof(*line));
       fgets_padding_tabs(&line[llen], lineExtent - llen, infile,&full);
       llen += strlen(&line[llen]);
     }          
@@ -952,7 +952,7 @@ int GetToken(void)
     int i;
 
     while (idx - sind >= textExtent)
-      ExtendArray(&yytext, &textExtent, 1);
+      yytext = GrowCompilerArray(yytext, &textExtent, sizeof(*yytext));
 
     if (tok!=SPOC_TOK_STR)
     {

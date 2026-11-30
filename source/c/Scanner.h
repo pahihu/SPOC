@@ -23,9 +23,8 @@
 # define ARGS(parameters)	()
 # endif
 
-# include "StringMem.h"
+# include "CompilerStrings.h"
 # include "Positions.h"
-# include "Idents.h"
 
 /*# include "MySet.h"*/
 typedef int tSymbol;

@@ -7,10 +7,9 @@
 #include <ctype.h>
 #include <stdint.h>
 
-#include "Memory.h"
-#include "System.h"
-#include "Sets.h"
-#include "Idents.h"
+#include "CompilerMemory.h"
+#include "CompilerSets.h"
+#include "CompilerStrings.h"
 
 #include "Scanner.h"
 
@@ -19,7 +18,7 @@ bool ErrorDetail = false;
 # define MaxError        100
 int ErrorCount = 0;
 
-static void yyExit () { Exit (1); }
+static void yyExit () { exit(1); }
 void (* Errors_Exit) () = yyExit;
 typedef struct
 {
@@ -244,7 +243,7 @@ static void StoreMessage (bool IsErrorCode, int ErrorCode, int ErrorClass, tPosi
       case xxBoolean	: With->Info.vBoolean	= * (bool	*) Info; break;
       case xxCharacter	: With->Info.vCharacter	= * (char	*) Info; break;
       case xxString	: With->Info.vString	= PutString (Info, strlen (Info)); break;
-      case xxSet	: With->Info.vSet = (tSet *) Alloc ((uint32_t) sizeof (tSet));
+      case xxSet	: With->Info.vSet = CompilerAlloc(sizeof(tSet));
 			  MakeSet (With->Info.vSet, Size ((tSet *) Info));
 			  Assign (With->Info.vSet, (tSet *) Info); break;
       case xxIdent	: With->Info.vIdent	= * (tIdent	*) Info; break;

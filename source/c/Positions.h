@@ -33,7 +33,7 @@
 # define ARGS(parameters)	()
 # endif
 
-#include "StringMem.h"
+#include "CompilerStrings.h"
 
 typedef struct { unsigned short Line, Column; tStringRef File;} tPosition;
 

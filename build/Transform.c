@@ -1,6 +1,5 @@
 # include "Transform.h"
 # include "yyTransform.w"
-# include "System.h"
 # include <stdio.h>
 # include <string.h>
 # include "Tree.h"
@@ -73,7 +72,7 @@
 
 
 
-static void yyExit () { Exit (1); }
+static void yyExit () { exit(1); }
 
 void (* Transform_Exit) () = yyExit;
 

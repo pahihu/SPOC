@@ -15,7 +15,7 @@
 
 /* line 36 "/home/hpcc/SPOC/spoc.1.3/source/gmd/parusage.trafo" */
 
-  #include "Sets.h"
+  #include "CompilerSets.h"
 
 /* line 204 "/home/hpcc/SPOC/spoc.1.3/source/gmd/parusage.trafo" */
 

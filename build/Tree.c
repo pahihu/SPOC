@@ -1,4 +1,5 @@
 # include <string.h>
+# include <stdlib.h>
 # include "Tree.h"
 # define yyALLOC(ptr, size)	if ((ptr = (tTree) Tree_PoolFreePtr) >= (tTree) Tree_PoolMaxPtr) \
   ptr = Tree_Alloc (); \
@@ -8,25 +9,17 @@
 extern "C" {
 # include <stdio.h>
 # include "yyTree.w"
-# include "System.h"
-# include "General.h"
-# include "Memory.h"
-# include "DynArray.h"
-# include "StringMem.h"
-# include "Idents.h"
-# include "Sets.h"
+# include "CompilerMemory.h"
+# include "CompilerStrings.h"
+# include "CompilerSets.h"
 # include "Positions.h"
 }
 # else
 # include <stdio.h>
 # include "yyTree.w"
-# include "System.h"
-# include "General.h"
-# include "Memory.h"
-# include "DynArray.h"
-# include "StringMem.h"
-# include "Idents.h"
-# include "Sets.h"
+# include "CompilerMemory.h"
+# include "CompilerStrings.h"
+# include "CompilerSets.h"
 # include "Positions.h"
 # endif
 # include "OccamOut.h"
@@ -85,7 +78,7 @@ extern "C" {
   #define writepLinExpr(a) WriteLinExpr(yyf,a);
 
 
-static void yyExit () { Exit (1); }
+static void yyExit () { exit(1); }
 
 void (* Tree_Exit) () = yyExit;
 
@@ -782,12 +775,15 @@ tTree Tree_Alloc ()
  register yytBlockPtr yyBlockPtr = yyBlockList;
  register int i;
 
- if (yyMaxSize == 0)
+ if (yyMaxSize == 0) {
+  const size_t alignment = _Alignof(union Tree_Node);
   for (i = 1; i <= 222; i ++) {
-   Tree_NodeSize [i] = (Tree_NodeSize [i] + yyMaxAlign - 1) & yyAlignMasks [yyMaxAlign];
-   yyMaxSize = Max (Tree_NodeSize [i], yyMaxSize);
+   Tree_NodeSize[i] = (Tree_NodeSize[i] + alignment - 1) / alignment * alignment;
+   if (Tree_NodeSize[i] > yyMaxSize)
+    yyMaxSize = Tree_NodeSize[i];
   }
- yyBlockList = (yytBlockPtr) Alloc (sizeof (yytBlock));
+ }
+ yyBlockList = CompilerAlloc(sizeof(*yyBlockList));
  yyBlockList->yySuccessor = yyBlockPtr;
  Tree_PoolFreePtr = yyBlockList->yyBlock;
  Tree_PoolMaxPtr = Tree_PoolFreePtr + yyBlockSize - yyMaxSize + 1;
@@ -6982,12 +6978,10 @@ yyt = yyt->AnElement.Element; break;
  }
 }
 
-# define yyInitTreeStoreSize 32
 # define yyMapToTree(yyLabel) yyTreeStorePtr [yyLabel]
 
-static uint32_t yyTreeStoreSize = yyInitTreeStoreSize;
-static tTree yyTreeStore [yyInitTreeStoreSize];
-static tTree * yyTreeStorePtr = yyTreeStore;
+static uint32_t yyTreeStoreSize;
+static tTree *yyTreeStorePtr;
 static int yyLabelCount;
 static short yyRecursionLevel = 0;
 
@@ -7000,8 +6994,8 @@ static Tree_tLabel yyMapToLabel
 {
  register int yyi;
  for (yyi = 1; yyi <= yyLabelCount; yyi ++) if (yyTreeStorePtr [yyi] == yyt) return yyi;
- if (++ yyLabelCount == yyTreeStoreSize)
-  ExtendArray ((char * *) & yyTreeStorePtr, & yyTreeStoreSize, sizeof (tTree));
+ if (++yyLabelCount >= yyTreeStoreSize)
+  yyTreeStorePtr = GrowCompilerArray(yyTreeStorePtr, &yyTreeStoreSize, sizeof(*yyTreeStorePtr));
  yyTreeStorePtr [yyLabelCount] = yyt;
  return yyLabelCount;
 }
@@ -14776,12 +14770,9 @@ case kACase: yyTail->ACase.Next = yyOld; break;
  return yyNew;
 }
 
-# define yyInitOldToNewStoreSize 32
-
 typedef struct { tTree yyOld, yyNew; } yytOldToNew;
-static uint32_t yyOldToNewStoreSize = yyInitOldToNewStoreSize;
-static yytOldToNew yyOldToNewStore [yyInitOldToNewStoreSize];
-static yytOldToNew * yyOldToNewStorePtr = yyOldToNewStore;
+static uint32_t yyOldToNewStoreSize;
+static yytOldToNew *yyOldToNewStorePtr;
 static int yyOldToNewCount;
 
 static void yyStoreOldToNew
@@ -14791,8 +14782,8 @@ static void yyStoreOldToNew
  (yyOld, yyNew) tTree yyOld, yyNew;
 # endif
 {
- if (++ yyOldToNewCount == yyOldToNewStoreSize)
-  ExtendArray ((char * *) & yyOldToNewStorePtr, & yyOldToNewStoreSize, sizeof (yytOldToNew));
+ if (++yyOldToNewCount >= yyOldToNewStoreSize)
+  yyOldToNewStorePtr = GrowCompilerArray(yyOldToNewStorePtr, &yyOldToNewStoreSize, sizeof(*yyOldToNewStorePtr));
  yyOldToNewStorePtr [yyOldToNewCount].yyOld = yyOld;
  yyOldToNewStorePtr [yyOldToNewCount].yyNew = yyNew;
 }

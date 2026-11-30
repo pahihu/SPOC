@@ -507,9 +507,8 @@ int main (int argc,char **argv)
     }
   /*}}}*/
 
-  /*{{{  call init for gmd modules*/
+  /*{{{  initialize scanner and symbol tables*/
   InitScanner(filename,infile);
-  InitStringMemory();
   InitIdents();
   InitSymbols();
   /*}}}*/

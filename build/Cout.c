@@ -1,6 +1,5 @@
 # include "Cout.h"
 # include "yyCout.w"
-# include "System.h"
 # include <stdio.h>
 # include "Tree.h"
 
@@ -36,7 +35,7 @@
 #include <ctype.h>
 #include "Scanner.h"
 #include "Errors.h"
-#include "DynArray.h"
+#include "CompilerMemory.h"
 #include "Symbol.h"
 #include "Transform.h"
 #include "Fopenenv.h"
@@ -369,7 +368,7 @@ void InitSpec()
   if (SpecExtent == 0)
   {
     SpecExtent = 20;
-    MakeArray((char**)&SpecTable,&SpecExtent,sizeof(tSpec));
+    SpecTable = CompilerArray(SpecExtent, sizeof(*SpecTable));
   }
   SpecLevel = 0;
 
@@ -399,9 +398,8 @@ bool OpenSpec(bool b,char *name)
     output_text=false;
   }
 
-  if (SpecLevel>=SpecExtent) ExtendArray((char**)&SpecTable,&SpecExtent,sizeof(tSpec));
-
-  SpecLevel++;
+  if (++SpecLevel >= SpecExtent)
+    SpecTable = GrowCompilerArray(SpecTable, &SpecExtent, sizeof(*SpecTable));
   CurSpec().PrefixId = pfid;
   CurSpec().Id = id;
   CurSpec().newSpec = b;
@@ -434,7 +432,7 @@ void InitBlocks()
   if (BlockExtent == 0)
   {
     BlockExtent = 20;
-    MakeArray((char**)&BlockTable,&BlockExtent,sizeof(bool));
+    BlockTable = CompilerArray(BlockExtent, sizeof(*BlockTable));
   }
   BlockLevel = 0;
   indent = 0;
@@ -444,9 +442,8 @@ void InitBlocks()
 
 void OpenBlock(bool b)
 {
-  if (BlockLevel>=BlockExtent) ExtendArray((char**)&BlockTable,&BlockExtent,sizeof(bool));
-
-  BlockLevel++;
+  if (++BlockLevel >= BlockExtent)
+    BlockTable = GrowCompilerArray(BlockTable, &BlockExtent, sizeof(*BlockTable));
   CurBlock = b;
 }
 
@@ -921,7 +918,7 @@ static void WriteModuleHeaderName(tStringRef St)
 /*}}}*/
 
 
-static void yyExit () { Exit (1); }
+static void yyExit () { exit(1); }
 
 void (* Cout_Exit) () = yyExit;
 

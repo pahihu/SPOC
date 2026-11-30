@@ -16,19 +16,16 @@
 S=/
 ARCH=darwin
 CC=gcc $(CCARCH)
-CFLAGS=-Wno-return-type $(CCOPTIONS) -DFULL -I. -I$(CSRC) -I$(GMDTOOLS)$(S)c -DYYDEBUG=1 -DSUPPORT_INT64 -DARCH=\"$(ARCH)\"
+CFLAGS=-Wno-return-type $(CCOPTIONS) -DFULL -I. -I$(CSRC) -DYYDEBUG=1 -DSUPPORT_INT64 -DARCH=\"$(ARCH)\"
 MKDIR=mkdir -p
 ifeq ($(ARCH),windows)
 EXEEXT = .exe
 CFLAGS += -std=gnu17
-GMD_OPTIONS = OPT="$(CCOPTIONS) -std=gnu17"
 endif
 BISON ?= bison
 FLEX ?= flex
 #}}}
 #{{{  environment
-GMDTOOLS=$(SPOC)$(S)gmdtools$(S)reuse
-
 BIN=$(SPOC)$(S)bin$(S)$(ARCH)
 SRC=$(SPOC)$(S)source
 LIB=$(SPOC)$(S)lib$(S)$(ARCH)
@@ -41,8 +38,10 @@ OMEGAOPTS=-fno-builtin  -DExit=exit -DeliminateRedundantConstraints=1\
 
 GFLAGS=-s -G$@
 
+SUPPORT=CompilerMemory.o CompilerStrings.o CompilerSets.o
+SUPPORT_HEADERS=$(addprefix $(CSRC)/,CompilerMemory.h CompilerStrings.h CompilerSets.h CompilerTypes.h)
 OBJECTS=Lexer.o ParserDrv.o Symbol.o Positions.o Errors.o OccamParser.o OccamScanner.o Cout.o Tree.o TreeFix.o \
-        OccamOut.o TypeChk.o TypeChkAg.o PreTypeChkAg.o Transform.o ParUsage.o ParUsageAg.o CoutAg.o Omega.o ip.o Fopenenv.o
+        OccamOut.o TypeChk.o TypeChkAg.o PreTypeChkAg.o Transform.o ParUsage.o ParUsageAg.o CoutAg.o Omega.o ip.o Fopenenv.o $(SUPPORT)
 TREE.H=Tree.h $(CSRC)$(S)Symbol.h $(CSRC)$(S)Scanner.h $(CSRC)$(S)Positions.h $(CSRC)$(S)Errors.h Tree.c $(CSRC)$(S)Omega.h ParUsage.h ARCH
 
 #}}}
@@ -56,6 +55,8 @@ TREE.H=Tree.h $(CSRC)$(S)Symbol.h $(CSRC)$(S)Scanner.h $(CSRC)$(S)Positions.h $(
 
 all: occ2c omakef libfiles
 
+$(OBJECTS): $(SUPPORT_HEADERS)
+
 
 #{{{  top level rules
 occ2c:		$(BIN)$(S)occ2c$(EXEEXT)
@@ -67,11 +68,11 @@ libfiles:	$(LIB)$(S)Occam2C.c $(LIB)$(S)OccamPthreads.c $(BIN)$(S)occam.gdb $(BI
 
 #}}}
 #{{{  binary rules
-$(BIN)$(S)occ2c$(EXEEXT): $(OBJECTS) $(GMDTOOLS)$(S)$(ARCH)$(S)libreuse.a
+$(BIN)$(S)occ2c$(EXEEXT): $(OBJECTS)
 	@if [ ! -d $(BIN) ]; then $(MKDIR) $(BIN); fi;
 	@echo "char *VersionDate=\"`date`\";char *VersionName=\"$(VERSION)\";" > Version.c
 	$(CC) $(CFLAGS) Version.c -c -o Version.o
-	$(CC) $(CFLAGS) $(OBJECTS) Version.o $(GMDTOOLS)$(S)$(ARCH)$(S)libreuse.a -o $(BIN)$(S)occ2c$(EXEEXT) -lm
+	$(CC) $(CFLAGS) $(OBJECTS) Version.o -o $(BIN)$(S)occ2c$(EXEEXT) -lm
 
 $(BIN)$(S)omakef$(EXEEXT): Omakef.o Fopenenv.o
 	@if [ ! -d $(BIN) ]; then $(MKDIR) $(BIN); fi;
@@ -106,11 +107,9 @@ $(LIB)$(S)OccamPthreads.c: $(LIBSRC)$(S)OccamPthreads.c
 	cp $< $@
 
 #}}}
-#{{{  reusable module rules
-$(GMDTOOLS)$(S)$(ARCH)$(S)libreuse.a: $(wildcard $(GMDTOOLS)/c/*.[ch]) $(GMDTOOLS)/c/Makefile
-	@if [ ! -d $(GMDTOOLS)$(S)$(ARCH) ]; then $(MKDIR) $(GMDTOOLS)$(S)$(ARCH); fi;
-	( cd $(GMDTOOLS)$(S)c; $(MAKE) clean && $(MAKE) CC="$(CC)" $(GMD_OPTIONS) && cp libreuse.a ..$(S)$(ARCH) )
-#}}}
+$(SUPPORT): %.o: $(CSRC)/%.c
+	$(COMPILE.c) $< -o $@
+
 #{{{  object dependencies of generated C
 CoutAg.o:       CoutAg.h CoutAg.c $(TREE.H)
 	$(COMPILE.c) CoutAg.c -o CoutAg.o
@@ -178,9 +177,6 @@ ParserDrv.o:    OccamParser.h $(TREE.H) OccamOut.h TypeChkAg.h Cout.h ParUsage.h
 Symbol.o:	$(TREE.H) OccamOut.h $(CSRC)$(S)Symbol.c
 	$(COMPILE.c) $(CSRC)$(S)Symbol.c -o Symbol.o
 
-Symbol:         $(CSRC)$(S)Symbol.c $(CSRC)$(S)Symbol.h ARCH
-		$(CC) $(CFLAGS) $(CSRC)$(S)Symbol.c -DTEST $(GMDTOOLS)$(S)libreuse.a -o Symbol
-
 #}}}
 #{{{  omega test MODULES
 Omega.o: $(TREE.H)  $(CSRC)$(S)Omega.c $(CSRC)$(S)ip.h
@@ -195,8 +191,6 @@ gmdclean: clean
 clean:  cleano
 	rm -Rf $(BIN) $(LIB)
 	rm -f  _Debug ARCH
-	rm -Rf $(GMDTOOLS)$(S)$(ARCH)
-	cd $(GMDTOOLS)$(S)c; $(MAKE) clean
 
 cleano: 
 	rm -f *.o OccamParser.c OccamParser.h OccamScanner.c

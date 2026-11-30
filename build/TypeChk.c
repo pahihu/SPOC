@@ -1,6 +1,5 @@
 # include "TypeChk.h"
 # include "yyTypeChk.w"
-# include "System.h"
 # include <stdio.h>
 # include <string.h>
 # include "Cout.h"
@@ -78,7 +77,7 @@
   tSymbol FirstFormal,FirstActual,FunctionInlining;
 
 
-static void yyExit () { Exit (1); }
+static void yyExit () { exit(1); }
 
 void (* TypeChk_Exit) () = yyExit;
 

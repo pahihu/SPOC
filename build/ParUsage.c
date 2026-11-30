@@ -1,6 +1,5 @@
 # include "ParUsage.h"
 # include "yyParUsage.w"
-# include "System.h"
 # include <stdio.h>
 # include <stdlib.h>
 # include "Tree.h"
@@ -39,20 +38,6 @@
   #define IsParAssigned(E) E->ElementalExpr.PAR
 
   /*#define EXCLUDE_REPORTED_CONFLICTS*/
-  /*{{{  static bool IsDisjoint (tSet *Set1,tSet *Set2)*/
-  static bool IsDisjoint (tSet *Set1,tSet *Set2)
-  {
-     register tSet *   rSet1   = Set1;
-     register cardinal i       = rSet1->LastBitset + 1;
-     register BITSET * s1      = rSet1->BitsetPtr;
-     register BITSET * s2      = Set2->BitsetPtr;
-     do {
-	if (* s1 ++ & * s2 ++) return false;
-     } while (-- i);
-     return true;
-  }
-  /*}}}*/
-
   /*{{{  static void AllowNoValAbbrev(tSymbol this, tSymbol scope, tPosition P, tTree E)*/
   static void AllowNoValAbbrev(tSymbol this, tSymbol scope, tPosition P, tTree E)
   {
@@ -189,7 +174,7 @@
   /*}}}*/
 
 
-static void yyExit () { Exit (1); }
+static void yyExit () { exit(1); }
 
 void (* ParUsage_Exit) () = yyExit;
 

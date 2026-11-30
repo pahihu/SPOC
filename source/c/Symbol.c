@@ -17,7 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
-#include "DynArray.h"
+#include "CompilerMemory.h"
 #include "Tree.h"
 #include "OccamOut.h"
 
@@ -44,8 +44,8 @@ static bool LUfail=false;
 /*{{{  void InitSymbols()*/
 void InitSymbols()
 {
-  MakeArray((char**)&SymTable,&SymExtent,sizeof(tSymEntry));
-  MakeArray((char**)&Scope,&ScopeExtent,sizeof(tSymbol));
+  SymTable = CompilerArray(SymExtent, sizeof(*SymTable));
+  Scope = CompilerArray(ScopeExtent, sizeof(*Scope));
 
   ResetUniqueIds();
   SymSize=0;
@@ -57,8 +57,10 @@ void InitSymbols()
 /*{{{  void EndSymbols()*/
 void EndSymbols()
 {
-  ReleaseArray((char**)&SymTable,&SymExtent,sizeof(tSymEntry));
-  ReleaseArray((char**)&Scope,&ScopeExtent,sizeof(tSymbol));
+  free(SymTable);
+  SymTable = NULL;
+  free(Scope);
+  Scope = NULL;
 }
 /*}}}*/
 
@@ -100,7 +102,8 @@ tSymbol AddSymbol(tIdent Id)
   if (Depth<0)   Fatal("Invalid Scope Depth");
 
   SymSize++;
-  if (SymSize==SymExtent) ExtendArray((char**)&SymTable,&SymExtent,sizeof(tSymEntry));
+  if (SymSize==SymExtent)
+    SymTable = GrowCompilerArray(SymTable, &SymExtent, sizeof(*SymTable));
  
   SymTable[SymSize] = NullSymbol;
   SymTable[SymSize].Id = Id;
@@ -121,7 +124,8 @@ tSymbol AddSymbol(tIdent Id)
 tSymbol TempSymbol(int Depth)
 {
   SymSize++;
-  if (SymSize==SymExtent) ExtendArray((char**)&SymTable,&SymExtent,sizeof(tSymEntry));
+  if (SymSize==SymExtent)
+    SymTable = GrowCompilerArray(SymTable, &SymExtent, sizeof(*SymTable));
  
   SymTable[SymSize] = NullSymbol;
   SymTable[SymSize].Id = NoIdent;
@@ -331,7 +335,8 @@ void OpenScope()
 #endif
   Depth++;
   if (SymSize<0) Fatal("Symbol Table Not Initialised");
-  if (Depth>=ScopeExtent) ExtendArray((char**)&Scope,&ScopeExtent,sizeof(tSymbol));
+  if (Depth>=ScopeExtent)
+    Scope = GrowCompilerArray(Scope, &ScopeExtent, sizeof(*Scope));
   Scope[Depth] = (Depth==0) ? 0 : Scope[Depth-1];
 }  
 /*}}}*/
@@ -344,52 +349,3 @@ void CloseScope()
 #endif
 }
 /*}}}*/
-
-/*{{{  TEST module*/
-#ifdef TEST
-
-#define ADD(x)    printf("ADD    %4s %4d\n",x,AddSymbol(MakeIdent(x,strlen(x))))
-#define LOOKUP(x) printf("LOOKUP %4s %4d\n",x,LookupSymbol(MakeIdent(x,strlen(x))))
-#define OPEN()   printf("OPEN\n");OpenScope()
-#define CLOSE()   printf("CLOSE\n");CloseScope()
-
-tScanAttribute  Attribute;
-int main()
-{
-  InitIdents();
-  InitSymbols();
-  OPEN();
-    ADD("b");
-    ADD("a");
-    ADD("a");
-      OPEN();
-	LOOKUP("a");
-	ADD("a");
-	LOOKUP("b");
-	LOOKUP("c");
-	LOOKUP("f");
-	OPEN();
-	  LOOKUP("a");
-	  ADD("a");
-	  LOOKUP("b");
-	  OPEN();
-	    LOOKUP("a");
-	    ADD("a");
-	    LOOKUP("b");
-	  CLOSE();
-	CLOSE();
-      CLOSE();
-      OPEN();
-	LOOKUP("a");
-	ADD("a");
-	LOOKUP("b");
-      CLOSE();
-    LOOKUP("a");
-    ADD("a");
-  CLOSE();
-  WriteSymTable();
-}
-
-#endif
-/*}}}*/
-

@@ -1,6 +1,6 @@
 # include "TreeFix.h"
+# include <stdlib.h>
 # include "yyTreeFix.w"
-# include "System.h"
 # include <stdio.h>
 # include "Tree.h"
 
@@ -29,7 +29,7 @@
 # define yyWriteNl (void) fputc ('\n', yyf)
 
 
-static void yyExit () { Exit (1); }
+static void yyExit () { exit(1); }
 
 void (* TreeFix_Exit) () = yyExit;
 

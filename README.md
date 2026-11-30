@@ -49,9 +49,10 @@ Bison reads `source/c/occam.y`. Flex reads `source/c/occam.l`.
 The scanner in `source/c/Lexer.c` handles indentation, continuation
 lines, directives, and scope-dependent token classification.
 The normal build compiles the checked-in AST, analysis passes, and C
-backend (`build/Cout.c` and `build/CoutAg.c`) directly. It still links the
-bundled GMD support library for data structures, but the GMD generators
-are only used by the historical `generate-c-gmd` target.
+backend (`build/Cout.c` and `build/CoutAg.c`) directly. Compiler support for
+allocation, strings, identifier interning, and sets lives in `source/c/`.
+The normal build does not use `libreuse` or the GMD tools. The historical
+`generate-c-gmd` rules document the origin of the generated sources.
 `make -C build generate-c` regenerates the Bison and Flex sources.
 
 The Bison parser stops at the first syntax error and reports the
