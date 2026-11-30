@@ -146,7 +146,17 @@ typedef enum
 struct Task
 {
 #ifdef SPOC_PTHREADS
+#ifdef SPOC_PTHREAD_POOL
+  struct SpocWorker *worker;
+  tTask *ready_next;
+  tTask *event_next;
+  struct timespec deadline;
+  int running;
+  int resume_alt;
+  int wait_socket;
+#else
   pthread_cond_t ready;
+#endif
   int finished;
   tTimer alt_time;
 #else

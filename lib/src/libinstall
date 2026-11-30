@@ -19,7 +19,8 @@ MAKE=$GNUMAKE
 case ${SPOC_RUNTIME:-switch} in
   switch) runtime_flags=; thread_flags= ;;
   pthreads) runtime_flags=-DSPOC_PTHREADS; thread_flags=-pthread ;;
-  *) echo "Error - SPOC_RUNTIME must be switch or pthreads" >&2; exit 1 ;;
+  pthreadpool) runtime_flags="-DSPOC_PTHREADS -DSPOC_PTHREAD_POOL"; thread_flags=-pthread ;;
+  *) echo "Error - SPOC_RUNTIME must be switch, pthreads, or pthreadpool" >&2; exit 1 ;;
 esac
 
 if [ ! $SPOC ]; then

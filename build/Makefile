@@ -44,6 +44,7 @@ help:
 	echo "  3. Install the libraries. Choose one of:" ;\
 	echo "     > make lib-install       : install public domain libraries" ;\
 	echo "     > make lib-install SPOC_RUNTIME=pthreads : select the Pthreads runtime" ;\
+	echo "     > make lib-install SPOC_RUNTIME=pthreadpool : select the Pthread worker pool" ;\
 	echo "     > make lib-install INMOS_SRC=<dir> : install proprietary libraries" ;\
 	echo "         <dir> should locate the src of the Inmos occam libraries" ;\
 	echo " " ;\

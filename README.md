@@ -63,32 +63,40 @@ through the existing error handling.
 Selecting a process runtime
 ---------------------------
 
-The default installation uses the cooperative scheduler
-(`SPOC_RUNTIME=switch`). To install the Pthreads runtime after building
-the translator with a C11 toolchain and POSIX threads, run:
+The default `SPOC_RUNTIME=switch` uses one cooperative scheduler thread.
+To run Occam processes on a pool of native threads, install with:
 
 ```sh
-make -C build lib-install SPOC_RUNTIME=pthreads
+make -C build lib-install SPOC_RUNTIME=pthreadpool
 ```
 
-When changing the runtime of an existing installation, rebuild it with
-`SPOC_RUNTIME=pthreads sh ./rebuild-arch.sh`. Use `SPOC_RUNTIME=switch`
-to switch back. Regenerate application makefiles with `omakef` and
-rebuild any libraries you built separately. All generated objects in an
-executable must use the same runtime. The installed rule template
-passes the required C compiler and linker flags.
+The pool starts one worker per online logical CPU by default. Set
+`SPOC_WORKERS` to a positive integer when launching an application to
+override the count. New `PAR` branches are distributed across workers,
+and a channel rendezvous normally queues the peer on the worker that
+woke it. A process suspended on a channel, timer, or `PAR` join frees
+its worker to run another process. Workers are scheduled by the OS.
 
-With Pthreads, `PAR` and replicated `PAR` run one native thread per
-branch. Channel rendezvous, `ALT`, timers, and parent joins block the
-calling thread. `PRI ALT` selects guards in source order. `PRI PAR`
-retains the high-priority timer resolution, while the operating system
-schedules both branches at normal Pthread priority. `PLACED PAR`
-remains unsupported. C code called by parallel occam processes must
-support concurrent calls.
+Select `SPOC_RUNTIME=pthreads` for one native thread per Occam process.
+Both threaded runtimes retain source order for `PRI ALT` and the
+high-priority timer resolution for `PRI PAR`. The pool also takes
+high-priority work first on each worker. `PLACED PAR` is unsupported
+by the threaded runtimes. Native C code must support concurrent calls.
+Use `pthreads` if native C calls need a dedicated thread, retain
+thread-local state across calls, or can block while waiting for other
+Occam processes.
 
-On a Pthreads installation, run the runtime regression with
-`omakef pthreads -d`, `make -f pthreads.mkf`, and `./pthreads` in
-`tests/`. The test should exit with status zero.
+To change the runtime of an existing installation, use
+`SPOC_RUNTIME=pthreadpool sh ./rebuild-arch.sh` (or specify `pthreads`
+or `switch`). Pass `INMOS_SRC` as before if you use the INMOS libraries.
+Regenerate application makefiles with `omakef` and rebuild any separately
+built libraries. All generated objects in an executable must use the
+same runtime.
+
+To test either threaded runtime, run `omakef pthreads -d`,
+`make -f pthreads.mkf`, and `./pthreads` in `tests/`. Use at least two
+workers for this test with `pthreadpool` because its native C barrier
+needs two threads. The test should exit with status zero.
 
 
 Compiler regression tests

@@ -10,9 +10,11 @@
 - Run `python3 tests/generator/run.py` after installing the standard libraries.
   Use `--output` with an empty directory to retain the generated code and
   diagnostics for a port comparison.
-- Install switch and Pthreads libraries separately when testing both runtimes.
-  Use `SPOC_RUNTIME=pthreads sh ./rebuild-arch.sh` to rebuild an existing
-  installation. All generated objects in an executable use the same runtime.
+- Install libraries separately for the `switch`, `pthreads`, and `pthreadpool`
+  runtimes. Use `SPOC_RUNTIME=pthreadpool sh ./rebuild-arch.sh` to rebuild an
+  existing installation for the worker pool. All generated objects in an
+  executable use the same runtime. Test the pool with one worker and again
+  with multiple workers.
 - Treat files emitted in `build/`, `bin/$ARCH/`, and `lib/$ARCH/` by the
   normal build as local artifacts. Some C sources in `build/` are tracked
   compiler sources. Check `git status` before including build output.
