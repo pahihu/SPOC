@@ -199,6 +199,8 @@ static void UpdatePosition()
   int i = 0;
   int col=0;
   int cntlen= (sind<(llen-1)) ? sind : (llen-1);
+
+  if (0 == llen) cntlen = 0;
   
   if (yylineno==old_yylineno && Attribute.Position.File==file[inclevel].name)
   {    
