@@ -20,11 +20,13 @@ PROGRAMS = {
     "protocols": (),
     "parallel": (),
     "timers": (),
+    "fracmul": (),
     "module_main": (),
     "c_interface": (),
 }
 
 RUNTIME_ERRORS = {
+    "fracmul_overflow": "FRACMUL overflow",
     "bounds": "Range check",
     "conversion": "Type conversion failed range check",
 }

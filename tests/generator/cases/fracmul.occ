@@ -1,0 +1,18 @@
+PROC main()
+  VAL []BYTE word RETYPES 0:
+  VAL half IS 1 << ((8 * (SIZE word)) - 2):
+  VAL lowest IS (-half) - half:
+  VAL highest IS half + (half - 1):
+  SEQ
+    ASSERT(FRACMUL(half, half) = (half >> 1))
+    ASSERT(FRACMUL(-half, half) = (-(half >> 1)))
+    ASSERT(FRACMUL(0, lowest) = 0)
+    ASSERT(FRACMUL(lowest, highest) = (-highest))
+    ASSERT(FRACMUL(highest, highest) = (highest - 1))
+    ASSERT(FRACMUL(1, half) = 0)
+    ASSERT(FRACMUL(3, half) = 2)
+    ASSERT(FRACMUL(-3, half) = (-2))
+    ASSERT(FRACMUL(-5, half) = (-2))
+    ASSERT(FRACMUL(half, 5) = 2)
+    #C puts("ok fracmul");
+:

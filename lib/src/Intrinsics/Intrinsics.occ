@@ -542,9 +542,43 @@ INT FUNCTION BITREVWORD(VAL INT x)
 :      
 --}}}
 
+-- Multiply signed fractions, rounding halfway results to the even integer.
+INT FUNCTION FRACMUL (VAL INT x, y)
+  VAL []BYTE word RETYPES 0 :
+  VAL bits IS 8 * (SIZE word) :
+  INT r :
+  VALOF
+    SEQ
+      #C {
+      #C   const long long scale = 1LL << ($bits - 1);
+      #C   const long long left = $x, right = $y;
+      #C   /* The C host's INT can be wider than the selected Occam word. */
+      #C   if (left < -scale || left >= scale || right < -scale || right >= scale)
+      #C   {
+      #C     SETERR("FRACMUL argument out of range\n");
+      #C     $r = 0;
+      #C   }
+      #C   else
+      #C   {
+      #C     const long long product = left * right;
+      #C     const long long magnitude = product < 0 ? -product : product;
+      #C     const long long remainder = magnitude % scale;
+      #C     long long rounded = magnitude / scale;
+      #C     if (remainder > scale / 2 || (remainder == scale / 2 && rounded % 2 != 0))
+      #C       ++rounded;
+      #C     if (rounded == scale)
+      #C     {
+      #C       SETERR("FRACMUL overflow\n");
+      #C       rounded = -scale;
+      #C     }
+      #C     $r = (INT)(product < 0 ? -rounded : rounded);
+      #C   }
+      #C }
+    RESULT r
+:
+
 --CRCWORD
 --CRCBYTE
---FRACMUL
 --ROUNDSN
 --UNPACKSN
 --ROUNDSN

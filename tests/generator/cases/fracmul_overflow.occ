@@ -1,0 +1,9 @@
+PROC main()
+  VAL []BYTE word RETYPES 0:
+  VAL half IS 1 << ((8 * (SIZE word)) - 2):
+  VAL lowest IS (-half) - half:
+  INT result:
+  SEQ
+    result := FRACMUL(lowest, lowest)
+    #C printf("unexpected result: %lld\n", (long long)$result);
+:
