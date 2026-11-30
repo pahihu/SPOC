@@ -17,6 +17,7 @@ fi
 # GMD TOOLS
 #
 ARCH=`cat $SPOC/build/ARCH`
+export ARCH
 cd $SPOC/gmdtools/reuse/c
 rm -f ../$ARCH/*
 "$GNUMAKE" clean
@@ -35,5 +36,5 @@ rm -f *.o
 #
 cd $SPOC/lib/src
 rm -rf $SPOC/lib/$ARCH/*
-cp Debug.h Occam2C.c Occam2C.h $SPOC/lib/$ARCH
+cp Debug.h Occam2C.c Occam2C.h OccamPthreads.c $SPOC/lib/$ARCH
 ./libinstall

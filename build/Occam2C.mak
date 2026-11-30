@@ -57,7 +57,7 @@ occ2c:		$(BIN)$(S)occ2c
 
 omakef:		$(BIN)$(S)omakef
 
-libfiles:	$(LIB)$(S)Occam2C.c $(BIN)$(S)occam.gdb $(BIN)$(S)odebug \
+libfiles:	$(LIB)$(S)Occam2C.c $(LIB)$(S)OccamPthreads.c $(BIN)$(S)occam.gdb $(BIN)$(S)odebug \
                 $(LIB)$(S)Debug.h $(LIB)$(S)Occam2C.h
 
 #}}}
@@ -95,6 +95,10 @@ $(LIB)$(S)Occam2C.c: $(LIBSRC)$(S)Occam2C.c
 	@if [ ! -d $(LIB) ]; then $(MKDIR) $(LIB); fi;
 	@rm -rf $(LIB)$(S)Occam2C.c
 	cp $(LIBSRC)$(S)Occam2C.c $(LIB)
+
+$(LIB)$(S)OccamPthreads.c: $(LIBSRC)$(S)OccamPthreads.c
+	$(MKDIR) $(LIB)
+	cp $< $@
 
 #}}}
 #{{{  reusable module rules

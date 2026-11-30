@@ -16,7 +16,8 @@
 VERSION=1.3
 TARGET=all
 SPOC ?= $(abspath ..)
-export SPOC
+SPOC_RUNTIME ?= switch
+export SPOC SPOC_RUNTIME
 
 .PHONY: help all all-wotools develop develop-wotools select clean gmdclean generate-c generate-c-gmd lib-install
 #}}}
@@ -42,6 +43,7 @@ help:
 	echo "" ;\
 	echo "  3. Install the libraries. Choose one of:" ;\
 	echo "     > make lib-install       : install public domain libraries" ;\
+	echo "     > make lib-install SPOC_RUNTIME=pthreads : select the Pthreads runtime" ;\
 	echo "     > make lib-install INMOS_SRC=<dir> : install proprietary libraries" ;\
 	echo "         <dir> should locate the src of the Inmos occam libraries" ;\
 	echo " " ;\

@@ -32,6 +32,37 @@ unexpected token. The compiler continues to report semantic diagnostics
 through the existing error handling.
 
 
+Selecting a process runtime
+---------------------------
+
+The default installation uses the cooperative scheduler
+(`SPOC_RUNTIME=switch`). To install the Pthreads runtime after building
+the translator with a C11 toolchain and POSIX threads, run:
+
+```sh
+make -C build lib-install SPOC_RUNTIME=pthreads
+```
+
+When changing the runtime of an existing installation, rebuild it with
+`SPOC_RUNTIME=pthreads sh ./rebuild-arch.sh`. Use `SPOC_RUNTIME=switch`
+to switch back. Regenerate application makefiles with `omakef` and
+rebuild any libraries you built separately. All generated objects in an
+executable must use the same runtime. The installed rule template
+passes the required C compiler and linker flags.
+
+With Pthreads, `PAR` and replicated `PAR` run one native thread per
+branch. Channel rendezvous, `ALT`, timers, and parent joins block the
+calling thread. `PRI ALT` selects guards in source order. `PRI PAR`
+retains the high-priority timer resolution, while the operating system
+schedules both branches at normal Pthread priority. `PLACED PAR`
+remains unsupported. C code called by parallel occam processes must
+support concurrent calls.
+
+On a Pthreads installation, run the runtime regression with
+`omakef pthreads -d`, `make -f pthreads.mkf`, and `./pthreads` in
+`tests/`. The test should exit with status zero.
+
+
 Changes
 =======
 

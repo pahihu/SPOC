@@ -13,7 +13,14 @@
 # @(#)====================================================
 #}}}
 INMOS=0
+GNUMAKE=${GNUMAKE:-make}
+export GNUMAKE
 MAKE=$GNUMAKE
+case ${SPOC_RUNTIME:-switch} in
+  switch) runtime_flags=; thread_flags= ;;
+  pthreads) runtime_flags=-DSPOC_PTHREADS; thread_flags=-pthread ;;
+  *) echo "Error - SPOC_RUNTIME must be switch or pthreads" >&2; exit 1 ;;
+esac
 
 if [ ! $SPOC ]; then
   echo Error - You must set SPOC environment variable before installing libraries
@@ -197,8 +204,13 @@ else
   cat ../src/Omakef.tpl > Omakef.tpl
 fi
 
+cat > Runtime.mak <<EOF
+SPOC_RUNTIME_FLAGS = $runtime_flags $thread_flags
+SPOC_RUNTIME_LINK = $thread_flags
+EOF
+
 echo Now running 'make' to compile and link libraries:
 echo SPOC=$SPOC $MAKE
-SPOC=$SPOC PATH=$SPOC/bin/$ARCH:$PATH $MAKE
+SPOC=$SPOC PATH=$SPOC/bin/$ARCH:$PATH "$MAKE" || exit $?
 echo " "
 echo To remake libraries at any time cd to $PWD and type make

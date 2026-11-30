@@ -67,13 +67,18 @@
 
 #if (defined GENPROTO) || !(defined LIBRARY_UNIT)
 /*{{{  statics*/
+#ifdef SPOC_PTHREADS
+_Thread_local jmp_buf STOPP_env;
+_Thread_local tTask *CURTASK;
+#else
 jmp_buf STOPP_env;
-int MAIN_ARGC ;
-char **MAIN_ARGV;
-tTask *QFP[NUM_PRIORITY_LEVELS],*QBP[NUM_PRIORITY_LEVELS],*CURTASK,*QTM; 
+tTask *QFP[NUM_PRIORITY_LEVELS],*QBP[NUM_PRIORITY_LEVELS],*CURTASK,*QTM;
 static volatile int TimerEvent = false;
 static volatile int SocketEvent = false;
 tTimer TIMER;
+#endif
+int MAIN_ARGC;
+char **MAIN_ARGV;
 static int process_count;
 
 
@@ -192,6 +197,9 @@ void MARK_SCHEDULE(void) {}
 #endif
 
 /*}}}*/
+#ifdef SPOC_PTHREADS
+#include "OccamPthreads.c"
+#else
 /*{{{  timer*/
 #ifdef USESIGTIMER
 static struct timeval tv_start;
@@ -661,6 +669,8 @@ void End_Process()
   }
 }
 /*}}}*/
+
+#endif /* SPOC_PTHREADS */
 
 /*{{{  SPOC iserver definitions*/
 #ifdef USE_SPOC_ISERVER

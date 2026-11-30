@@ -1,0 +1,87 @@
+-- The barrier inside a native call requires both PAR branches to run.
+#H #ifndef SPOC_PTHREADS
+#H #error This test requires the Pthreads runtime
+#H #endif
+#H #include <assert.h>
+#H static pthread_mutex_t gate = PTHREAD_MUTEX_INITIALIZER;
+#H static pthread_cond_t arrived = PTHREAD_COND_INITIALIZER;
+#H static int remaining = 2;
+#H static void meet(void)
+#H {
+#H   if (pthread_mutex_lock(&gate)) abort();
+#H   if (--remaining == 0)
+#H   {
+#H     if (pthread_cond_signal(&arrived)) abort();
+#H   }
+#H   else
+#H     while (remaining != 0)
+#H       if (pthread_cond_wait(&arrived, &gate)) abort();
+#H   if (pthread_mutex_unlock(&gate)) abort();
+#H }
+
+PROC send(CHAN OF INT c, VAL INT value)
+  c ! value
+:
+
+PROC check.one(VAL INT index)
+  CHAN OF INT c:
+  TIMER t:
+  INT value, now:
+  SEQ
+    PAR
+      send(c, index)
+      SEQ
+        t ? now
+        PRI ALT
+          c ? value
+            IF
+              value = index
+                SKIP
+              TRUE
+                STOP
+          t ? AFTER now PLUS 15625
+            STOP
+    t ? now
+    PRI ALT
+      c ? value
+        STOP
+      t ? AFTER now PLUS 4
+        SKIP
+    PAR
+      send(c, index)
+      c ? value
+    IF
+      value = index
+        SKIP
+      TRUE
+        STOP
+    t ? now
+    t ? AFTER now PLUS 1
+    t ? value
+    IF
+      value AFTER now
+        SKIP
+      TRUE
+        STOP
+    PRI ALT
+      t ? AFTER now MINUS 1
+        SKIP
+      TRUE & SKIP
+        STOP
+    PRI ALT
+      TRUE & SKIP
+        SKIP
+      c ? value
+        STOP
+:
+
+PROC main()
+  SEQ
+    PAR
+      #C meet();
+      #C meet();
+    #C assert(remaining == 0);
+    SEQ run = 0 FOR 40
+      PAR i = 0 FOR 4
+        check.one(i)
+:

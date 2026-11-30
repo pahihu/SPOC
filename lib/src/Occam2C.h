@@ -19,6 +19,11 @@
 #include <setjmp.h>
 #include <math.h>
 
+#ifdef SPOC_PTHREADS
+#include <pthread.h>
+#include <stdint.h>
+#endif
+
 #define INLINE
 
 /*
@@ -71,7 +76,11 @@
 #define BITS_PER_CHAR (8)
 /*}}}*/
  
+#ifdef SPOC_PTHREADS
+extern _Thread_local jmp_buf STOPP_env;
+#else
 extern jmp_buf STOPP_env;
+#endif
 
 /*{{{  typedef tFuncPtr, CHAN, tTask, bool, tTimer*/
 typedef const void * (*tFuncPtr)();
@@ -85,8 +94,13 @@ typedef struct { tTask *Task; void *Data; } CHAN;
 #define true (!false)
 #define SETSCOPE(S)
 
+#ifdef SPOC_PTHREADS
+typedef intptr_t tTimer;
+#define AFTER(a,b) ((tTimer)((uintptr_t)(a) - (uintptr_t)(b)) > 0)
+#else
 typedef long tTimer;
 #define AFTER(a,b) ((a-b)>0)
+#endif
 /*}}}*/
 /*{{{  task states and priorities*/
 #define NUM_PRIORITY_LEVELS 2
@@ -98,6 +112,7 @@ typedef enum
 
 typedef enum
 {
+  STOPPED_p=0,
   OUT_p=1,
   IN_p=2,
   EXEC_p=3,
@@ -128,7 +143,13 @@ typedef enum
 /*{{{  struct Task*/
 struct Task
 {
+#ifdef SPOC_PTHREADS
+  pthread_cond_t ready;
+  int finished;
+  tTimer alt_time;
+#else
   tTask *Next;      /* Linked List of Active Tasks */
+#endif
   tTask *Parent;    /* Parent Task */
   
   tFuncPtr Func;    /* Current Function being executed by this task */
@@ -160,8 +181,12 @@ struct Task
 };
 /*}}}*/
 /*{{{  scheduling queue*/
+#ifdef SPOC_PTHREADS
+extern _Thread_local tTask *CURTASK;
+#else
 extern tTask *QFP[NUM_PRIORITY_LEVELS],*QBP[NUM_PRIORITY_LEVELS],*QTM,*CURTASK;
 extern tTimer TIMER;
+#endif
 
 /*}}}*/
 /*{{{  runtime error handling*/
@@ -178,7 +203,7 @@ static char* MSG_PRI = "\nInvalid priority level\n";
 static char* MSG_IP = "\nInvalid Instruction Pointer\n";
 
 #if (defined STOPP_ON_ERROR)
-#define SETERR_PROCEED  fprintf(stderr,MSG_SP,ThisTask()->name); longjmp(STOPP_env,0);
+#define SETERR_PROCEED  fprintf(stderr,MSG_SP,CURTASK->name); longjmp(STOPP_env,0);
 #elif (defined CONTINUE_ON_ERROR)
 #define SETERR_PROCEED  fprintf(stderr,MSG_CA);
 #else
@@ -583,7 +608,11 @@ typedef struct
 #define PLACED_STARTP(proc,t,f,s,n) {(s)->Chain = FP;  (s)->_Header.IP = 0; Start_Placed(t,(tFuncPtr)f,s,n,proc); }
 
 #define ENDP()		{End_Process(); return; }
+#ifdef SPOC_PTHREADS
+#define WAITP(l)        {FP->_Header.IP = l; WaitForChildren(); return; }
+#else
 #define WAITP(l)	{FP->_Header.IP = l; DeSchedule(WAIT_p); return; }
+#endif
 #define INITCH(c)	{(c)->Task = NoTask; (c)->Data = NULL; }
 
 #define CALL(p,s,l,n)   {(s)->_Header.ReturnFunc=CURTASK->Func;\
@@ -609,6 +638,30 @@ typedef struct
 
 /*}}}*/
 /*{{{  scheduling / communication routines*/
+#ifdef SPOC_PTHREADS
+extern void WaitForChildren(void);
+extern int ChanIn(CHAN *chan, void *data, long len);
+extern int ChanOut(CHAN *chan, void *data, long len);
+
+#define ChanIn1(c,m) ChanIn(c,m,1)
+#define ChanIn2(c,m) ChanIn(c,m,2)
+#define ChanIn4(c,m) ChanIn(c,m,4)
+#define ChanOut1(c,m) ChanOut(c,m,1)
+#define ChanOut2(c,m) ChanOut(c,m,2)
+#define ChanOut4(c,m) ChanOut(c,m,4)
+
+extern void AltStart(void);
+extern void EnableChannel(CHAN *chan);
+extern void EnableSkip(void);
+extern void EnableTimer(tTimer when);
+extern int AltWait(void);
+extern BOOL DisableChannel(int label, CHAN *chan);
+extern BOOL DisableSkip(int label);
+extern BOOL DisableTimer(int label, tTimer when);
+extern int AltFinish(void);
+extern void WaitOnTimer(tTimer when);
+extern tTimer ReadTimer(void);
+#else
 /*{{{  static void INLINE DeSchedule(register tTaskMode state)*/
 static void INLINE DeSchedule(register tTaskMode state)
 {
@@ -1304,6 +1357,8 @@ static tTimer INLINE ReadTimer(void)
 /*}}}*/
 #endif
 /*}}}*/
+
+#endif /* SPOC_PTHREADS */
 
 extern void WaitSocket (int socket);
 extern void Start_Process(register tTask *task, register tFuncPtr Func, register void *FP, register char *name,int Pri);
