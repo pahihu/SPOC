@@ -580,6 +580,17 @@ static int CalcDepth(tSymbol ThisSym)
 }
 
 /*}}}*/
+static bool MainHasServerChannels(tTree entry)
+{
+    if (!Tree_IsType(entry, kDefProc))
+        return false;
+
+    /* For the accepted entry signatures, only the two- and three-parameter
+       forms receive server channels. CodeMainEntryParameters validates them. */
+    tTree formals = entry->DefProc.Formals;
+    return formals->Kind == kAFormal && formals->AFormal.Next->Kind == kAFormal;
+}
+
 /*{{{  static void DoSubstitutions(FILE *inf,char *filename, tTree Root)*/
 static void DoSubstitutions(FILE *inf, tTree Root)
 {
@@ -653,14 +664,14 @@ static void DoSubstitutions(FILE *inf, tTree Root)
                 }
                 WriteStr("#define FASTGOTOS");
                 NewLine();
-                if (IS_Mode(xxSimulatedServer) && !IS_Mode(xxLibrary))
-                    if (IsASEntry(SymbolKind(TreeRoot->Start.OuterProc))) {
-                        WriteStr("#define USE_SPOC_ASERVER");
-                        NewLine();
-                    } else {
-                        WriteStr("#define USE_SPOC_ISERVER");
+                if (IS_Mode(xxSimulatedServer) && !IS_Mode(xxLibrary)) {
+                    tTree entry = SymbolKind(Root->Start.OuterProc);
+                    if (MainHasServerChannels(entry)) {
+                        WriteStr(IsASEntry(entry) ? "#define USE_SPOC_ASERVER"
+                                                  : "#define USE_SPOC_ISERVER");
                         NewLine();
                     }
+                }
                 if (IS_Mode(xxLittleEndian)) {
                     WriteStr("#define SOURCE LITTLE");
                     NewLine();

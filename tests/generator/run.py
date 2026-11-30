@@ -150,12 +150,29 @@ def run_suite(work, arch, runtime_timeout):
         ):
             raise TestFailure("the AST dump omitted expected nodes")
 
+    def check_simulated_server(case):
+        shutil.copyfile(REPO / "examples" / "hello" / "hello.occ", work / "hello.occ")
+        (work / "workspace_only.occ").write_text(
+            "PROC main([]INT workspace)\n  SKIP\n:\n", encoding="utf-8"
+        )
+        for name, expected in (("timers", []), ("workspace_only", []),
+                               ("hello", ["#define USE_SPOC_ISERVER"])):
+            output = work / f"{name}_server.c"
+            invoke(case, [compiler, "-d", "-s", f"{name}.occ", "-o", output.name])
+            defines = [
+                line for line in output.read_text(encoding="utf-8").splitlines()
+                if line in ("#define USE_SPOC_ISERVER", "#define USE_SPOC_ASERVER")
+            ]
+            if defines != expected:
+                raise TestFailure(f"{name} emitted server defines {defines!r}, expected {expected!r}")
+
     checks = [
         *((name, run_program, (options,)) for name, options in PROGRAMS.items()),
         *((name, check_runtime_error, (message,)) for name, message in RUNTIME_ERRORS.items()),
         *((name, check_compile_error, (message,)) for name, message in COMPILE_ERRORS.items()),
         ("roundtrip", check_roundtrip, ()),
         ("tree", check_tree, ()),
+        ("simulated_server", check_simulated_server, ()),
     ]
     failed = 0
     for name, check, args in checks:
