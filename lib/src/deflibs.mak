@@ -23,7 +23,7 @@ Intrinsics.lib: Intrinsics/Intrinsics.lib
 Intrinsics/Intrinsics.lib: Intrinsics/Intrinsics.mkf
 	cd Intrinsics ; $(MAKE) -f Intrinsics.mkf
 
-Intrinsics/Intrinsics.mkf: Intrinsics/Intrinsics.occ
+Intrinsics/Intrinsics.mkf: Intrinsics/Intrinsics.occ Omakef.tpl
 	cd Intrinsics ; $(OMAKEF) Intrinsics.lib -i -d -mn $(OCCOPTIONS) 
 
 #}}}
@@ -38,7 +38,7 @@ convert.lib: convert/convert.lib
 convert/convert.lib: convert/convert.mkf Intrinsics.lib
 	cd convert ; $(MAKE) -f convert.mkf
 
-convert/convert.mkf: convert/convert.occ
+convert/convert.mkf: convert/convert.occ Omakef.tpl | Intrinsics.lib
 	cd convert ; $(OMAKEF) convert.lib -d -mn $(OCCOPTIONS) 
 
 #}}}
@@ -53,7 +53,7 @@ snglmath.lib: snglmath/snglmath.lib
 snglmath/snglmath.lib: snglmath/snglmath.mkf Intrinsics.lib
 	cd snglmath ; $(MAKE) -f snglmath.mkf
 
-snglmath/snglmath.mkf: snglmath/snglmath.occ
+snglmath/snglmath.mkf: snglmath/snglmath.occ Omakef.tpl | Intrinsics.lib
 	cd snglmath ; $(OMAKEF) snglmath.lib -d -mn $(OCCOPTIONS) 
 
 #}}}
@@ -68,7 +68,7 @@ dblmath.lib: dblmath/dblmath.lib
 dblmath/dblmath.lib: dblmath/dblmath.mkf Intrinsics.lib
 	cd dblmath ; $(MAKE) -f dblmath.mkf
 
-dblmath/dblmath.mkf: dblmath/dblmath.occ
+dblmath/dblmath.mkf: dblmath/dblmath.occ Omakef.tpl | Intrinsics.lib
 	cd dblmath ; $(OMAKEF) dblmath.lib -d -mn $(OCCOPTIONS) 
 
 #}}}
@@ -86,11 +86,16 @@ spserver.lib: spserver/spserver.lib $(ISERVER)
 spserver/spserver.lib: spserver/spserver.mkf
 	cd spserver ; $(MAKE) -f spserver.mkf
 
-spserver/spserver.mkf: spserver/spserver.occ hostio.inc
+spserver/spserver.mkf: spserver/spserver.occ hostio.inc Omakef.tpl | Intrinsics.lib
 	cd spserver ; $(OMAKEF) spserver.lib -d $(OCCOPTIONS)
 
 CC=gcc $(CCARCH) -Wno-return-type
-CFLAGS=-DSUN -DBOARD_ID=B011 -D$(ARCH) -c
+ifeq ($(ARCH),windows)
+ISERVER_HOST_FLAGS=-std=gnu17
+else
+ISERVER_HOST_FLAGS=-DSUN
+endif
+CFLAGS=$(ISERVER_HOST_FLAGS) -DBOARD_ID=B011 -D$(ARCH) -c
 
 spserver/iserver.o: $(LIBSRC)/spserver/iserver.c $(LIBSRC)/spserver/inmos.h $(LIBSRC)/spserver/iserver.h
 	( cd spserver; $(CC) $(LIBSRC)/spserver/iserver.c -o iserver.o $(CFLAGS); )

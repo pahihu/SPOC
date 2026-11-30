@@ -24,8 +24,7 @@ C=c
 O=o
 T=t
 HDR=hdr
-TMP=tmp
-X=x
+X=x$(EXEEXT)
 S=/
 OCC=occ
 LIB=lib
@@ -36,6 +35,15 @@ OCC2C=SPOC=$(SPOC) $(SPOC)/bin/$(ARCH)/occ2c
 SPOCLIB=$(SPOC)/lib/$(ARCH)
 include $(SPOCLIB)/Runtime.mak
 
+ifeq ($(ARCH),windows)
+EXEEXT = .exe
+HOST_FLAGS = -DHOST=PC -DOS=DOS -std=gnu17
+TIMER_LIBS = -lwinmm
+else
+HOST_FLAGS = -DHOST=SUN4 -DOS=SUNOS
+TIMER_FLAGS = -DUSESIGTIMER
+endif
+
 OCC2C-DEP=$(SPOCLIB)/Occam2C.c
 
 OCCOPT=$(OCCOPTIONS) $(OCCOPT.$(ARCH))
@@ -43,15 +51,15 @@ OCC2PGM=$(OCC2C) $(OCCOPT) $(XOCCOPT)
 OCC2MOD=$(OCC2C) $(OCCOPT) -l
 
 C2OBJ-DEP=$(SPOCLIB)/Occam2C.h $(SPOCLIB)/OccamPthreads.c $(SPOCLIB)/Runtime.mak
-CCOPT=-I$(SPOCLIB) -DHOST=SUN4 -DOS=SUNOS -D$(ARCH) $(SPOC_RUNTIME_FLAGS) $(CCOPTIONS)
-C2OBJ=gcc $(CCARCH) -Wno-return-type -c $(CCOPT) $(XCCOPT) -DUSESIGTIMER
+CCOPT=-I$(SPOCLIB) $(HOST_FLAGS) -D$(ARCH) $(SPOC_RUNTIME_FLAGS) $(CCOPTIONS)
+C2OBJ=gcc $(CCARCH) -Wno-return-type -c $(CCOPT) $(XCCOPT) $(TIMER_FLAGS)
 
 C2PRO-DEP=$(C2OBJ-DEP)
 C2PRO=gcc $(CCARCH) -Wno-return-type $(CCOPT) -DGENPROTO
 
 CLINK-DEP=$(XCL-DEP)
 CLOPT=
-CLLIB=-lm $(SPOC_RUNTIME_LINK) $(CLOPTIONS) $(XCLLIB)
+CLLIB=-lm $(SPOC_RUNTIME_LINK) $(CLOPTIONS) $(XCLLIB) $(TIMER_LIBS)
 CLINK=gcc $(CCARCH) -Wno-return-type $(CLOPT) 
 
 INVOKE=exec
@@ -68,8 +76,8 @@ GFLAGS=-s -G$@
 
 EXE
 {
-$(<FILE>): $(<FILE>).$(O) $(CLINK-DEP) $(<FILE>-LDD)
-	$(CLINK) $(<FILE>).$(O) -o $(<FILE>) $(<FILE>-LDD) $(CLINK-DEP) $(CLLIB)
+$(<FILE>)$(EXEEXT): $(<FILE>).$(O) $(CLINK-DEP) $(<FILE>-LDD)
+	$(CLINK) $(<FILE>).$(O) -o $@ $(<FILE>-LDD) $(CLINK-DEP) $(CLLIB)
 }
 
 O

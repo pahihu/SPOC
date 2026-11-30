@@ -32,8 +32,12 @@ if [ ! $ARCH ]; then
   exit 1
 fi
 
-if [ ! -f $SPOC/bin/$ARCH/occ2c ]; then 
-  echo "Error - must have built $SPOC/bin/$ARCH/occ2c before libraries can be installed"
+exeext=
+if [ "$ARCH" = windows ]; then
+  exeext=.exe
+fi
+if [ ! -f "$SPOC/bin/$ARCH/occ2c$exeext" ]; then
+  echo "Error - must have built $SPOC/bin/$ARCH/occ2c$exeext before libraries can be installed"
   exit 1
 fi
 
@@ -73,10 +77,10 @@ fi
 echo
 
 response=Z
-while [ $response != Y ] && [ $response != y ]; do
+while [ "$response" != Y ] && [ "$response" != y ]; do
   echo -n "Continue with installation (y/n)? "
-  read response
-  if [ $response = n ] || [ $response = N ]; then exit 0; fi
+  read -r response || exit 1
+  if [ "$response" = n ] || [ "$response" = N ]; then exit 0; fi
 done
 #
 #

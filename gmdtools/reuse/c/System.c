@@ -134,6 +134,14 @@ void Close (File)
 
 char * SysAlloc (ByteCount) int32_t ByteCount; { return (char *) malloc ((unsigned) ByteCount); }
 
+# ifdef _WIN32
+# include <time.h>
+
+int32_t Time ()
+{
+   return (int32_t) ((double) clock () * 1000 / CLOCKS_PER_SEC);
+}
+# else
 # include <sys/times.h>
 
 int32_t Time ()
@@ -142,6 +150,7 @@ int32_t Time ()
    (void) times (& buffer);
    return (buffer.tms_utime + buffer.tms_stime) * 1000 / hz;
 }
+# endif
 
 static int	argc;
 static char * *	argv;

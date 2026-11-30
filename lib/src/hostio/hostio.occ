@@ -23,8 +23,6 @@
 #H #endif
 
 --{{{  constants
-VAL UNIX  IS TRUE :
-VAL MSDOS IS FALSE :
 VAL NULL  IS 0 (INT) :
 VAL EOF   IS -1 (INT) :
 --}}}
@@ -372,21 +370,17 @@ PROC so.open (CHAN OF SP fs,ts, VAL []BYTE name, VAL BYTE type, mode,
 	  --{{{  build type option
 	  CASE type
 	    spt.binary
-	      IF
-		MSDOS
-		  SEQ
-		    options.str[options.cnt] := 'b'
-		    options.cnt := options.cnt + 1
-		UNIX
-		  SKIP
+	      SEQ
+		#C #ifdef _WIN32
+		options.str[options.cnt] := 'b'
+		options.cnt := options.cnt + 1
+		#C #endif
 	    spt.text
-	      IF
-		MSDOS
-		  SEQ
-		    options.str[options.cnt] := 't'
-		    options.cnt := options.cnt + 1
-		UNIX
-		  SKIP
+	      SEQ
+		#C #ifdef _WIN32
+		options.str[options.cnt] := 't'
+		options.cnt := options.cnt + 1
+		#C #endif
 	    ELSE
 	      result := spr.bad.type
 	  --}}}
@@ -656,7 +650,11 @@ PROC so.seek (CHAN OF SP fs,ts, VAL INT streamid, offset, origin, BYTE result)
       result = spr.ok
 	INT r :
 	SEQ
-	  #C $r = fseek ((FILE*)$streamid, $offset, $org);
+	  #C #ifdef _WIN32
+	  #C $r = _fseeki64((FILE*)$streamid, $offset, $org);
+	  #C #else
+	  #C $r = fseek((FILE*)$streamid, $offset, $org);
+	  #C #endif
 
 	  IF
 	    r < 0
@@ -675,7 +673,11 @@ PROC so.tell (CHAN OF SP fs,ts, VAL INT streamid, INT position, BYTE result)
   SEQ
     so.mark.channels (fs,ts)
 
-    #C $r = (INT) ftell ((FILE*)$streamid);
+    #C #ifdef _WIN32
+    #C $r = (INT) _ftelli64((FILE*)$streamid);
+    #C #else
+    #C $r = (INT) ftell((FILE*)$streamid);
+    #C #endif
 
     IF
       r < (0(INT))

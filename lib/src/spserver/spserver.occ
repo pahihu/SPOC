@@ -15,6 +15,10 @@
 #INCLUDE "hostio.inc"
 
 --{{{  definitions
+#H #ifdef _WIN32
+#H #include <fcntl.h>
+#H #include <io.h>
+#H #endif
 #H extern int  ServeBuffer  (char *, short*);
 #H #if (defined USE_SOCKETS || defined USE_NONBLOCKING_SOCKETS)
 #H   extern void ServeSockets (int, int);
@@ -304,6 +308,14 @@ PROC spoc.aserver (CHAN OF ANY fs, ts)
   --{{{  PROC open.session ()
   PROC open.session ()
     SEQ
+      #C #ifdef _WIN32
+      #C if (_setmode(_fileno(stdin), _O_BINARY) == -1 ||
+      #C     _setmode(_fileno(stdout), _O_BINARY) == -1)
+      #C {
+      #C   perror("SPOC: selecting binary mode for aserver");
+      #C   exit(1);
+      #C }
+      #C #endif
       #C #ifdef USE_NONBLOCKING_SOCKETS
       #C   EnableSocket (fileno(stdin));
       #C #endif

@@ -20,6 +20,9 @@
 #include <string.h>
 #include <time.h>
 #include <stdlib.h>
+#ifdef _WIN32
+#include <conio.h>
+#endif
 
 #if defined(darwin)||defined(linux)
 #include <unistd.h>
@@ -49,6 +52,9 @@
 #ifdef HELIOS
 #include <nonansi.h>
 #include <stdlib.h>
+#ifdef _WIN32
+#include <conio.h>
+#endif
 #include <attrib.h>
 #endif
 
@@ -181,7 +187,9 @@ PUBLIC BYTE GetAKey()
 	 }
    while(read(0, &c, 1)<=0);
 #endif
-#ifdef MSC
+#ifdef _WIN32
+   c = _getch();
+#elif defined(MSC)
    c = getch();
 #endif
 #ifdef HELIOS
@@ -342,10 +350,10 @@ PUBLIC VOID SpPollkey()
    DEBUG(( "SP.POLLKEY" ));
    INIT_BUFFERS;
 
-#ifdef MSC
-   if ( kbhit() )
+#if defined(MSC) || defined(_WIN32)
+   if ( _kbhit() )
       {
-	 c = getch();
+	 c = _getch();
 	 PUT_BYTE( SP_SUCCESS );
 	 PUT_BYTE( c );  
       }
@@ -468,12 +476,22 @@ PUBLIC VOID SpGetenv()
 PUBLIC VOID SpTime()
 {
    BUFFER_DECLARATIONS;
-   long Time, UTCTime;
+   time_t Time, UTCTime;
 
    DEBUG(( "SP.TIME" ));
    INIT_BUFFERS;
 
-#ifdef MSC   
+#ifdef _WIN32
+   _tzset();
+   UTCTime = time(NULL);
+   Time = UTCTime - _timezone;
+   PUT_BYTE( SP_SUCCESS );
+   PUT_INT32( Time );
+   PUT_INT32( UTCTime );
+   REPLY;
+#endif
+
+#ifdef MSC
    tzset();
    time( &UTCTime );
    Time = UTCTime - timezone;

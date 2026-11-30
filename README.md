@@ -18,6 +18,33 @@ On macOS, select `ARCH=darwin` and use a current GNU make
 make command line if the desired versions are outside your `PATH`.
 For the rebuild script, set `GNUMAKE` to the same GNU make executable.
 
+On 64-bit Windows, use the Git for Windows SDK shell with MinGW GCC and
+binutils on `PATH`, along with the MSYS versions of GNU make, Bison, and
+Flex. The standard Git Bash distribution needs these build tools added.
+Run the following from the checkout using a drive-mounted MSYS path such
+as `/c/src/SPOC`:
+
+```sh
+export SPOC="$PWD"
+export ARCH=windows
+export PATH="$SPOC/bin/$ARCH:$PATH"
+make -C build select ARCH="$ARCH"
+make -C build all
+make -C build lib-install
+```
+
+This installs `occ2c.exe` and `omakef.exe` and produces native Windows
+executables for occam programs. The Windows runtimes request the finest
+available WinMM timer period. The cooperative scheduler uses one-shot
+multimedia timers for idle waits and the performance counter for reads.
+The Pthreads scheduler uses monotonic timed condition waits with
+MinGW's winpthreads.
+
+To exercise Windows timers with either runtime, run
+`omakef windows_timers -d`, `make -f windows_timers.mkf`, and
+`./windows_timers.exe` in `tests/`. The test exits with status zero
+on success.
+
 Bison reads `source/c/occam.y`. Flex reads `source/c/occam.l`.
 The scanner in `source/c/Lexer.c` handles indentation, continuation
 lines, directives, and scope-dependent token classification.

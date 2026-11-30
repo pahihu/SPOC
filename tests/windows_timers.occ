@@ -1,0 +1,50 @@
+-- Exercise direct timer input and both wakeups of a timed alternation.
+PROC check.timer(VAL INT delay)
+  CHAN OF INT c:
+  TIMER t:
+  INT start, now, deadline, received:
+  SEQ
+    t ? start
+    deadline := start PLUS delay
+    t ? AFTER deadline
+    t ? now
+    IF
+      now AFTER deadline
+        SKIP
+      TRUE
+        STOP
+
+    t ? start
+    deadline := start PLUS delay
+    PRI ALT
+      c ? received
+        STOP
+      t ? AFTER deadline
+        SKIP
+    t ? now
+    IF
+      now AFTER deadline
+        SKIP
+      TRUE
+        STOP
+
+    PAR
+      SEQ
+        t ? start
+        PRI ALT
+          c ? received
+            IF
+              received = 17
+                SKIP
+              TRUE
+                STOP
+          t ? AFTER (start PLUS (delay * 100))
+            STOP
+      c ! 17
+:
+
+PROC main()
+  PRI PAR
+    check.timer(4000)
+    check.timer(64)
+:

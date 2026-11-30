@@ -62,13 +62,13 @@ FILE *fopenenv(char *file, char *opts, char *env, char *def, char **name)
       do
       {
         while ((*start==' ')||(*start==';')
-    #ifndef MSARCH 
+    #if !defined(MSARCH) && !defined(_WIN32)
                ||(*start==':')
     #endif
                               ) start++;
         end=start;
         while ((*end!=' ')&&(*end!=';')
-    #ifndef MSARCH    
+    #if !defined(MSARCH) && !defined(_WIN32)
                &&(*end!=':')
     #endif
                &&(*end!=0)) end++;

@@ -206,6 +206,7 @@ PUBLIC int ServeBuffer (BYTE *buffer, short *length)
    return ( !TerminateFlag );
 }
 
+#ifndef _WIN32
 PUBLIC void ServeSockets (int to_occam, int from_occam)
 {
   short length;
@@ -312,3 +313,4 @@ PUBLIC void ServeSockets (int to_occam, int from_occam)
   DEBUG(( "iserver process is terminating\n"));
   
 }
+#endif

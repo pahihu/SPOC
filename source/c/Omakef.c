@@ -1424,7 +1424,7 @@ void generate_module(module *m,file_hype type, bool clean)
     case file_exe:
       if (make_type != gen_trans)
       {
-        if (clean) generate_strings(m->root,space_string,NULL);
+        if (clean) generate_strings(m->root,"$(EXEEXT)",space_string,NULL);
         else
         {
           generate_open_variable(m->root,ldd_dep_string,NULL);

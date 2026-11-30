@@ -24,7 +24,7 @@ hostio.lib: hostio/hostio.lib
 hostio/hostio.lib: hostio/hostio.mkf convert.lib Intrinsics.lib
 	cd hostio ; $(MAKE) -f hostio.mkf
 
-hostio/hostio.mkf: hostio/hostio.occ
+hostio/hostio.mkf: hostio/hostio.occ Omakef.tpl | Intrinsics.lib convert.lib
 	cd hostio ; $(OMAKEF) hostio.lib  -d -mn $(OCCOPTIONS)
 
 #}}}
@@ -39,7 +39,7 @@ string.lib: string/string.lib
 string/string.lib: string/string.mkf convert.lib Intrinsics.lib
 	cd string ; $(MAKE) -f string.mkf
 
-string/string.mkf: string/string.occ
+string/string.mkf: string/string.occ Omakef.tpl | Intrinsics.lib convert.lib
 	cd string ; $(OMAKEF) string.lib -d -mn $(OCCOPTIONS)
 
 #}}}

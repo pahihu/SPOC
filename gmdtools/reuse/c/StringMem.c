@@ -43,6 +43,7 @@
 
 static char rcsid [] = "$Id: StringMem.c,v 1.11 1992/05/05 13:19:05 grosch rel $";
 
+# include <stdint.h>
 # include "ratc.h"
 # include "StringMem.h"
 # include "General.h"
@@ -82,7 +83,7 @@ tStringRef PutString
 	 tBlock * BlockPtr;
 	 if (BlockList != NULL) {
 
-	    char * FreePtr = (char *) (((long) MemoryFreePtr + yyMaxAlign - 1) & yyAlignMasks [yyMaxAlign]);
+	    char * FreePtr = (char *) (((uintptr_t) MemoryFreePtr + yyMaxAlign - 1) & ~(uintptr_t) (yyMaxAlign - 1));
 	    uint32_t Rest = MemorySpaceLeft - (FreePtr - (char *) MemoryFreePtr);
 	    if (Rest >= yyMaxAlign) Free (Rest, FreePtr);
 	    BlockList->Last = MemoryFreePtr;

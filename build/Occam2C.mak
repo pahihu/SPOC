@@ -18,6 +18,11 @@ ARCH=darwin
 CC=gcc $(CCARCH)
 CFLAGS=-Wno-return-type $(CCOPTIONS) -DFULL -I. -I$(CSRC) -I$(GMDTOOLS)$(S)c -DYYDEBUG=1 -DSUPPORT_INT64 -DARCH=\"$(ARCH)\"
 MKDIR=mkdir -p
+ifeq ($(ARCH),windows)
+EXEEXT = .exe
+CFLAGS += -std=gnu17
+GMD_OPTIONS = OPT="$(CCOPTIONS) -std=gnu17"
+endif
 BISON ?= bison
 FLEX ?= flex
 #}}}
@@ -53,24 +58,24 @@ all: occ2c omakef libfiles
 
 
 #{{{  top level rules
-occ2c:		$(BIN)$(S)occ2c
+occ2c:		$(BIN)$(S)occ2c$(EXEEXT)
 
-omakef:		$(BIN)$(S)omakef
+omakef:		$(BIN)$(S)omakef$(EXEEXT)
 
 libfiles:	$(LIB)$(S)Occam2C.c $(LIB)$(S)OccamPthreads.c $(BIN)$(S)occam.gdb $(BIN)$(S)odebug \
                 $(LIB)$(S)Debug.h $(LIB)$(S)Occam2C.h
 
 #}}}
 #{{{  binary rules
-$(BIN)$(S)occ2c: $(OBJECTS) $(GMDTOOLS)$(S)$(ARCH)$(S)libreuse.a
+$(BIN)$(S)occ2c$(EXEEXT): $(OBJECTS) $(GMDTOOLS)$(S)$(ARCH)$(S)libreuse.a
 	@if [ ! -d $(BIN) ]; then $(MKDIR) $(BIN); fi;
 	@echo "char *VersionDate=\"`date`\";char *VersionName=\"$(VERSION)\";" > Version.c
 	$(CC) $(CFLAGS) Version.c -c -o Version.o
-	$(CC) $(CFLAGS) $(OBJECTS) Version.o $(GMDTOOLS)$(S)$(ARCH)$(S)libreuse.a -o $(BIN)$(S)occ2c -lm
+	$(CC) $(CFLAGS) $(OBJECTS) Version.o $(GMDTOOLS)$(S)$(ARCH)$(S)libreuse.a -o $(BIN)$(S)occ2c$(EXEEXT) -lm
 
-$(BIN)$(S)omakef: Omakef.o Fopenenv.o
+$(BIN)$(S)omakef$(EXEEXT): Omakef.o Fopenenv.o
 	@if [ ! -d $(BIN) ]; then $(MKDIR) $(BIN); fi;
-	$(CC) $(CFLAGS) Omakef.o Fopenenv.o -o $(BIN)$(S)omakef
+	$(CC) $(CFLAGS) Omakef.o Fopenenv.o -o $(BIN)$(S)omakef$(EXEEXT)
 
 $(BIN)$(S)occam.gdb: $(LIBSRC)$(S)occam.gdb
 	@if [ ! -d $(BIN) ]; then $(MKDIR) $(BIN); fi;
@@ -104,7 +109,7 @@ $(LIB)$(S)OccamPthreads.c: $(LIBSRC)$(S)OccamPthreads.c
 #{{{  reusable module rules
 $(GMDTOOLS)$(S)$(ARCH)$(S)libreuse.a: $(wildcard $(GMDTOOLS)/c/*.[ch]) $(GMDTOOLS)/c/Makefile
 	@if [ ! -d $(GMDTOOLS)$(S)$(ARCH) ]; then $(MKDIR) $(GMDTOOLS)$(S)$(ARCH); fi;
-	( cd $(GMDTOOLS)$(S)c; $(MAKE) clean && $(MAKE) CC="$(CC)" && cp libreuse.a ..$(S)$(ARCH) )
+	( cd $(GMDTOOLS)$(S)c; $(MAKE) clean && $(MAKE) CC="$(CC)" $(GMD_OPTIONS) && cp libreuse.a ..$(S)$(ARCH) )
 #}}}
 #{{{  object dependencies of generated C
 CoutAg.o:       CoutAg.h CoutAg.c $(TREE.H)
@@ -191,7 +196,7 @@ clean:  cleano
 	rm -Rf $(BIN) $(LIB)
 	rm -f  _Debug ARCH
 	rm -Rf $(GMDTOOLS)$(S)$(ARCH)
-	cd $(GMDTOOLS)$(S)c; make clean
+	cd $(GMDTOOLS)$(S)c; $(MAKE) clean
 
 cleano: 
 	rm -f *.o OccamParser.c OccamParser.h OccamScanner.c

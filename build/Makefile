@@ -33,7 +33,7 @@ help:
 	echo "" ;\
 	echo "  1. Select the target architecture for subsequent makes:" ;\
 	echo "     > make select ARCH=<name> ";\
-	echo "          predefined names are {linux solaris sun4 win95}" ;\
+	echo "          predefined names are {linux darwin windows solaris sun4}" ;\
 	echo " " ;\
 	echo "  2. Build the compiler. Choose one of:" ;\
 	echo "     > make all               : compile using Bison and Flex" ;\
@@ -68,7 +68,7 @@ develop-wotools: develop
 select:	ARCH 
 	@Arch=`cat ARCH` ; \
 	if [ `echo $(ARCH) | wc -w` != 0 ]; then \
-	  if [ $(ARCH) != $$Arch ]; then echo $(ARCH) > ARCH; fi ; fi ; \
+	  if [ "$(ARCH)" != "$$Arch" ]; then Arch="$(ARCH)"; echo "$$Arch" > ARCH; fi ; fi ; \
         if [ ! -d ../bin ]; then mkdir ../bin; fi; \
 	if [ ! -d ../bin/$$Arch ]; then mkdir ../bin/$$Arch; fi; \
 	if [ ! -d ../lib/$$Arch ]; then mkdir ../lib/$$Arch; fi; \

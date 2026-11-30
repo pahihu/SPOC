@@ -43,7 +43,7 @@
 #endif
 */
 
-#if defined(linux)||defined(darwin)
+#if defined(linux)||defined(darwin)||defined(_WIN32)
   /* Little-endian iserver and little-endian protocol */
   #define LITTLE_AND_LITTLE
 #else

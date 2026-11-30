@@ -135,7 +135,7 @@ REAL64,INT32 FUNCTION DRAN(VAL INT32 x)
   VALOF
     SEQ
       #C $i = (INT32) rand();
-      #C #ifdef SUNOS
+      #C #if (OS == SUNOS)
       #C $r = (REAL64)drand48();
       #C #else
       #C $r = ((REAL64)$i) / ((REAL64)RAND_MAX);

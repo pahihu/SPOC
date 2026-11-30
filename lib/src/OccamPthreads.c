@@ -93,7 +93,7 @@ static int TimerDeadline(tTimer when, struct timespec *deadline)
 
 static int WaitUntil(pthread_cond_t *condition, const struct timespec *deadline)
 {
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(_WIN32)
   struct timespec now = MonotonicTime();
   struct timespec remaining = {deadline->tv_sec - now.tv_sec,
                                deadline->tv_nsec - now.tv_nsec};
@@ -104,7 +104,29 @@ static int WaitUntil(pthread_cond_t *condition, const struct timespec *deadline)
   }
   if (remaining.tv_sec < 0)
     return ETIMEDOUT;
+#ifdef _WIN32
+  /* Winpthreads has a relative wait with millisecond granularity. */
+  remaining.tv_nsec = ((remaining.tv_nsec + 999999) / 1000000) * 1000000;
+  if (remaining.tv_nsec == 1000000000)
+  {
+    remaining.tv_sec++;
+    remaining.tv_nsec = 0;
+  }
+  if (remaining.tv_sec > 86400)
+    remaining = (struct timespec){86400, 0};
+
+  int error = pthread_cond_timedwait_relative_np(condition, &scheduler_lock, &remaining);
+  if (error == ETIMEDOUT)
+  {
+    now = MonotonicTime();
+    if (now.tv_sec < deadline->tv_sec ||
+        (now.tv_sec == deadline->tv_sec && now.tv_nsec < deadline->tv_nsec))
+      return 0;
+  }
+  return error;
+#else
   return pthread_cond_timedwait_relative_np(condition, &scheduler_lock, &remaining);
+#endif
 #else
   return pthread_cond_timedwait(condition, &scheduler_lock, deadline);
 #endif
@@ -161,9 +183,12 @@ static void BlockTask(tTaskMode state, const struct timespec *deadline)
 
 static void Init_Scheduler(void)
 {
+#ifdef _WIN32
+  InitMultimediaTimer();
+#endif
   timer_origin = MonotonicTime();
   ThreadCheck(pthread_condattr_init(&wait_attributes), "initializing condition attributes");
-#ifndef __APPLE__
+#if !defined(__APPLE__) && !defined(_WIN32)
   ThreadCheck(pthread_condattr_setclock(&wait_attributes, CLOCK_MONOTONIC),
               "selecting monotonic condition clock");
 #endif

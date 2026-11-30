@@ -17,6 +17,7 @@
 
 
 #include <stdio.h>
+#include <stdint.h>
 #include <errno.h>
 #include <string.h>
 
@@ -36,7 +37,6 @@
 EXTERN BOOL CocoPops;							   /*  for DEBUG  */
 EXTERN BOOL VerboseSwitch;
 
-EXTERN int errno;
 
 EXTERN BYTE *Tbuf;
 
@@ -100,7 +100,7 @@ PUBLIC VOID SpOpen()
 #define TEXT_6 BINARY_6 
 #endif
 
-#ifdef MSC
+#if defined(MSC) || defined(_WIN32)
 #define BINARY_1 "rb"
 #define BINARY_2 "wb"
 #define BINARY_3 "ab"
@@ -174,7 +174,7 @@ PUBLIC VOID SpOpen()
 
    PUT_BYTE( SP_SUCCESS );
    PUT_FD( Fd )
-   DEBUG(( "fd %0lX", (long)Fd ));
+   DEBUG(( "fd %p", (void *)Fd ));
    REPLY;
 }
 
@@ -193,8 +193,8 @@ PUBLIC VOID SpClose()
    DEBUG(( "SP.CLOSE" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %0lX", (long)Fd ));
-   switch( (long)Fd )
+   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
+   switch( (intptr_t)Fd )
       {
 	 case 0 : Fd = stdin; break;
 	 case 1 : Fd = stdout; break;
@@ -229,8 +229,8 @@ PUBLIC VOID SpRead()
    DEBUG(( "SP.READ" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %0lX", (long)Fd ));
-   switch( (long)Fd )
+   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
+   switch( (intptr_t)Fd )
       {
 	 case 0 : Fd = stdin;
 #ifdef SUN
@@ -268,8 +268,8 @@ PUBLIC VOID SpWrite()
    DEBUG(( "SP.WRITE" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %0lX", (long)Fd ));
-   switch( (long)Fd )
+   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
+   switch( (intptr_t)Fd )
       {
 	 case 0 : Fd = stdin; break;
 	 case 1 : Fd = stdout; break;
@@ -313,8 +313,8 @@ PUBLIC VOID SpGetBlock()
    DEBUG(( "SP.GETBLOCK" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %0lX", (long)Fd ));
-   switch( (long)Fd )
+   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
+   switch( (intptr_t)Fd )
       {
 	 case 0 : Fd = stdin;
 #ifdef SUN
@@ -352,8 +352,8 @@ PUBLIC VOID SpPutBlock()
    DEBUG(( "SP.PUTBLOCK" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %0lX", (long)Fd ));
-   switch( (long)Fd )
+   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
+   switch( (intptr_t)Fd )
       {
 	 case 0 : Fd = stdin; break;
 	 case 1 : Fd = stdout; break;
@@ -396,8 +396,8 @@ PUBLIC VOID SpGets()
    DEBUG(( "SP.GETS" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %0lX", (long)Fd ));
-   switch( (long)Fd )
+   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
+   switch( (intptr_t)Fd )
       {
 	 case 0 : Fd = stdin;
 #ifdef SUN
@@ -419,7 +419,7 @@ PUBLIC VOID SpGets()
 	 PUT_BYTE( SP_ERROR );
       }
    else 
-#endif COMMENT
+#endif /* COMMENT */
       {
 	 Size = strlen( (char *)Data );
 	 if( *(Data+Size-1) == '\n')
@@ -450,8 +450,8 @@ PUBLIC VOID SpPuts()
    DEBUG(( "SP.PUTS" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %0lX", (long)Fd ));
-   switch( (long)Fd )
+   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
+   switch( (intptr_t)Fd )
       {
 	 case 0 : Fd = stdin; break;
 	 case 1 : Fd = stdout; break;
@@ -495,8 +495,8 @@ PUBLIC VOID SpFlush()
    DEBUG(( "SP.FLUSH" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %0lX", (long)Fd ));
-   switch( (long)Fd )
+   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
+   switch( (intptr_t)Fd )
       {
 	 case 0 : Fd = stdin; break;
 	 case 1 : Fd = stdout; break;
@@ -524,22 +524,23 @@ PUBLIC VOID SpSeek()
 {
    BUFFER_DECLARATIONS;
    FILE *Fd;
-   long Offset, Origin;
+   intptr_t Offset;
+   INT32 Origin;
    int origin;
 
    DEBUG(( "SP.SEEK" ));
    INIT_BUFFERS;
 
    GET_FD( Fd );
-   DEBUG(( "fd %0lX", (long)Fd ));
-   switch( (long)Fd )
+   DEBUG(( "fd %p", (void *)Fd ));
+   switch( (intptr_t)Fd )
       {
 	 case 0 : Fd = stdin; break;
 	 case 1 : Fd = stdout; break;
 	 case 2 : Fd = stderr; break;
       }
-   GET_INT( Offset ); DEBUG(( "offset %ld", Offset ));
-   GET_INT32( Origin ); DEBUG(( "origin %ld", Origin ));
+   GET_INT( Offset ); DEBUG(( "offset %lld", (long long)Offset ));
+   GET_INT32( Origin ); DEBUG(( "origin %d", (int)Origin ));
 
 #ifdef SUN
    origin = (int)--Origin;
@@ -547,7 +548,7 @@ PUBLIC VOID SpSeek()
 #ifdef VMS
    origin = (int)--Origin;
 #endif
-#ifdef MSC
+#if defined(MSC) || defined(_WIN32)
    switch( (int)Origin )
       {
 	 case 1 : origin = SEEK_SET; break;
@@ -555,7 +556,11 @@ PUBLIC VOID SpSeek()
 	 case 3 : origin = SEEK_END; break;
       }
 #endif
+#ifdef _WIN32
+   if ( _fseeki64( Fd, Offset, origin ) )
+#else
    if ( fseek( Fd, Offset, origin ) )
+#endif
       {
 	 PUT_BYTE( SP_ERROR );
       }
@@ -578,21 +583,25 @@ PUBLIC VOID SpTell()
 {
    BUFFER_DECLARATIONS;
    FILE *Fd;
-   long Position;
+   intptr_t Position;
 
    DEBUG(( "SP.TELL" ));
    INIT_BUFFERS;
 
    GET_FD( Fd );
-   DEBUG(( "fd %0lX", (long)Fd ));
-   switch( (long)Fd )
+   DEBUG(( "fd %p", (void *)Fd ));
+   switch( (intptr_t)Fd )
       {
 	 case 0 : Fd = stdin; break;
 	 case 1 : Fd = stdout; break;
 	 case 2 : Fd = stderr; break;
       }
 
+#ifdef _WIN32
+   Position = _ftelli64( Fd );
+#else
    Position = ftell( Fd );
+#endif
    if( Position == -1L )
       {
 	 PUT_BYTE( SP_ERROR );
@@ -621,8 +630,8 @@ PUBLIC VOID SpEof()
    INIT_BUFFERS;
 
    GET_FD( Fd );
-   DEBUG(( "fd %0lX", (long)Fd ));
-   switch( (long)Fd )
+   DEBUG(( "fd %p", (void *)Fd ));
+   switch( (intptr_t)Fd )
       {
 	 case 0 : Fd = stdin; break;
 	 case 1 : Fd = stdout; break;
@@ -657,8 +666,8 @@ PUBLIC VOID SpError()
    INIT_BUFFERS;
 
    GET_FD( Fd );
-   DEBUG(( "fd %0lX", (long)Fd ));
-   switch( (long)Fd )
+   DEBUG(( "fd %p", (void *)Fd ));
+   switch( (intptr_t)Fd )
       {
 	 case 0 : Fd = stdin; break;
 	 case 1 : Fd = stdout; break;

@@ -21,6 +21,8 @@
 
 #ifdef SPOC_PTHREADS
 #include <pthread.h>
+#endif
+#if defined(SPOC_PTHREADS) || defined(_WIN32)
 #include <stdint.h>
 #endif
 
@@ -94,7 +96,7 @@ typedef struct { tTask *Task; void *Data; } CHAN;
 #define true (!false)
 #define SETSCOPE(S)
 
-#ifdef SPOC_PTHREADS
+#if defined(SPOC_PTHREADS) || defined(_WIN32)
 typedef intptr_t tTimer;
 #define AFTER(a,b) ((tTimer)((uintptr_t)(a) - (uintptr_t)(b)) > 0)
 #else
@@ -185,7 +187,13 @@ struct Task
 extern _Thread_local tTask *CURTASK;
 #else
 extern tTask *QFP[NUM_PRIORITY_LEVELS],*QBP[NUM_PRIORITY_LEVELS],*QTM,*CURTASK;
+#if defined(_WIN32) && !defined(GENPROTO)
+#define SPOC_WINDOWS_TIMER
+extern uint64_t WindowsTimerMicros(void);
+#endif
+#ifdef USESIGTIMER
 extern tTimer TIMER;
+#endif
 #endif
 
 /*}}}*/
@@ -662,6 +670,23 @@ extern int AltFinish(void);
 extern void WaitOnTimer(tTimer when);
 extern tTimer ReadTimer(void);
 #else
+#if defined(USESIGTIMER) || defined(SPOC_WINDOWS_TIMER)
+#define SPOC_TIMER_QUEUE
+#endif
+
+#ifdef SPOC_WINDOWS_TIMER
+/* Keep both priority levels in one queue ordered by microseconds. */
+static tTimer TimerQueueDeadline(tTimer when)
+{
+  return CURTASK->TaskPriority == HighPriority
+         ? when : (tTimer)(((uintptr_t)when << 6) | 63);
+}
+#define TimerQueueNow() ((tTimer)WindowsTimerMicros())
+#else
+#define TimerQueueDeadline(when) (when)
+#define TimerQueueNow() TIMER
+#endif
+
 /*{{{  static void INLINE DeSchedule(register tTaskMode state)*/
 static void INLINE DeSchedule(register tTaskMode state)
 {
@@ -679,8 +704,8 @@ static void INLINE ReSchedule(register tTask *task)
   printf("ReSchedule task (%d) from state %d\n",task->TaskId,task->state);
 #endif
 
-/*{{{  #ifdef USESIGTIMER*/
-#ifdef USESIGTIMER
+/*{{{  #ifdef SPOC_TIMER_QUEUE*/
+#ifdef SPOC_TIMER_QUEUE
   if (task->state == TWAIT_p || task->state == TALTING_p)
   {
     tTask *prev = NoTask;
@@ -1047,7 +1072,7 @@ static int INLINE ChanOut4 (register CHAN *chan,register void *data)
 /*{{{  static void INLINE TimerWait(tTimer when)*/
 static void INLINE TimerWait(tTimer when)
 {
-#ifdef USESIGTIMER
+#ifdef SPOC_TIMER_QUEUE
   tTask *prev = NoTask;
   tTask *tq = QTM;
 
@@ -1133,14 +1158,15 @@ static void INLINE EnableSkip (void)
   CURTASK->AltMode = Ready_p;
 }
 /*}}}*/
-/*{{{  static void INLINE EnableTimer (register long t)*/
-static void INLINE EnableTimer (register long t)
+/*{{{  static void INLINE EnableTimer (register tTimer t)*/
+static void INLINE EnableTimer (register tTimer t)
 {
 #ifdef DEBUG
   printf("Enable timer for %d\n",t);
 #endif
 
-#ifdef USESIGTIMER
+#ifdef SPOC_TIMER_QUEUE
+  t = TimerQueueDeadline(t);
   if (CURTASK->comms.timer.TimerMode == TimeNotSet_p)
   {
     CURTASK->comms.timer.TimerMode = TimeSet_p;
@@ -1170,9 +1196,9 @@ static int  INLINE AltWait (void)
   printf("Alt wait\n");
 #endif
 
-#ifdef USESIGTIMER
+#ifdef SPOC_TIMER_QUEUE
   if ((CURTASK->comms.timer.TimerMode == TimeSet_p) &&
-      AFTER(TIMER,CURTASK->comms.timer.time))
+      AFTER(TimerQueueNow(),CURTASK->comms.timer.time))
   {
 #ifdef DEBUG
     printf("Timer alternative selected before waiting\n");
@@ -1188,7 +1214,7 @@ static int  INLINE AltWait (void)
 #endif
 
     CURTASK->AltMode = Waiting_p;
-#ifdef USESIGTIMER
+#ifdef SPOC_TIMER_QUEUE
     if (CURTASK->comms.timer.TimerMode == TimeSet_p)
     {
       DeSchedule(TALTING_p);
@@ -1271,14 +1297,14 @@ static BOOL INLINE DisableSkip (register int label)
   return(false);
 }
 /*}}}*/
-/*{{{  static BOOL INLINE DisableTimer (register int label, register long t)*/
-static BOOL INLINE DisableTimer (register int label, register long t)
+/*{{{  static BOOL INLINE DisableTimer (register int label, register tTimer t)*/
+static BOOL INLINE DisableTimer (register int label, register tTimer t)
 {
 #ifdef DEBUG
   printf("Disable timer for %x with label %d\n",t,label);
 #endif
 
-  if (CURTASK->AltMode == TReady_p && CURTASK->comms.timer.time == t)
+  if (CURTASK->AltMode == TReady_p && CURTASK->comms.timer.time == TimerQueueDeadline(t))
   {    
 #ifdef DEBUG
     printf("Disable timer (selected)\n");
@@ -1323,15 +1349,21 @@ static void WaitOnTimer(tTimer when)
 {
   DeSchedule(TWAIT_p);
 
-#ifdef USESIGTIMER
-  TimerWait(when);
+#ifdef SPOC_TIMER_QUEUE
+  TimerWait(TimerQueueDeadline(when));
 #else
   ReSchedule(CURTASK);
 #endif
 }
 /*}}}*/
 /*{{{  static clock_t INLINE ReadTimer(void)*/
-#ifdef USESIGTIMER
+#ifdef SPOC_WINDOWS_TIMER
+static tTimer INLINE ReadTimer(void)
+{
+  uint64_t now = WindowsTimerMicros();
+  return (tTimer)(CURTASK->TaskPriority == HighPriority ? now : now >> 6);
+}
+#elif defined(USESIGTIMER)
 /*{{{  static tTimer INLINE ReadTimer(void)*/
 static tTimer INLINE ReadTimer(void)
 {

@@ -24,6 +24,12 @@
 #include <stdio.h>
 #include <errno.h>
 
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <mmsystem.h>
+#endif
+
 #if defined(darwin)||defined(linux)
 #include <unistd.h>
 #endif
@@ -73,9 +79,13 @@ _Thread_local tTask *CURTASK;
 #else
 jmp_buf STOPP_env;
 tTask *QFP[NUM_PRIORITY_LEVELS],*QBP[NUM_PRIORITY_LEVELS],*CURTASK,*QTM;
+#ifndef _WIN32
 static volatile int TimerEvent = false;
 static volatile int SocketEvent = false;
+#endif
+#ifdef USESIGTIMER
 tTimer TIMER;
+#endif
 #endif
 int MAIN_ARGC;
 char **MAIN_ARGV;
@@ -197,11 +207,90 @@ void MARK_SCHEDULE(void) {}
 #endif
 
 /*}}}*/
+#ifdef _WIN32
+static TIMECAPS timer_caps;
+
+static void ReleaseMultimediaTimer(void)
+{
+  timeEndPeriod(timer_caps.wPeriodMin);
+}
+
+static void InitMultimediaTimer(void)
+{
+  if (timeGetDevCaps(&timer_caps, sizeof(timer_caps)) != TIMERR_NOERROR ||
+      timeBeginPeriod(timer_caps.wPeriodMin) != TIMERR_NOERROR)
+  {
+    fputs("SPOC: could not initialize the Windows multimedia timer\n", stderr);
+    exit(1);
+  }
+  atexit(ReleaseMultimediaTimer);
+}
+#endif
+
 #ifdef SPOC_PTHREADS
 #include "OccamPthreads.c"
 #else
 /*{{{  timer*/
-#ifdef USESIGTIMER
+#ifdef _WIN32
+static LARGE_INTEGER timer_frequency;
+static LARGE_INTEGER timer_start;
+
+uint64_t WindowsTimerMicros(void)
+{
+  LARGE_INTEGER counter;
+  uint64_t ticks, frequency;
+
+  QueryPerformanceCounter(&counter);
+  ticks = counter.QuadPart - timer_start.QuadPart;
+  frequency = timer_frequency.QuadPart;
+  return (ticks / frequency) * 1000000 + (ticks % frequency) * 1000000 / frequency;
+}
+
+static void Init_Timer(void)
+{
+  InitMultimediaTimer();
+  QueryPerformanceFrequency(&timer_frequency);
+  QueryPerformanceCounter(&timer_start);
+  QTM = NoTask;
+}
+
+static void WaitForWindowsTimer(void)
+{
+  tTimer remaining = (tTimer)((uintptr_t)QTM->comms.timer.time -
+                             (uintptr_t)TimerQueueNow());
+  uint64_t milliseconds;
+  UINT delay;
+  HANDLE event;
+
+  if (remaining < 0)
+    return;
+
+  /* Wait past the deadline and check the microsecond clock again on wakeup. */
+  milliseconds = (uint64_t)remaining / 1000 + 1;
+  if (milliseconds < timer_caps.wPeriodMin)
+    milliseconds = timer_caps.wPeriodMin;
+  if (milliseconds > timer_caps.wPeriodMax)
+    milliseconds = timer_caps.wPeriodMax;
+  delay = (UINT)milliseconds;
+  event = CreateEventW(NULL, FALSE, FALSE, NULL);
+  if (event != NULL)
+  {
+    MMRESULT timer = timeSetEvent(delay, timer_caps.wPeriodMin, (LPTIMECALLBACK)event,
+                                 0, TIME_ONESHOT | TIME_CALLBACK_EVENT_SET);
+    if (timer != 0)
+    {
+      DWORD result = WaitForSingleObject(event, INFINITE);
+      timeKillEvent(timer);
+      CloseHandle(event);
+      if (result == WAIT_OBJECT_0)
+        return;
+    }
+    else
+      CloseHandle(event);
+  }
+  Sleep(delay);
+}
+#elif defined(USESIGTIMER)
 static struct timeval tv_start;
 /*{{{  static void TimerSignalHandler(int sig)*/
 static void TimerSignalHandler(int sig)
@@ -490,11 +579,25 @@ static void Scheduler()
 {
   if (setjmp(STOPP_env)) DeSchedule(0);
   
+#ifdef _WIN32
+  while (CURTASK != NoTask || QTM != NoTask)
+#else
   while(CURTASK != NoTask || TimerEvent || SocketEvent)
+#endif
   {
     int pri;
 
-#ifdef USESIGTIMER
+#ifdef _WIN32
+    if (QTM != NoTask)
+    {
+      tTimer now = TimerQueueNow();
+      while (QTM != NoTask && AFTER(now, QTM->comms.timer.time))
+      {
+        if (QTM->AltMode == Waiting_p) QTM->AltMode = TReady_p;
+        ReSchedule(QTM);
+      }
+    }
+#elif defined(USESIGTIMER)
     /*{{{  if (TimerEvent)*/
     if (TimerEvent)
     {
@@ -556,7 +659,10 @@ static void Scheduler()
     }
 
     /*{{{  catch any signals*/
-    #if (defined USESIGTIMER && defined USE_NONBLOCKING_SOCKETS)
+    #if defined(_WIN32)
+        if (CURTASK == NoTask && QTM != NoTask)
+          WaitForWindowsTimer();
+    #elif (defined USESIGTIMER && defined USE_NONBLOCKING_SOCKETS)
 	if (CURTASK == NoTask && (QTM != NoTask || io_task != NoTask))
 	  while(!TimerEvent && !SocketEvent)
 	    pause();
