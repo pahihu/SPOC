@@ -62,7 +62,7 @@ PROC frameBuffer (CHAN OF SP fs, ts, CHAN OF ANY in, CHAN OF INT image,
       --[512*512] BYTE vscreen RETYPES screenRAM [ currentScreen] :
       [512*512] BYTE iscreen RETYPES screenRAM :
       SEQ j = 0 FOR size
-        pLine IS patch [j] :
+        VAL pLine IS patch [j] :
         INT lptr :
         SEQ
           lptr := ptr
@@ -313,45 +313,6 @@ PROC frameBuffer (CHAN OF SP fs, ts, CHAN OF ANY in, CHAN OF INT image,
   VAL sizeLights IS sizeLight * maxLights :
 
 
-  ---------------------------- RUN DATA FOR FRAME -----------------------------
-
-  --
-  -- run data is a vector of
-  --
-  --  runData [0] ->  ambient R
-  --           1      ambient G
-  --           2      ambient B
-  --           3      rendering mode  -- m.adaptive / m.dumb / m.stochastic
-  --           4      patch size
-  --           5      scale factor    -- 1 2 or 4
-  --           6      screenOrg x
-  --           7                y
-  --           8                z
-  --           9      screen  dxX
-  --           10             dyX
-  --           11             dzX
-  --           12     screen  dxY
-  --           13             dyY
-  --           14             dzY
-  --           15     pinhole  x
-  --           16     pinhole  y
-  --           17     pinhole  z
-  --
-
-  [20] INT runData :
-
-  [3] REAL32 ambient RETYPES [ runData FROM 0 FOR 3 ] :
-
-  renderingMode IS runData [3] :
-  runPatchSize  IS runData [4] :
-  scaleFactor   IS runData [5] :
-
-  [3] REAL32 screenOrg RETYPES [ runData FROM  6 FOR 3 ] :
-  [3] REAL32 screendX  RETYPES [ runData FROM  9 FOR 3 ] :
-  [3] REAL32 screendY  RETYPES [ runData FROM 12 FOR 3 ] :
-  [3] REAL32 pinhole   RETYPES [ runData FROM 15 FOR 3 ] :
-
-
   ---------------------------- MAX RECURSION LEVEL -----------------------------
 
   VAL maxDescend   IS 2 :    -- this is a space limitation on the sub-pixel
@@ -407,21 +368,19 @@ PROC frameBuffer (CHAN OF SP fs, ts, CHAN OF ANY in, CHAN OF INT image,
         SEQ
           lptr := gptr
           SEQ j = 0 FOR 256
-            thisErr IS error [this] :
-            nextErr IS error [this>< 1] :
             INT pixel, xCess :
             SEQ
-              pixel := (INT screen[lptr]) + (thisErr [j] >> 4)
+              pixel := (INT screen[lptr]) + (error [this][j] >> 4)
               IF
                 pixel > 255
                   pixel := 255
                 TRUE
                   SKIP
               xCess := (pixel /\ NOTmask) << 4
-              thisErr [  j] := 0
-              thisErr [j+1] := ((xCess TIMES 3) >> 3)
-              nextErr [  j] := nextErr [j] +   ((xCess TIMES 3) >> 3)
-              nextErr [j+1] := nextErr [j+1] + ((xCess TIMES 2) >> 3)
+              error [this][  j] := 0
+              error [this][j+1] := ((xCess TIMES 3) >> 3)
+              error [this >< 1][  j] := error [this >< 1][j] +   ((xCess TIMES 3) >> 3)
+              error [this >< 1][j+1] := error [this >< 1][j+1] + ((xCess TIMES 2) >> 3)
               screen [lptr] := BYTE (colourBase + ((pixel /\ mask) >> 2))
               lptr := lptr + 2
           this := this >< 1
@@ -569,29 +528,30 @@ PROC frameBuffer (CHAN OF SP fs, ts, CHAN OF ANY in, CHAN OF INT image,
 
   CHAN OF ANY fromRenderer :
   PRI PAR
-    WHILE TRUE
-      INT command :
-      SEQ
-        in ? command
-        IF
-          command = c.patch
-            INT x, y, size :
-            [16][16] INT patch :
-            SEQ
-              in ? x; y; size
-              SEQ i = 0 FOR size
-                in ? [ patch [i] FROM 0 FOR size ]
-              fromRenderer ! command; x; y; size
-              SEQ i = 0 FOR size
-                fromRenderer ! [ patch [i] FROM 0 FOR size ]
-          command = c.message
-            INT size :
-            [256] INT chars :
-            SEQ
-              in ? size; [ chars FROM 0 FOR size ]
-              fromRenderer ! command; size; [ chars FROM 0 FOR size ]
-          command = c.stop
-            fromRenderer ! command
+    INT command :
+    SEQ
+      in ? command
+      WHILE command <> c.stop
+        SEQ
+          IF
+            command = c.patch
+              INT x, y, size :
+              [16][16] INT patch :
+              SEQ
+                in ? x; y; size
+                SEQ i = 0 FOR size
+                  in ? [ patch [i] FROM 0 FOR size ]
+                fromRenderer ! command; x; y; size
+                SEQ i = 0 FOR size
+                  fromRenderer ! [ patch [i] FROM 0 FOR size ]
+            command = c.message
+              INT size :
+              [256] INT chars :
+              SEQ
+                in ? size; [ chars FROM 0 FOR size ]
+                fromRenderer ! command; size; [ chars FROM 0 FOR size ]
+          in ? command
+      fromRenderer ! command
     SEQ
 
       ---------------------------- SETS UP G170 -----------------------------

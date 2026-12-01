@@ -9567,6 +9567,14 @@ static void GenTimerInput(tTree yyP285)
     ;
 }
 
+/* Scalar channel copies must match the generated C representation. */
+static int ChannelScalarSize(tTree type)
+{
+    if ((type->Kind == kInt || type->Kind == kUserInt) && !IS_Mode(xx16bitINT))
+        return sizeof(void *);
+    return PrimTypeSize(type);
+}
+
 static void GenInput(tTree yyP287, tTree T, tTree yyP286)
 {
     int lab;
@@ -9673,7 +9681,7 @@ static void GenInputToExpr(tTree yyP289, tTree yyP288)
                 {
                     lab = NewLabel();
                     WriteText("INPUT");
-                    WriteInt(PrimTypeSize(ExprType(yyP288)));
+                    WriteInt(ChannelScalarSize(ExprType(yyP288)));
                     WriteText("(");
                     CodeChannelElement(yyP289, false);
                     WriteText(",");
@@ -9839,7 +9847,7 @@ static void GenSimpleOutput(tTree yyP298, tTree yyP297, tTree yyP296)
                     WriteText(";");
                     NewLine();
                     WriteText("OUTPUT");
-                    WriteInt(PrimTypeSize(yyP297->Counted.Type));
+                    WriteInt(ChannelScalarSize(yyP297->Counted.Type));
                     WriteText("(");
                     CodeChannelElement(yyP298, false);
                     WriteText(",&FP->_Header.Temp.V");
@@ -9923,7 +9931,7 @@ static void GenSimpleOutputOfExpr(tTree yyP301, tTree yyP300, tTree yyP299)
                 WriteText(";");
                 NewLine();
                 WriteText("OUTPUT");
-                WriteInt(PrimTypeSize(yyP299));
+                WriteInt(ChannelScalarSize(yyP299));
                 WriteText("(");
                 CodeChannelElement(yyP301, false);
                 WriteText(",&FP->_Header.Temp.V");
@@ -9947,7 +9955,7 @@ try_rule_1:;
                 {
                     lab = NewLabel();
                     WriteText("OUTPUT");
-                    WriteInt(PrimTypeSize(yyP299));
+                    WriteInt(ChannelScalarSize(yyP299));
                     WriteText("(");
                     CodeChannelElement(yyP301, false);
                     WriteText(",");
@@ -9975,7 +9983,7 @@ try_rule_1:;
             WriteText(";");
             NewLine();
             WriteText("OUTPUT");
-            WriteInt(PrimTypeSize(yyP299));
+            WriteInt(ChannelScalarSize(yyP299));
             WriteText("(");
             CodeChannelElement(yyP301, false);
             WriteText(",&FP->_Header.Temp.V");

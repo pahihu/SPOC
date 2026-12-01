@@ -456,9 +456,6 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
   [20] INT grunData :
 
 
-  [maxNodes][nodeSize] INT cleanTree :    -- for 5 this is 5 kbytes
-
-
   [sizeWorld] INT    gworldModel :
 
   [sizeLights] INT glights :
@@ -473,35 +470,42 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
   PROC renderer ( CHAN OF ANY workIn, pixelsOut, done )
     [20] INT runData IS grunData :
 
-    [3] REAL32 ambient RETYPES [ runData FROM 0 FOR 3 ] :
+    [3] REAL32 ambient, screenOrg, screendX, screendY, pinhole :
+    INT renderingMode, runPatchSize, scaleFactor :
 
-    renderingMode IS runData [3] :
-    runPatchSize  IS runData [4] :
-    scaleFactor   IS runData [5] :
-
-    [3] REAL32 screenOrg RETYPES [ runData FROM  6 FOR 3 ] :
-    [3] REAL32 screendX  RETYPES [ runData FROM  9 FOR 3 ] :
-    [3] REAL32 screendY  RETYPES [ runData FROM 12 FOR 3 ] :
-    [3] REAL32 pinhole   RETYPES [ runData FROM 15 FOR 3 ] :
-    [ treeSize] INT    tree  RETYPES cleanTree :
-
-    [ treeSize] REAL32 ftree RETYPES tree :
-
+    -- The tree keeps links and floating-point fields in separate arrays.
+    [treeSize] INT tree :
+    [treeSize] REAL32 ftree :
     INT freeNode :
     [sizeWorld] INT worldModel IS gworldModel :
-    [sizeWorld] REAL32 fworld RETYPES worldModel : -- for floating point access
+    [sizeWorld] REAL32 fworld :
 
     INT world.p :  -- pointer used during construction of model
     [sizeLights] INT lights IS glights :
-    [sizeLights] REAL32 flights RETYPES lights :
+    [sizeLights] REAL32 flights :
 
     INT light.p :  -- pointer used during construction of model
 
     [gridSize ][gridSize] INT samples IS gsamples :
-    [gridSize * gridSize] INT rawSamples RETYPES samples :
 
     [patchSize][patchSize] INT colours IS gcolours :
 
+
+    -- Decode the 32-bit REAL32 bit patterns in the scene packets.
+    REAL32 FUNCTION wordReal (VAL INT word)
+      VAL INT32 bits IS INT32 word :
+      VAL REAL32 value RETYPES bits :
+      VALOF
+        SKIP
+        RESULT value
+    :
+
+    INT FUNCTION realWord (VAL REAL32 value)
+      VAL INT32 bits RETYPES value :
+      VALOF
+        SKIP
+        RESULT INT bits
+    :
 
     PROC FracDiv (INT Result, VAL INT Divid, Divis)
       VAL LSignBit IS #80000000(INT) :
@@ -542,13 +546,12 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
       -- This is a fast but unsafe procedure, which relies on the calling
       -- procedure to ensure correct results.
       VAL RealExpSh IS 23(INT) :
-      VAL INT X.i RETYPES X :
-      INT Res RETYPES Result :
+      VAL X.i IS realWord (X) :
       IF
         N < 0
-          Res := X.i - ((-N) << RealExpSh)
+          Result := wordReal (X.i - ((-N) << RealExpSh))
         TRUE
-          Res := X.i + (N << RealExpSh)
+          Result := wordReal (X.i + (N << RealExpSh))
     :
 
     PROC FIX (INT Result, VAL REAL32 X.r)
@@ -558,8 +561,8 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
       VAL RealShift      IS         8(INT) :
       VAL RealXcess      IS       127(INT) :
       VAL LSignBit       IS #80000000(INT) :
-      VAL INT UFlowExp RETYPES (RealXcess - BitsPerWord) :
-      VAL INT X RETYPES X.r :
+      VAL INT UFlowExp IS (RealXcess - BitsPerWord) :
+      VAL X IS realWord (X.r) :
       INT XExp, XFrac :
       SEQ
         XExp, XFrac := SHIFTLEFT (0, X/\(~LSignBit), RealShift + 1)
@@ -600,7 +603,7 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
       VAL RealExpSh      IS        23(INT) :
       VAL RealXcess      IS       127(INT) :
       VAL LSignBit       IS #80000000(INT) :
-      VAL REAL32 Zero RETYPES 0 :
+      VAL REAL32 Zero IS 0.0 (REAL32) :
       INT RWork :
       IF
         X = 0
@@ -627,7 +630,7 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                   RWork := RWork + 1
                 TRUE
                   SKIP
-              REAL32 RWork.r RETYPES RWork :
+              VAL RWork.r IS wordReal (RWork) :
               IF
                 Negative
                   Result := - RWork.r
@@ -725,7 +728,6 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
       VAL RealXcess      IS       127(INT) :
       VAL RealInf        IS #7F800000(INT) :
       VAL Pi.i           IS #40490FDB(INT) :
-      VAL REAL32 inexact.NaN   RETYPES #7F800004(INT) :
       VAL One IS 1.0(REAL32) :
       VAL Eps IS  ((RealXcess - ((RealExpSh + 1) >> 1)) << RealExpSh) :
       -- Threshold for sin(x) = x is 2 ** (-ManBits/2), see C&W pp137.
@@ -736,41 +738,42 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
       VAL REAL32 C1    RETYPES #40490000(INT32) :
       VAL REAL32 C2    RETYPES #3A7DAA22(INT32) :-- C1 + C2 = Pi to extra precision
       VAL INT PIbyTwo  IS #3FC90FDB :
-      VAL INT X.I    RETYPES X :
+      VAL X.I IS realWord (X) :
       REAL32 XWork :
-      INT XW.i RETYPES XWork :  -- so that comparison is fast, etc.
       BOOL Negative :
       SEQ
         Negative := (X.I < 0)
-        XW.i := X.I /\ (~SignBit)
+        XWork := wordReal (X.I /\ #7FFFFFFF)
         IF
-          XW.i > RealInf
+          realWord (XWork) > RealInf
             Result := X    -- transmit NaN
-          XW.i > XMax      -- Integer compare is safe
-            Result := inexact.NaN
+          realWord (XWork) > XMax      -- Integer compare is safe
+            Result := wordReal (#7F800004)
           TRUE
             REAL32 RWork :
             SEQ
               IF
-                XW.i > PIbyTwo
-                  VAL N IS INT ROUND (XWork * InvPi) :   -- multiply by 1/Pi
-                  VAL XN IS REAL32 ROUND N :
-                  VAL BOOL Odd IS ((N /\ 1) = 1) :
+                realWord (XWork) > PIbyTwo
+                  INT N :
                   SEQ
-                    XWork := (XWork - (XN * C1)) - (XN * C2) -- extended precision
-                    IF
-                      XW.i < 0
-                        SEQ
-                          Negative := (Odd = Negative)
-                          XWork := - XWork
-                      TRUE
-                        Negative := (Odd <> Negative)
+                    N := INT ROUND (XWork * InvPi)
+                    VAL XN IS REAL32 ROUND N :
+                    VAL BOOL Odd IS ((N /\ 1) = 1) :
+                    SEQ
+                      XWork := (XWork - (XN * C1)) - (XN * C2) -- extended precision
+                      IF
+                        realWord (XWork) < 0
+                          SEQ
+                            Negative := (Odd = Negative)
+                            XWork := - XWork
+                        TRUE
+                          Negative := (Odd <> Negative)
                 TRUE
                   SKIP
               IF
-                XW.i < Eps
+                realWord (XWork) < Eps
                   RWork := XWork
-                XW.i > Nearly.PiBy2
+                realWord (XWork) > Nearly.PiBy2
                   RWork := One
                 TRUE
                   -- XWork is in the range [0, Pi/2]
@@ -802,10 +805,9 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
       VAL BitsInFrac     IS        24(INT) :
       VAL RealExpSh      IS        23(INT) :
       VAL RealInf        IS #7F800000(INT) :
-      VAL REAL32 inexact.NaN   RETYPES #7F800004(INT) :
       VAL Pi.i IS #40490FDB(INT) :
       VAL One         IS 1.0(REAL32) :
-      VAL REAL32 PiBy2    RETYPES #3FC90FDB :
+      VAL REAL32 PiBy2    RETYPES #3FC90FDB(INT32) :
       VAL Eps IS  (RealXcess - (BitsInFrac >> 1)) << RealExpSh :
       -- Threshold for sin(x) = x is 2 ** (-ManBits/2), see C&W pp137.
       -- This is consequently also a threshold for cos(x) = 1.
@@ -815,40 +817,40 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
       VAL REAL32 InvPi RETYPES #3EA2F983(INT32) :
       VAL REAL32 C1 RETYPES #40490000(INT32) :
       VAL REAL32 C2 RETYPES #3A7DAA22(INT32) :-- C1 + C2 = Pi to extra precision
-      VAL INT X.i RETYPES X :
+      VAL X.i IS realWord (X) :
       REAL32 XWork :
-      INT XW.i RETYPES XWork :  -- for faster comparison
       SEQ
-        XW.i := X.i /\ (~SignBit)
+        XWork := wordReal (X.i /\ #7FFFFFFF)
         IF
-          XW.i > RealInf
+          realWord (XWork) > RealInf
             Result := X    -- transmit NaN
-          XW.i > XMax      -- Integer compare is safe
-            Result := inexact.NaN
-          XW.i < Eps
+          realWord (XWork) > XMax      -- Integer compare is safe
+            Result := wordReal (#7F800004)
+          realWord (XWork) < Eps
             Result := One
           TRUE
             REAL32 RWork :
             BOOL Odd :
             SEQ
-              VAL N  IS INT ROUND ((XWork + PiBy2) * InvPi) :
+              INT N :
               REAL32 XN :
               SEQ
+                N := INT ROUND ((XWork + PiBy2) * InvPi)
                 IncExp (XN, REAL32 ROUND ((N << 1) - 1), -1)
                 -- XN is (2N -1)/2 = N -1/2
                 XWork := (XWork - (XN * C1)) - (XN * C2) -- extended precision
                 Odd := ((N /\ 1) = 1)
               IF
-                XW.i < 0
+                realWord (XWork) < 0
                   SEQ
-                    XW.i := XW.i /\ (~SignBit)
+                    XWork := -XWork
                     Odd := NOT Odd
                 TRUE
                   SKIP
               IF
-                XW.i < Eps
+                realWord (XWork) < Eps
                   RWork := XWork
-                XW.i > Nearly.PiBy2
+                realWord (XWork) > Nearly.PiBy2
                   RWork := One
                 TRUE
                   -- XWork is in the range [0, Pi/2]
@@ -906,7 +908,7 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
         vector [2] := vector [2] / oldHyp
     :
 
-    PROC dotProduct ( REAL32 a.b, [3] REAL32 a, b )
+    PROC dotProduct ( REAL32 a.b, VAL [3] REAL32 a, b )
       a.b := (a[0] * b[0]) + ((a[1] * b[1]) + (a[2] * b[2]))
     :
 
@@ -1517,7 +1519,7 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
      --   the refractive index
 
 
-    PROC reflectRay ( INT reflected, incident,
+    PROC reflectRay ( [nodeSize] REAL32 spec, node,
                       REAL32 Vprime, [3] REAL32 Vvec, BOOL flip )
       --
       -- this code assumes a ray normalized on entry. if it is not, you are in
@@ -1533,18 +1535,15 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
       --
       -- so renormalization now costs 3 divides, not 3 muls, 2 adds and 1 root
       --
-      [] REAL32 node IS [ ftree FROM incident  FOR nodeSize ] :
-      [] REAL32 spec IS [ ftree FROM reflected FOR nodeSize ] :
       REAL32 V.N, hyp :
       SEQ
         dotProduct ( V.N, [ node FROM n.dx FOR 3 ], [ node FROM n.normx FOR 3 ] )
         IF
           V.N > 0.0 (REAL32)
-            [3] INT normal RETYPES [ node FROM n.normx FOR 3 ] :
             SEQ
-              normal [0] := normal [0] >< mint
-              normal [1] := normal [1] >< mint
-              normal [2] := normal [2] >< mint
+              node [n.normx] := -node [n.normx]
+              node [n.normy] := -node [n.normy]
+              node [n.normz] := -node [n.normz]
               Vprime := 1.0 (REAL32) / V.N
               flip   := TRUE
           TRUE
@@ -1584,7 +1583,8 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
         spec [ n.starty] := node [ n.secty] + node [ n.normy]
         spec [ n.startz] := node [ n.sectz] + node [ n.normz]
     :
-    PROC refractRay ( INT refracted, incident,
+    PROC refractRay ( [nodeSize] REAL32 frac, VAL [nodeSize] REAL32 node,
+                      VAL INT objptr,
                       REAL32 Vprime, [3] REAL32 Vvec,
                       BOOL   flip, totalInternal )
       --   _       _   _     _
@@ -1599,21 +1599,14 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
       --  the refractive index
 
 
-      node IS [ ftree FROM incident  FOR nodeSize ] :
-      [nodeSize] INT inode RETYPES node :
 
-      frac IS [ ftree FROM refracted FOR nodeSize ] :
-      [nodeSize] INT ifrac RETYPES frac :
 
-      VAL  objptr IS inode  [ n.objptr] :  -- points to size word
       VAL  kn     IS fworld [ objptr + (o.refix + 1)] : -- skip size word
 
       REAL32 kn.Vprime, Vprime.plus.N :
 
       [3] REAL32 t : -- temporary vector
 
-      [3] REAL32 norm IS [ node FROM n.normx FOR 3 ] :
-      [3] INT inorm RETYPES norm :
       SEQ
         IF
           flip
@@ -1621,9 +1614,9 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
           TRUE
             kn.Vprime := (Vprime * Vprime) * kn
 
-        t [0] := norm [0] + Vvec [0]
-        t [1] := norm [1] + Vvec [1]
-        t [2] := norm [2] + Vvec [2]
+        t [0] := node [n.normx] + Vvec [0]
+        t [1] := node [n.normy] + Vvec [1]
+        t [2] := node [n.normz] + Vvec [2]
 
         Vprime.plus.N  := (t [0] * t [0]) +
                          ((t [1] * t [1]) +
@@ -1645,9 +1638,9 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
               t [1] := t [1] / kf
               t [2] := t [2] / kf
 
-              frac [ n.dx] := t [0] - norm [0]
-              frac [ n.dy] := t [1] - norm [1]
-              frac [ n.dz] := t [2] - norm [2]
+              frac [ n.dx] := t [0] - node [n.normx]
+              frac [ n.dy] := t [1] - node [n.normy]
+              frac [ n.dz] := t [2] - node [n.normz]
 
               normalize ( [ frac FROM n.dx FOR 3 ], kf )
 
@@ -1713,8 +1706,6 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
              xcomp, ycomp, zcomp,
              minusb, rootb2m4ac,
              b2, c :
-      [nodeSize] INT iNode RETYPES node :
-      t IS node [n.t] :
       SEQ
         xoff := node [ n.startx] - sphere [ s.x]
         yoff := node [ n.starty] - sphere [ s.y]
@@ -1757,39 +1748,37 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                     proceed := TRUE
                     IF
                       t2 > t1
-                        t := t1
+                        node [n.t] := t1
                       TRUE
-                        t := t2
+                        node [n.t] := t2
                 t1ok
                   SEQ
-                    t := t1
+                    node [n.t] := t1
                     proceed := TRUE
                 t2ok
                   SEQ
-                    t := t2
+                    node [n.t] := t2
                     proceed := TRUE
                 TRUE
                   proceed := FALSE
               IF
                 proceed
                   SEQ
-                    node [ n.sectx] := (node [ n.dx] * t) + node [ n.startx]
-                    node [ n.secty] := (node [ n.dy] * t) + node [ n.starty]
-                    node [ n.sectz] := (node [ n.dz] * t) + node [ n.startz]
+                    node [ n.sectx] := (node [ n.dx] * node [n.t]) + node [ n.startx]
+                    node [ n.secty] := (node [ n.dy] * node [n.t]) + node [ n.starty]
+                    node [ n.sectz] := (node [ n.dz] * node [n.t]) + node [ n.startz]
 
                     node [ n.normx] := (node [n.sectx] - sphere [s.x]) / sphere [s.rad]
                     node [ n.normy] := (node [n.secty] - sphere [s.y]) / sphere [s.rad]
                     node [ n.normz] := (node [n.sectz] - sphere [s.z]) / sphere [s.rad]
 
                 TRUE
-                  iNode [n.t] := 0  -- no intersection
+                  node [n.t] := 0.0 (REAL32)  -- no intersection
           TRUE
-            iNode [n.t] := 0
+            node [n.t] := 0.0 (REAL32)
     :
 
     PROC ellipsoidSect ( [nodeSize] REAL32 node, VAL [] REAL32 ellipsoid )
-      [nodeSize] INT iNode RETYPES node :
-      t IS node [n.t] :
 
       REAL32 aa,bb,cc,b2mac,rootb2mac,length:
       [3] REAL32 point :
@@ -1839,16 +1828,16 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                     proceed := TRUE
                     IF
                       t2 > t1
-                        t := t1
+                        node [n.t] := t1
                       TRUE
-                        t := t2
+                        node [n.t] := t2
                 t1ok
                   SEQ
-                    t := t1
+                    node [n.t] := t1
                     proceed := TRUE
                 t2ok
                   SEQ
-                    t := t2
+                    node [n.t] := t2
                     proceed := TRUE
                 TRUE
                   proceed := FALSE
@@ -1856,7 +1845,7 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                 proceed
                   SEQ
                     SEQ i = 0 FOR 3
-                      point [i] := ((normal [i] * t) + point [i])
+                      point [i] := ((normal [i] * node [n.t]) + point [i])
                     SEQ i = 0 FOR 3
                       normal [i] := point [i] / ellipsoid[e.radx + i]
                     SEQ i = 0 FOR 3
@@ -1871,14 +1860,12 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                     node [ n.normy] := normal [ p.yy]
                     node [ n.normz] := normal [ p.zz]
                 TRUE
-                  iNode [n.t] := 0  -- no intersection
+                  node [n.t] := 0.0 (REAL32)  -- no intersection
           TRUE
-            iNode [n.t] := 0
+            node [n.t] := 0.0 (REAL32)
     :
 
     PROC cylinderSect ( [nodeSize] REAL32 node, VAL [] REAL32 cylinder )
-      [nodeSize] INT iNode RETYPES node :
-      t IS node [n.t] :
 
       REAL32 t1,t2,t3,t4,t12,t34:
       BOOL t1ok,t2ok,t3ok,t4ok:
@@ -2015,10 +2002,10 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
             IF
               t34 > t12
                 SEQ
-                  t := t12
-                  point [0] := ((normal [0] * t) + point [0]) * cylinder[c.rad]
-                  point [1] := ((normal [1] * t) + point [1]) * cylinder[c.rad]
-                  point [2] := ((normal [2] * t) + point [2]) * cylinder[c.len]
+                  node [n.t] := t12
+                  point [0] := ((normal [0] * node [n.t]) + point [0]) * cylinder[c.rad]
+                  point [1] := ((normal [1] * node [n.t]) + point [1]) * cylinder[c.rad]
+                  point [2] := ((normal [2] * node [n.t]) + point [2]) * cylinder[c.len]
                   normal [0] := point [0]
                   normal [1] := point [1]
                   normal [2] := 0.0 (REAL32)
@@ -2033,9 +2020,9 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                   node [ n.normz] := normal [ p.zz]
               TRUE
                 SEQ
-                  t := t34
-                  point [0] := ((normal [0] * t) + point [0]) * cylinder[c.rad]
-                  point [1] := ((normal [1] * t) + point [1]) * cylinder[c.rad]
+                  node [n.t] := t34
+                  point [0] := ((normal [0] * node [n.t]) + point [0]) * cylinder[c.rad]
+                  point [1] := ((normal [1] * node [n.t]) + point [1]) * cylinder[c.rad]
                   point [2] := zaxis
                   normal [0] := 0.0 (REAL32)
                   normal [1] := 0.0 (REAL32)
@@ -2050,10 +2037,10 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                   node [ n.normz] := normal [ p.zz]
           proceed12
             SEQ
-              t := t12
-              point [0] := ((normal [0] * t) + point [0]) * cylinder[c.rad]
-              point [1] := ((normal [1] * t) + point [1]) * cylinder[c.rad]
-              point [2] := ((normal [2] * t) + point [2]) * cylinder[c.len]
+              node [n.t] := t12
+              point [0] := ((normal [0] * node [n.t]) + point [0]) * cylinder[c.rad]
+              point [1] := ((normal [1] * node [n.t]) + point [1]) * cylinder[c.rad]
+              point [2] := ((normal [2] * node [n.t]) + point [2]) * cylinder[c.len]
               normal [0] := point [0]
               normal [1] := point [1]
               normal [2] := 0.0 (REAL32)
@@ -2068,9 +2055,9 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
               node [ n.normz] := normal [ p.zz]
           proceed34
             SEQ
-              t := t34
-              point [0] := ((normal [0] * t) + point [0]) * cylinder[c.rad]
-              point [1] := ((normal [1] * t) + point [1]) * cylinder[c.rad]
+              node [n.t] := t34
+              point [0] := ((normal [0] * node [n.t]) + point [0]) * cylinder[c.rad]
+              point [1] := ((normal [1] * node [n.t]) + point [1]) * cylinder[c.rad]
               point [2] := zaxis
               normal [0] := 0.0 (REAL32)
               normal [1] := 0.0 (REAL32)
@@ -2084,12 +2071,10 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
               node [ n.normy] := normal [ p.yy]
               node [ n.normz] := normal [ p.zz]
           TRUE
-            iNode [n.t] := 0  -- no intersection
+            node [n.t] := 0.0 (REAL32)  -- no intersection
     :
 
     PROC coneSect ( [nodeSize] REAL32 node, VAL [] REAL32 cone )
-      [nodeSize] INT iNode RETYPES node :
-      t IS node [n.t] :
 
       REAL32 t1,t2,t3,t4,t12,t34:
       BOOL t1ok,t2ok,t3ok,t4ok:
@@ -2164,7 +2149,7 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                       t2 > t1
                         t12 := t1
                       TRUE
-                        t := t2
+                        node [n.t] := t2
                 t1ok
                   SEQ
                     t12 := t1
@@ -2233,10 +2218,10 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                   hyperbole := SQRT(((bma * bma) + (cone[co.len] * cone[co.len])))
                   cosinus := cone[co.len] / hyperbole
                   sinus := bma / hyperbole
-                  t := t12
-                  point [0] := ((normal [0] * t) + point [0]) * cone[co.rada]
-                  point [1] := ((normal [1] * t) + point [1]) * cone[co.rada]
-                  point [2] := ((normal [2] * t) + point [2]) * cone[co.len]
+                  node [n.t] := t12
+                  point [0] := ((normal [0] * node [n.t]) + point [0]) * cone[co.rada]
+                  point [1] := ((normal [1] * node [n.t]) + point [1]) * cone[co.rada]
+                  point [2] := ((normal [2] * node [n.t]) + point [2]) * cone[co.len]
                   normal [0] := point [0]
                   normal [1] := point [1]
                   normal [2] := 0.0 (REAL32)
@@ -2254,10 +2239,10 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                   node [ n.normz] := normal [ p.zz]
               TRUE
                 SEQ
-                  t := t34
-                  point [0] := ((normal [0] * t) + point [0]) * cone[co.rada]
-                  point [1] := ((normal [1] * t) + point [1]) * cone[co.rada]
-                  point [2] := ((normal [2] * t) + point [2])
+                  node [n.t] := t34
+                  point [0] := ((normal [0] * node [n.t]) + point [0]) * cone[co.rada]
+                  point [1] := ((normal [1] * node [n.t]) + point [1]) * cone[co.rada]
+                  point [2] := ((normal [2] * node [n.t]) + point [2])
                   normal [0] := 0.0 (REAL32)
                   normal [1] := 0.0 (REAL32)
                   normal [2] := 1.0 (REAL32)
@@ -2277,10 +2262,10 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
               hyperbole := SQRT(((bma * bma) + (cone[co.len] * cone[co.len])))
               cosinus := cone[co.len] / hyperbole
               sinus := bma / hyperbole
-              t := t12
-              point [0] := ((normal [0] * t) + point [0]) * cone[co.rada]
-              point [1] := ((normal [1] * t) + point [1]) * cone[co.rada]
-              point [2] := ((normal [2] * t) + point [2]) * cone[co.len]
+              node [n.t] := t12
+              point [0] := ((normal [0] * node [n.t]) + point [0]) * cone[co.rada]
+              point [1] := ((normal [1] * node [n.t]) + point [1]) * cone[co.rada]
+              point [2] := ((normal [2] * node [n.t]) + point [2]) * cone[co.len]
               normal [0] := point [0]
               normal [1] := point [1]
               normal [2] := 0.0 (REAL32)
@@ -2298,10 +2283,10 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
               node [ n.normz] := normal [ p.zz]
           proceed34
             SEQ
-              t := t34
-              point [0] := ((normal [0] * t) + point [0]) * cone[co.rada]
-              point [1] := ((normal [1] * t) + point [1]) * cone[co.rada]
-              point [2] := ((normal [2] * t) + point [2])
+              node [n.t] := t34
+              point [0] := ((normal [0] * node [n.t]) + point [0]) * cone[co.rada]
+              point [1] := ((normal [1] * node [n.t]) + point [1]) * cone[co.rada]
+              point [2] := ((normal [2] * node [n.t]) + point [2])
               normal [0] := 0.0 (REAL32)
               normal [1] := 0.0 (REAL32)
               normal [2] := 1.0 (REAL32)
@@ -2315,12 +2300,10 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
               node [ n.normy] := normal [ p.yy]
               node [ n.normz] := normal [ p.zz]
           TRUE
-            iNode [n.t] := 0  -- no intersection
+            node [n.t] := 0.0 (REAL32)  -- no intersection
     :
 
     PROC planeSect ( [nodeSize] REAL32 node, VAL [] REAL32 plane )
-      [nodeSize] INT iNode RETYPES node :
-      t IS node [n.t] :
       REAL32 pw,rw,ou,ov :
       [3] REAL32 q :
       BOOL proceed:
@@ -2334,12 +2317,12 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
               pw := (( plane [ p.wx ] * ( node [ n.startx ] - plane [ p.x ] )) +
                      ( plane [ p.wy ] * ( node [ n.starty ] - plane [ p.y ] ))) +
                      ( plane [ p.wz ] * ( node [ n.startz ] - plane [ p.z ] ))
-              t := - ( pw / rw )
+              node [n.t] := - ( pw / rw )
               IF
-                t > 0.0 (REAL32)
+                node [n.t] > 0.0 (REAL32)
                   SEQ
                     SEQ i = 0 FOR 3
-                      q [i] := node [ n.startx + i ] + ( node [ n.dx + i ] * t )
+                      q [i] := node [ n.startx + i ] + ( node [ n.dx + i ] * node [n.t] )
                     ou := (( plane [ p.ux ] * ( q[0] - plane [ p.x ] )) +
                            ( plane [ p.uy ] * ( q[1] - plane [ p.y ] ))) +
                            ( plane [ p.uz ] * ( q[2] - plane [ p.z ] ))
@@ -2374,18 +2357,16 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                                     TRUE
                                       node [ n.normx + i ] := - plane [ p.wx + i ]
                             TRUE
-                              iNode [n.t] := 0
+                              node [n.t] := 0.0 (REAL32)
                       TRUE
-                        iNode [n.t] := 0
+                        node [n.t] := 0.0 (REAL32)
                 TRUE
-                  iNode [n.t] := 0
+                  node [n.t] := 0.0 (REAL32)
           TRUE
-            iNode [n.t] := 0  -- no intersection
+            node [n.t] := 0.0 (REAL32)  -- no intersection
     :
 
     PROC xyPlaneSect ( [nodeSize] REAL32 node, VAL [] REAL32 plane )
-      [nodeSize] INT iNode RETYPES node :
-      t IS node [n.t] :
 
       REAL32 aa,bb:
       BOOL proceed:
@@ -2393,11 +2374,11 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
         IF
           node [ n.dz ] <> 0.0 (REAL32)
             SEQ
-              t := ( plane [ pxy.z ] - node [ n.startz ] ) / node [ n.dz ]
+              node [n.t] := ( plane [ pxy.z ] - node [ n.startz ] ) / node [ n.dz ]
               IF
-                t > 0.0 (REAL32)
+                node [n.t] > 0.0 (REAL32)
                   SEQ
-                    aa := node [ n.startx ] + ( node [ n.dx ] * t )
+                    aa := node [ n.startx ] + ( node [ n.dx ] * node [n.t] )
                     IF
                       aa < plane [ pxy.x ]
                         proceed := FALSE
@@ -2408,7 +2389,7 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                     IF
                       proceed  -- e.g. value on x axis valid
                         SEQ
-                          bb := node [ n.starty ] + ( node [ n.dy ] * t )
+                          bb := node [ n.starty ] + ( node [ n.dy ] * node [n.t] )
                           IF
                             bb < plane [ pxy.y ]
                               proceed := FALSE
@@ -2430,18 +2411,16 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                                   TRUE
                                     node [ n.normz] := 1.0 (REAL32)
                             TRUE
-                              iNode [n.t] := 0
+                              node [n.t] := 0.0 (REAL32)
                       TRUE
-                        iNode [n.t] := 0
+                        node [n.t] := 0.0 (REAL32)
                 TRUE
-                  iNode [n.t] := 0
+                  node [n.t] := 0.0 (REAL32)
           TRUE
-            iNode [n.t] := 0  -- no intersection
+            node [n.t] := 0.0 (REAL32)  -- no intersection
     :
 
     PROC yzPlaneSect ( [nodeSize] REAL32 node, VAL [] REAL32 plane )
-      [nodeSize] INT iNode RETYPES node :
-      t IS node [n.t] :
 
       REAL32 aa,bb:
       BOOL proceed:
@@ -2449,11 +2428,11 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
         IF
           node [ n.dx ] <> 0.0 (REAL32)
             SEQ
-              t := ( plane [ pyz.x ] - node [ n.startx ] ) / node [ n.dx ]
+              node [n.t] := ( plane [ pyz.x ] - node [ n.startx ] ) / node [ n.dx ]
               IF
-                t > 0.0 (REAL32)
+                node [n.t] > 0.0 (REAL32)
                   SEQ
-                    aa := node [ n.startz ] + ( node [ n.dz ] * t )
+                    aa := node [ n.startz ] + ( node [ n.dz ] * node [n.t] )
                     IF
                       aa < plane [ pyz.z ]
                         proceed := FALSE
@@ -2464,7 +2443,7 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                     IF
                       proceed  -- e.g. value on z axis valid
                         SEQ
-                          bb := node [ n.starty ] + ( node [ n.dy ] * t )
+                          bb := node [ n.starty ] + ( node [ n.dy ] * node [n.t] )
                           IF
                             bb < plane [ pyz.y ]
                               proceed := FALSE
@@ -2486,18 +2465,16 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                                 node [ n.normy] := 0.0 (REAL32)
                                 node [ n.normz] := 0.0 (REAL32)
                             TRUE
-                              iNode [n.t] := 0
+                              node [n.t] := 0.0 (REAL32)
                       TRUE
-                        iNode [n.t] := 0
+                        node [n.t] := 0.0 (REAL32)
                 TRUE
-                  iNode [n.t] := 0
+                  node [n.t] := 0.0 (REAL32)
           TRUE
-            iNode [n.t] := 0  -- no intersection
+            node [n.t] := 0.0 (REAL32)  -- no intersection
     :
 
     PROC xzPlaneSect ( [nodeSize] REAL32 node, VAL [] REAL32 plane )
-      [nodeSize] INT iNode RETYPES node :
-      t IS node [n.t] :
 
       REAL32 aa,bb:
       BOOL proceed:
@@ -2505,11 +2482,11 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
         IF
           node [ n.dy ] <> 0.0 (REAL32)
             SEQ
-              t := ( plane [ pxz.y ] - node [ n.starty ] ) / node [ n.dy ]
+              node [n.t] := ( plane [ pxz.y ] - node [ n.starty ] ) / node [ n.dy ]
               IF
-                t > 0.0 (REAL32)
+                node [n.t] > 0.0 (REAL32)
                   SEQ
-                    aa := node [ n.startx ] + ( node [ n.dx ] * t )
+                    aa := node [ n.startx ] + ( node [ n.dx ] * node [n.t] )
                     IF
                       aa < plane [ pxz.x ]
                         proceed := FALSE
@@ -2520,7 +2497,7 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                     IF
                       proceed  -- e.g. value on x axis valid
                         SEQ
-                          bb := node [ n.startz ] + ( node [ n.dz ] * t )
+                          bb := node [ n.startz ] + ( node [ n.dz ] * node [n.t] )
                           IF
                             bb < plane [ pxz.z ]
                               proceed := FALSE
@@ -2542,110 +2519,107 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                                     node [ n.normy] := 1.0 (REAL32)
                                 node [ n.normz] := 0.0 (REAL32)
                             TRUE
-                              iNode [n.t] := 0
+                              node [n.t] := 0.0 (REAL32)
                       TRUE
-                        iNode [n.t] := 0
+                        node [n.t] := 0.0 (REAL32)
                 TRUE
-                  iNode [n.t] := 0
+                  node [n.t] := 0.0 (REAL32)
           TRUE
-            iNode [n.t] := 0  -- no intersection
+            node [n.t] := 0.0 (REAL32)  -- no intersection
     :
     INT nrays :
 
-    PROC sceneSect ( INT nodePtr, VAL BOOL shadowRay )
+    PROC sceneSect ( VAL INT nodePtr, VAL BOOL shadowRay )
       iNode IS [ tree FROM nodePtr FOR nodeSize ] :
-      [nodeSize] REAL32 fNode RETYPES iNode :
-      t IS fNode [n.t] :
-
-      VAL minSect  IS 0.01 (REAL32) :
-      VAL INT iminSect RETYPES minSect  :
+      fNode IS [ ftree FROM nodePtr FOR nodeSize ] :
 
       INT  ptr, obj.p :
       BOOL proceed :
 
-      [nodeSize] INT     closest :
-      [nodeSize] REAL32 fclosest RETYPES closest :
+      [nodeSize] REAL32 fclosest :
       SEQ
         nrays := nrays + 1
-        closest := iNode -- copies ptrs, dx, dy etc.
+        fclosest := fNode -- preserve direction and origin
         proceed := TRUE  -- a quick 'get out' clause for shadow checking
         obj.p   := nil
         ptr     :=   0
         WHILE (worldModel [ptr] <> nil) AND proceed
-          size   IS worldModel [ptr] :
-          object IS [ worldModel FROM ptr+1 FOR size ] :
-          [] REAL32 fobject RETYPES object :
-          BOOL sect:
-          BOOL garbage:
+          INT size :
           SEQ
-            garbage := TRUE
-            IF
-              object [o.type] = o.sphere
-                SEQ
-                  sphereSect ( fNode, fobject )
-                  garbage := FALSE
-              object [o.type] = o.ellipsoid
-                SEQ
-                  ellipsoidSect ( fNode, fobject )
-                  garbage := FALSE
-              object [o.type] = o.cylinder
-                SEQ
-                  cylinderSect ( fNode, fobject )
-                  garbage := FALSE
-              object [o.type] = o.cone
-                SEQ
-                  coneSect ( fNode, fobject )
-                  garbage := FALSE
-              object [o.type] = o.plane
-                SEQ
-                  planeSect (fNode, fobject )
-                  garbage := FALSE
-              object [o.type] = o.xyplane
-                SEQ
-                  xyPlaneSect (fNode, fobject )
-                  garbage := FALSE
-              object [o.type] = o.yzplane
-                SEQ
-                  yzPlaneSect (fNode, fobject )
-                  garbage := FALSE
-              object [o.type] = o.xzplane
-                SEQ
-                  xzPlaneSect (fNode, fobject )
-                  garbage := FALSE
-              TRUE
-                SKIP
-            IF
-              garbage
-                SEQ
-                  writef ("*N*CGarbage object %I in list at offset %I",
-                    object [o.type], ptr, 0, 0 )
-                  STOP
-              TRUE
+            size := worldModel [ptr]
+            SEQ
+              VAL objectType IS worldModel [ptr + (1 + o.type)] :
+              VAL fobject IS [ fworld FROM ptr + 1 FOR size ] :
+              BOOL garbage :
+              SEQ
+                garbage := TRUE
                 IF
-                  iNode [n.t] = 0
-                    SKIP
-                  shadowRay
+                  objectType = o.sphere
                     SEQ
-                      proceed := FALSE
-                      iNode [n.objptr] := nil
-                  obj.p = nil
+                      sphereSect ( fNode, fobject )
+                      garbage := FALSE
+                  objectType = o.ellipsoid
                     SEQ
-                      obj.p := ptr   -- pointer to type slot in world model
-                      iNode [ n.objptr] := obj.p
-                      closest := iNode
-                  t < fclosest [n.t]
+                      ellipsoidSect ( fNode, fobject )
+                      garbage := FALSE
+                  objectType = o.cylinder
                     SEQ
-                      obj.p := ptr   -- pointer to size slot in world model
-                      iNode [ n.objptr] := obj.p
-                      closest := iNode
+                      cylinderSect ( fNode, fobject )
+                      garbage := FALSE
+                  objectType = o.cone
+                    SEQ
+                      coneSect ( fNode, fobject )
+                      garbage := FALSE
+                  objectType = o.plane
+                    SEQ
+                      planeSect ( fNode, fobject )
+                      garbage := FALSE
+                  objectType = o.xyplane
+                    SEQ
+                      xyPlaneSect (fNode, fobject )
+                      garbage := FALSE
+                  objectType = o.yzplane
+                    SEQ
+                      yzPlaneSect (fNode, fobject )
+                      garbage := FALSE
+                  objectType = o.xzplane
+                    SEQ
+                      xzPlaneSect (fNode, fobject )
+                      garbage := FALSE
                   TRUE
                     SKIP
+                IF
+                  garbage
+                    SEQ
+                      writef ("*N*CGarbage object %I in list at offset %I",
+                        objectType, ptr, 0, 0 )
+                      STOP
+                  TRUE
+                    IF
+                      fNode [n.t] = 0.0 (REAL32)
+                        SKIP
+                      shadowRay
+                        SEQ
+                          proceed := FALSE
+                          iNode [n.objptr] := nil
+                      obj.p = nil
+                        SEQ
+                          obj.p := ptr   -- pointer to size slot in world model
+                          fclosest := fNode
+                      fNode [n.t] < fclosest [n.t]
+                        SEQ
+                          obj.p := ptr   -- pointer to size slot in world model
+                          fclosest := fNode
+                      TRUE
+                        SKIP
             ptr := ptr + (size + 1)
         IF
           shadowRay
             SKIP
           TRUE
-            iNode := closest
+            SEQ
+              iNode [n.objptr] := obj.p
+              fNode := fclosest
     :
 
     PROC claim ( INT nodePtr, VAL INT type )
@@ -2685,135 +2659,136 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
       --
       --
 
-      inode   IS [  tree FROM nodePtr FOR nodeSize] :
-      node    IS [ ftree FROM nodePtr FOR nodeSize] :
-      objPtr  IS inode [ n.objptr] :
-      colour  IS [ node FROM n.red FOR 3 ] :
       VAL z     IS 0.0 (REAL32) :
       VAL black IS [ z, z, z ] :
-      IF
-        objPtr = nil
-          colour := ambient
-        TRUE
-          VAL size    IS worldModel [ objPtr] :
-          VAL object  IS [ fworld FROM objPtr + 1 FOR size ] : -- float
-          VAL spec    IS object [ o.kg] : -- gloss coefficient
-          VAL INT attr RETYPES object [ o.attr] :
+      INT objPtr :
+      SEQ
+        objPtr := tree [nodePtr + n.objptr]
+        IF
+          objPtr = nil
+            [ ftree FROM nodePtr + n.red FOR 3 ] := ambient
+          TRUE
+            VAL size    IS worldModel [ objPtr] :
+            VAL object  IS [ fworld FROM objPtr + 1 FOR size ] : -- float
+            VAL spec    IS object [ o.kg] : -- gloss coefficient
 
-          INT shadow, phong :  -- ptr into tree for shadow ray, pseudo light
-          INT lightPtr :
-          SEQ
-            IF
-              (attr /\ a.spec) = 0
-                SEQ
-                  colour [0] := ambient [0] * object [ o.kdR]
-                  colour [1] := ambient [1] * object [ o.kdG]
-                  colour [2] := ambient [2] * object [ o.kdB]
-              TRUE
-                colour := black
-            claim ( shadow, rt.root )
-            claim ( phong,  rt.root )
+            VAL attr IS worldModel [objPtr + (1 + o.attr)] :
 
-            shadowNode IS [ ftree FROM shadow FOR nodeSize ] :
-            phongNode  IS [ ftree FROM phong  FOR nodeSize ] :
-
-            [nodeSize] INT ishadowNode RETYPES shadowNode :
-            [nodeSize] INT iphongNode  RETYPES phongNode :
+            INT shadow, phong :  -- ptr into tree for shadow ray, pseudo light
+            INT lightPtr :
             SEQ
-              lightPtr := 0
-              shadowNode [n.startx] := node [ n.sectx] + node [ n.normx]
-              shadowNode [n.starty] := node [ n.secty] + node [ n.normy]
-              shadowNode [n.startz] := node [ n.sectz] + node [ n.normz]
-              WHILE lights [ lightPtr] <> nil
-                size  IS lights [ lightPtr] :
-                light IS [ flights FROM lightPtr + 1 FOR size ] :  -- float
-                SEQ
+              IF
+                (attr /\ a.spec) = 0
                   SEQ
-                    -- set up shadow ray direction cosines
-                    [ shadowNode FROM n.dx FOR 3 ] := [ light FROM l.dx FOR 3 ]
-                    sceneSect ( shadow, TRUE )
-                  IF
-                    ishadowNode [n.t] <> 0
-                      SKIP
-                    TRUE
-                      REAL32 lambert :
+                    ftree [nodePtr + n.red] := ambient [0] * object [ o.kdR]
+                    ftree [nodePtr + n.green] := ambient [1] * object [ o.kdG]
+                    ftree [nodePtr + n.blue] := ambient [2] * object [ o.kdB]
+                TRUE
+                  [ ftree FROM nodePtr + n.red FOR 3 ] := black
+              claim ( shadow, rt.root )
+              claim ( phong,  rt.root )
+
+
+              SEQ
+                lightPtr := 0
+                ftree [shadow + (n.startx)] := ftree [nodePtr + (n.sectx)] + ftree [nodePtr + (n.normx)]
+                ftree [shadow + (n.starty)] := ftree [nodePtr + (n.secty)] + ftree [nodePtr + (n.normy)]
+                ftree [shadow + (n.startz)] := ftree [nodePtr + (n.sectz)] + ftree [nodePtr + (n.normz)]
+                WHILE lights [ lightPtr] <> nil
+                  INT offset :
+                  SEQ
+                    offset := lightPtr
+                    VAL size IS lights [offset] :
+                    VAL light IS [ flights FROM offset + 1 FOR size ] :
+                    SEQ
                       SEQ
-                        dotProduct ( lambert,
-                                   [ light FROM l.dx    FOR 3 ],
-                                   [ node  FROM n.normx FOR 3 ] )
-                        INT iLambert RETYPES lambert :
-                        IF
-                          (iLambert /\ mint) <> 0  -- -ve !
-                            SKIP
-                          TRUE
-                            SEQ
-                              colour [0] := colour [0] +
-                                      (lambert * (object [ o.kdR] * light [ l.ir]))
-                              colour [1] := colour [1] +
-                                      (lambert * (object [ o.kdG] * light [ l.ig]))
-                              colour [2] := colour [2] +
-                                      (lambert * (object [ o.kdB] * light [ l.ib]))
-                        --
-                        -- the phong shader is a mite messy at the moment, with lots of
-                        -- sign inversions all over the place. I'm not sure they can be avoided
-                        --
-                        IF
-                          (attr /\ a.spec) <> 0
-                            REAL32 cosPhong :
-                            INT    iCosPhong RETYPES cosPhong :
-                            SEQ
-                              [ shadowNode  FROM n.normx FOR 3 ] :=
-                                     [ node FROM n.normx FOR 3 ]
+                        -- set up shadow ray direction cosines
+                        [ ftree FROM shadow + (n.dx) FOR 3 ] := [ light FROM l.dx FOR 3 ]
+                        sceneSect ( shadow, TRUE )
+                      IF
+                        ftree [shadow + (n.t)] <> 0.0 (REAL32)
+                          SKIP
+                        TRUE
+                          REAL32 lambert :
+                          SEQ
+                            dotProduct ( lambert,
+                                       [ light FROM l.dx    FOR 3 ],
+                                       [ ftree FROM nodePtr + (n.normx) FOR 3 ] )
+                            IF
+                              realWord (lambert) < 0  -- -ve !
+                                SKIP
+                              TRUE
+                                SEQ
+                                  ftree [nodePtr + n.red] := ftree [nodePtr + n.red] +
+                                          (lambert * (object [ o.kdR] * light [ l.ir]))
+                                  ftree [nodePtr + n.green] := ftree [nodePtr + n.green] +
+                                          (lambert * (object [ o.kdG] * light [ l.ig]))
+                                  ftree [nodePtr + n.blue] := ftree [nodePtr + n.blue] +
+                                          (lambert * (object [ o.kdB] * light [ l.ib]))
+                            --
+                            -- the phong shader is a mite messy at the moment, with lots of
+                            -- sign inversions all over the place. I'm not sure they can be avoided
+                            --
+                            IF
+                              (attr /\ a.spec) <> 0
+                                REAL32 cosPhong :
+                                SEQ
+                                  [ ftree FROM shadow + (n.normx) FOR 3 ] :=
+                                         [ ftree FROM nodePtr + (n.normx) FOR 3 ]
 
-                              [ shadowNode  FROM n.sectx FOR 3 ] :=
-                                     [ node FROM n.sectx FOR 3 ]
-                              --
-                              --  a nasty sign inversion due to the light direction being optimized
-                              --  for shadow spotting
-                              --
-                              ishadowNode [ n.dx] := ishadowNode [ n.dx] >< mint
-                              ishadowNode [ n.dy] := ishadowNode [ n.dy] >< mint
-                              ishadowNode [ n.dz] := ishadowNode [ n.dz] >< mint
+                                  [ ftree FROM shadow + (n.sectx) FOR 3 ] :=
+                                         [ ftree FROM nodePtr + (n.sectx) FOR 3 ]
+                                  --
+                                  --  a nasty sign inversion due to the light direction being optimized
+                                  --  for shadow spotting
+                                  --
+                                  ftree [shadow + (n.dx)] := -ftree [shadow + (n.dx)]
+                                  ftree [shadow + (n.dy)] := -ftree [shadow + (n.dy)]
+                                  ftree [shadow + (n.dz)] := -ftree [shadow + (n.dz)]
 
 
-                              REAL32 Vprime :   -- to keep reflect ray happy
-                              [3] REAL32 Vvec :
-                              BOOL signFlip :
+                                  REAL32 Vprime :   -- to keep reflect ray happy
+                                  [3] REAL32 Vvec :
+                                  BOOL signFlip :
 
-                              reflectRay ( phong, shadow, Vprime,
-                                           Vvec, signFlip )
-                              [3] REAL32 flipNode :
-                              [3] INT iflip RETYPES flipNode :
-                              --
-                              --  again, a nasty sign inversion is required here - see diagram
-                              -- newmann / sproull, p. 391
-                              --
-                              SEQ
-                                flipNode := [ node FROM n.dx FOR 3 ]
-                                iflip [0] := iflip [0] >< mint
-                                iflip [1] := iflip [1] >< mint
-                                iflip [2] := iflip [2] >< mint
-                                dotProduct ( cosPhong,
-                                           flipNode,
-                                           [ phongNode FROM n.dx FOR 3 ] )
-                              IF
-                                (iCosPhong /\ mint) <> 0
-                                  iCosPhong := iCosPhong >< mint
-                                TRUE
+                                  [nodeSize] REAL32 incident :
                                   SEQ
+                                    incident := [ ftree FROM shadow FOR nodeSize ]
+                                    reflectRay ( [ ftree FROM phong FOR nodeSize ],
+                                                 incident, Vprime, Vvec, signFlip )
+                                    [ ftree FROM shadow + n.normx FOR 3 ] :=
+                                      [ incident FROM n.normx FOR 3 ]
+                                  [3] REAL32 flipNode :
+                                  --
+                                  --  again, a nasty sign inversion is required here - see diagram
+                                  -- newmann / sproull, p. 391
+                                  --
+                                  SEQ
+                                    flipNode := [ ftree FROM nodePtr + (n.dx) FOR 3 ]
+                                    flipNode [0] := -flipNode [0]
+                                    flipNode [1] := -flipNode [1]
+                                    flipNode [2] := -flipNode [2]
+                                    dotProduct ( cosPhong,
+                                               flipNode,
+                                               [ ftree FROM phong + (n.dx) FOR 3 ] )
+                                  IF
+                                    realWord (cosPhong) < 0
+                                      cosPhong := -cosPhong
+                                    TRUE
+                                      SEQ
 
-                                    cosPhong := (cosPhong * cosPhong) -- power := 2
-                                    cosPhong := (cosPhong * cosPhong) -- power := 4
-                                    cosPhong := (cosPhong * cosPhong) -- power := 8
-                                    colour [0] := colour [0] +
-                                         (spec * (cosPhong * light [ l.ir]))
-                                    colour [1] := colour [1] +
-                                         (spec * (cosPhong * light [ l.ig]))
-                                    colour [2] := colour [2] +
-                                         (spec * (cosPhong * light [ l.ib]))
-                          TRUE
-                            SKIP
-                  lightPtr := lightPtr + (size + 1)
+                                        cosPhong := (cosPhong * cosPhong) -- power := 2
+                                        cosPhong := (cosPhong * cosPhong) -- power := 4
+                                        cosPhong := (cosPhong * cosPhong) -- power := 8
+                                        ftree [nodePtr + n.red] := ftree [nodePtr + n.red] +
+                                             (spec * (cosPhong * light [ l.ir]))
+                                        ftree [nodePtr + n.green] := ftree [nodePtr + n.green] +
+                                             (spec * (cosPhong * light [ l.ig]))
+                                        ftree [nodePtr + n.blue] := ftree [nodePtr + n.blue] +
+                                             (spec * (cosPhong * light [ l.ib]))
+                              TRUE
+                                SKIP
+                      lightPtr := lightPtr + (size + 1)
 
     :
 
@@ -2833,19 +2808,17 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
       --
 
 
-      inode   IS [  tree FROM nodePtr FOR nodeSize] :
-      node    IS [ ftree FROM nodePtr FOR nodeSize] :
 
-      objPtr IS inode [ n.objptr] :
-      size   IS worldModel [ objPtr] :
-      object IS [ fworld FROM objPtr + 1 FOR size ] :  -- float
+      VAL objPtr IS tree [nodePtr + (n.objptr)] :
+      VAL size   IS worldModel [ objPtr] :
+      VAL object IS [ fworld FROM objPtr + 1 FOR size ] :  -- float
 
       VAL z IS 0.0 (REAL32) :
       VAL black IS [ z, z, z ] :
 
       [3] REAL32 xmit, spec :
-      VAL specPtr IS inode [ n.reflect ] :
-      VAL fracPtr IS inode [ n.refract ] :
+      VAL specPtr IS tree [nodePtr + (n.reflect)] :
+      VAL fracPtr IS tree [nodePtr + (n.refract)] :
       SEQ
         IF
           specPtr = nil
@@ -2874,9 +2847,9 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
               -- but here we should attenuate according to 't' of ray
 
 
-        node [   n.red] := node [   n.red] + (spec [0] + xmit [0])
-        node [ n.green] := node [ n.green] + (spec [1] + xmit [1])
-        node [  n.blue] := node [  n.blue] + (spec [2] + xmit [2])
+        ftree [nodePtr + (n.red)] := ftree [nodePtr + (n.red)] + (spec [0] + xmit [0])
+        ftree [nodePtr + (n.green)] := ftree [nodePtr + (n.green)] + (spec [1] + xmit [1])
+        ftree [nodePtr + (n.blue)] := ftree [nodePtr + (n.blue)] + (spec [2] + xmit [2])
     :
 
 
@@ -2955,46 +2928,39 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
         nodePtr := rootNode
         action  := a.reflect
         WHILE action <> a.stop
-          node IS [ tree FROM nodePtr FOR nodeSize] :
-          spec IS node [ n.reflect] :
-          frac IS node [ n.refract] :
-          IF
-            action = a.reflect
-              IF
-                spec = nil   -- no reflected ray, shade refracted ray
-                  action := a.refract
-                frac = nil
-                  SEQ
-                    push2 ( nodePtr, a.mix )
-                    nodePtr := spec
-                TRUE
-                  SEQ
-                    push2 ( nodePtr, a.refract )  -- direction to go on return
-                    nodePtr := spec
-            frac = nil
-              SEQ
-                shadeNode   ( nodePtr )      -- shade leaf node
-                pop2 ( nodePtr, action )
-                WHILE action = a.mix         -- all these nodes have had their
-                  SEQ                        -- children shaded, so we can shade
-                    shadeNode   ( nodePtr )  -- and mix them
-                    mixChildren ( nodePtr )
-                    pop2 ( nodePtr, action )
-            TRUE
-              SEQ
-                push2 ( nodePtr, a.mix )
-                nodePtr := frac
-                action  := a.reflect
-        root    IS [ ftree FROM rootNode FOR nodeSize ] :
-        [nodeSize] INT iroot   RETYPES root :
-
-        red     IS root [   n.red] :
-        green   IS root [ n.green] :
-        blue    IS root [  n.blue] :
-
-        ired    IS iroot [   n.red] :
-        igreen  IS iroot [ n.green] :
-        iblue   IS iroot [  n.blue] :
+          INT spec, frac :
+          SEQ
+            spec, frac := tree [nodePtr + n.reflect], tree [nodePtr + n.refract]
+            IF
+              action = a.reflect
+                IF
+                  spec = nil   -- no reflected ray, shade refracted ray
+                    action := a.refract
+                  frac = nil
+                    SEQ
+                      push2 ( nodePtr, a.mix )
+                      nodePtr := spec
+                  TRUE
+                    SEQ
+                      push2 ( nodePtr, a.refract )  -- direction to go on return
+                      nodePtr := spec
+              frac = nil
+                SEQ
+                  shadeNode   ( nodePtr )      -- shade leaf node
+                  pop2 ( nodePtr, action )
+                  WHILE action = a.mix         -- all these nodes have had their
+                    SEQ                        -- children shaded, so we can shade
+                      shadeNode   ( nodePtr )  -- and mix them
+                      mixChildren ( nodePtr )
+                      pop2 ( nodePtr, action )
+              TRUE
+                SEQ
+                  push2 ( nodePtr, a.mix )
+                  nodePtr := frac
+                  action  := a.reflect
+        VAL red   IS ftree [rootNode + n.red] :
+        VAL green IS ftree [rootNode + n.green] :
+        VAL blue  IS ftree [rootNode + n.blue] :
 
         VAL maxC IS 1022.99  (REAL32) :  -- just under 10 bits
         REAL32 maxP, fudge :
@@ -3020,14 +2986,14 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
           IF
             desaturate
               SEQ
-                ired   := INT TRUNC (red   * fudge)
-                igreen := INT TRUNC (green * fudge)
-                iblue  := INT TRUNC (blue  * fudge)
+                tree [rootNode + n.red] := INT TRUNC (red   * fudge)
+                tree [rootNode + n.green] := INT TRUNC (green * fudge)
+                tree [rootNode + n.blue] := INT TRUNC (blue  * fudge)
             TRUE
               SEQ
-                ired   := INT TRUNC red
-                igreen := INT TRUNC green
-                iblue  := INT TRUNC blue
+                tree [rootNode + n.red] := INT TRUNC red
+                tree [rootNode + n.green] := INT TRUNC green
+                tree [rootNode + n.blue] := INT TRUNC blue
     :
 
     PROC buildShadeTree ( INT rootNode, VAL REAL32 x, y )
@@ -3058,22 +3024,23 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
       -- On exiting buildNode outofNode has been updated to point to the location
       -- in the tree which should be passed as 'intoNode' for the next instance
       --
-      PROC evolveNode ( INT intoNode, outofNode, nodePtr, spawn )
+      PROC evolveNode ( INT intoNode, outofNode, VAL INT nodePtr, INT spawn )
+        INT objptr :
         SEQ
           sceneSect ( nodePtr, FALSE ) -- NOT casting shadow rays
-          node IS [ tree FROM nodePtr FOR nodeSize ] :  -- integer node
+          objptr := tree [nodePtr + n.objptr]
           SEQ
             IF
-              node [ n.objptr] = nil
+              objptr = nil
                 spawn := 0
               TRUE
 
-                VAL  objptr IS node [ n.objptr] :
                 VAL  attr   IS worldModel [ objptr + (o.attr  + 1)] : -- skip size
 
                 REAL32 Vprime :
                 [3] REAL32 Vvec :
 
+                [nodeSize] REAL32 incident :
                 BOOL flect, signFlip, tIR :
                 INT  spec :
                 SEQ
@@ -3081,9 +3048,14 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                     (attr /\ a.spec) <> 0
                       SEQ
                         claim  ( spec, rt.spec )
-                        node [ n.reflect ] := spec
+                        tree [nodePtr + (n.reflect)] := spec
                         intoNode := spec         -- chain me into list of leaves
-                        reflectRay ( spec, nodePtr, Vprime, Vvec, signFlip )
+                        -- Reflection may reverse the incident normal.
+                        incident := [ ftree FROM nodePtr FOR nodeSize ]
+                        reflectRay ( [ ftree FROM spec FOR nodeSize ],
+                                     incident, Vprime, Vvec, signFlip )
+                        [ ftree FROM nodePtr + n.normx FOR 3 ] :=
+                          [ incident FROM n.normx FOR 3 ]
                         flect := TRUE
                     TRUE
                       flect := FALSE
@@ -3092,7 +3064,8 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                       INT frac :
                       SEQ
                         claim ( frac, rt.frac )
-                        refractRay ( frac, nodePtr, Vprime, Vvec, signFlip, tIR )
+                        refractRay ( [ ftree FROM frac FOR nodeSize ],
+                                     incident, objptr, Vprime, Vvec, signFlip, tIR )
                         IF
                           tIR   -- total internal reflection
                             SEQ
@@ -3100,7 +3073,7 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                               spawn := 1
                           TRUE
                             SEQ
-                              node [ n.refract ] := frac
+                              tree [nodePtr + (n.refract)] := frac
                               tree [ spec + n.next] := frac
                               spawn := 2
                               outofNode := frac + n.next
@@ -3114,7 +3087,7 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
 
       INT head :
       PROC evolveTree ( INT nodesAdded  )
-        INT spawn, node, next, prev :
+        INT spawn, node, next, prev, firstSpawn :
         SEQ
           node  := head
           next  := node + n.next
@@ -3124,7 +3097,12 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
               prev := next
               next := node + n.next
               node := tree [ next]
-              evolveNode ( tree [ prev], next, node, spawn )
+              evolveNode ( firstSpawn, next, node, spawn )
+              IF
+                spawn <> 0
+                  tree [prev] := firstSpawn
+                TRUE
+                  SKIP
               nodesAdded := nodesAdded + spawn
           tree [ next] := nil
       :
@@ -3217,8 +3195,6 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
           patch.p = notRendered
             INT tx, ty :
             REAL32 wx, wy :
-            INT iwx RETYPES wx :
-            INT iwy RETYPES wy :
             INT tree.p :
             SEQ
               tx := (patchx << maxDescend) + x
@@ -3363,8 +3339,6 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
           INT tree.p :
           INT    tx, ty :
           REAL32 wx, wy :
-          INT iwx RETYPES wx :
-          INT iwy RETYPES wy :
           SEQ
             tx := ((patchx + x0) << maxDescend)
             ty := ((patchy + y0) << maxDescend)
@@ -3408,7 +3382,8 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                 workIn ? x0; y0
                 IF
                   renderingMode = m.adaptive
-                    initWORDvec ( rawSamples, notRendered, gridSize * gridSize )
+                    SEQ row = 0 FOR gridSize
+                      initWORDvec ( samples [row], notRendered, gridSize )
                   TRUE
                     SKIP
                 SEQ x = 0 FOR runPatchSize
@@ -3424,6 +3399,8 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                 nobj := nobj + 1
                 workIn ? worldModel [ world.p];
                        [ worldModel FROM world.p + 1 FOR worldModel [ world.p]]
+                SEQ i = 1 FOR worldModel [world.p]
+                  fworld [world.p + i] := wordReal (worldModel [world.p + i])
                 world.p := world.p + (worldModel [ world.p] + 1)
             command = c.light
               REAL32 hyp :
@@ -3431,12 +3408,22 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
                 nlight := nlight + 1
                 workIn ? lights [ light.p] ;
                        [ lights FROM light.p + 1 FOR lights [ light.p]]
+                SEQ i = 1 FOR lights [light.p]
+                  flights [light.p + i] := wordReal (lights [light.p + i])
                 normalize ( [ flights FROM light.p + (l.dx + 1) FOR 3 ], hyp )
                 light.p := light.p + (lights [ light.p] + 1)
             command = c.runData
               INT size :
               SEQ
                 workIn ? size; [ runData FROM 0 FOR size ]
+                renderingMode, runPatchSize, scaleFactor := runData [3], runData [4], runData [5]
+                SEQ i = 0 FOR 3
+                  SEQ
+                    ambient [i] := wordReal (runData [i])
+                    screenOrg [i] := wordReal (runData [6 + i])
+                    screendX [i] := wordReal (runData [9 + i])
+                    screendY [i] := wordReal (runData [12 + i])
+                    pinhole [i] := wordReal (runData [15 + i])
                 lights     [ light.p] := nil
                 worldModel [ world.p] := nil
             TRUE
@@ -3466,13 +3453,12 @@ PROC rayTrace   ( CHAN OF ANY fromPrev, toPrev, fromNext, toNext,
 
   [4][256] INT buffers :
 
-  WHILE TRUE
-    PRI PAR
-      PAR
-        throughPut  ( buffers [0],
-                      fromPrev, toNext, feedPixels, pixelTrigger,
-                      propogate )
-        pixelBypass ( [ buffers FROM 0 FOR 3], toPrev, fromNext,  pixelsOut )
-      renderer   ( feedPixels, pixelsOut, pixelTrigger )
+  PRI PAR
+    PAR
+      throughPut  ( buffers [3],
+                    fromPrev, toNext, feedPixels, pixelTrigger,
+                    propogate )
+      pixelBypass ( [ buffers FROM 0 FOR 3], toPrev, fromNext,  pixelsOut )
+    renderer   ( feedPixels, pixelsOut, pixelTrigger )
 :
 

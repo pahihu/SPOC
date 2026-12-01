@@ -1,1 +1,1 @@
-char *VersionDate="Mon Nov 30 23:01:02     2026";char *VersionName="1.3";
+char *VersionDate="Tue Dec  1 17:17:04 CET 2026";char *VersionName="1.3";
