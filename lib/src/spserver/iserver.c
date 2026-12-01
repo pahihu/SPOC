@@ -48,6 +48,7 @@
 
 EXTERN VOID SpOpen();
 EXTERN VOID SpClose();
+EXTERN void SpCloseFiles(void);
 EXTERN VOID SpRead();
 EXTERN VOID SpWrite();
 EXTERN VOID SpGetBlock();
@@ -186,7 +187,7 @@ PUBLIC int ServeBuffer (BYTE *buffer, short *length)
       case SP_GETENV   : SpGetenv();   break; 
       case SP_TIME     : SpTime();     break; 
       case SP_SYSTEM   : SpSystem();   break; 
-      case SP_EXIT     : Result = SpExit(); TerminateFlag = TRUE; break;
+      case SP_EXIT     : Result = SpExit(); SpCloseFiles(); TerminateFlag = TRUE; break;
       case SP_COMMAND  : SpCommand();  break; 
       case SP_CORE     : SpCore();     break; 
       case SP_ID       : SpId();       break; 

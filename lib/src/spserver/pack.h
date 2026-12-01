@@ -80,16 +80,6 @@
 #endif
 
 /*
- *  pack FILE *x as 4/8 bytes
- */
-
-#if (__SIZEOF_POINTER__==8)
-#define PUT_FD(x) PUT_INT64(x)
-#else
-#define PUT_FD(x) PUT_INT32(x)
-#endif
-
-/*
  *  pack lower 16 bits of int x as 2 bytes and then pack x bytes from y
  */
 
@@ -171,16 +161,6 @@
 #endif
 
 /*
- *  unpack 4/8 bytes into FILE *x
- */
-
-#if (__SIZEOF_POINTER__==8)
-#define GET_FD(x) GET_INT64(x)
-#else
-#define GET_FD(x) GET_INT32(x)
-#endif
-
-/*
  *  unpack 2 bytes into int x and then x bytes into array y
  */
 
@@ -200,13 +180,5 @@
 #define GET_REAL32(x) {BYTE *c; c=((BYTE *)x)+3; *c-- = *InBuf++; *c-- = *InBuf++; *c-- = *InBuf++; *c = *InBuf++; }
 #elif (defined LITTLE_AND_LITTLE || defined BIG_AND_BIG)
 #define GET_REAL32(x) {BYTE *c; c=(BYTE *)x;     *c++ = *InBuf++; *c++ = *InBuf++; *c++ = *InBuf++; *c = *InBuf++; }
-#endif
-
-#if (__SIZEOF_POINTER__==8)
-#define GET_INT(x) GET_INT64(x)
-#define PUT_INT(x) PUT_INT64(x)
-#else
-#define GET_INT(x) GET_INT32(x)
-#define PUT_INT(x) PUT_INT32(x)
 #endif
 

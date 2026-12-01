@@ -15,8 +15,8 @@
 HEADER1
 {
 XOCCOPT=-s
-# Windows uses the simulated i-server's in-process transport.
-ifneq ($(ARCH),windows)
+# Windows and macOS use the simulated i-server's in-process transport.
+ifeq ($(filter windows darwin,$(ARCH)),)
 XCCOPT=-DUSE_NONBLOCKING_SOCKETS
 endif
 XCL-DEP=$(SPOC)/lib/$(ARCH)/libspserver.a

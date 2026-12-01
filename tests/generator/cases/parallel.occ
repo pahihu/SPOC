@@ -8,7 +8,13 @@ PROC main()
   [4]INT segments:
   CHAN OF INT32 first, second:
   INT32 chosen:
+  CHAN OF INT native:
+  INT received:
   SEQ
+    received := MOSTNEG INT
+    PAR
+      native ! 42
+      native ? received
     PAR i = 0 FOR 4
       PAR
         wires[i] ! (INT32 i) + 10(INT32)
@@ -41,7 +47,7 @@ PROC main()
       (results[0] = 10(INT32)) AND (results[1] = 11(INT32)) AND
       (results[2] = 12(INT32)) AND (results[3] = 13(INT32)) AND
       (segments[0] = 0) AND (segments[1] = 10) AND
-      (segments[2] = 1) AND (segments[3] = 11)
+      (segments[2] = 1) AND (segments[3] = 11) AND (received = 42)
         #C puts("ok parallel");
       TRUE
         STOP

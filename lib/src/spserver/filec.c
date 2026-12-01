@@ -18,6 +18,7 @@
 
 #include <stdio.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <errno.h>
 #include <string.h>
 
@@ -45,6 +46,74 @@ EXTERN VOID ResetTerminal();
 PRIVATE BYTE DataBuffer[MAX_SLICE_LENGTH+1];
 PRIVATE int Size;
 
+
+/* The protocol reserves IDs 0, 1 and 2 for the standard streams. */
+enum { FirstFileId = 3 };
+PRIVATE FILE **OpenFiles;
+PRIVATE size_t OpenFileSlots;
+PRIVATE BOOL StandardStreamClosed[FirstFileId];
+
+PRIVATE int32_t FreeFileId(void)
+{
+   for (size_t i = 0; i < OpenFileSlots; ++i)
+      if (OpenFiles[i] == NULL)
+         return (int32_t)(i + FirstFileId);
+
+   size_t limit = (size_t)INT32_MAX - FirstFileId + 1;
+   if (limit > SIZE_MAX / sizeof *OpenFiles)
+      limit = SIZE_MAX / sizeof *OpenFiles;
+   if (OpenFileSlots == limit)
+      return -1;
+
+   size_t slots = OpenFileSlots ? OpenFileSlots * 2 : 16;
+   if (slots > limit)
+      slots = limit;
+   FILE **files = realloc(OpenFiles, slots * sizeof *files);
+   if (files == NULL)
+      return -1;
+
+   int32_t id = (int32_t)(OpenFileSlots + FirstFileId);
+   for (size_t i = OpenFileSlots; i < slots; ++i)
+      files[i] = NULL;
+   OpenFiles = files;
+   OpenFileSlots = slots;
+   return id;
+}
+
+PRIVATE FILE *FileForId(int32_t id)
+{
+   if (id < 0)
+      return NULL;
+   if (id < FirstFileId)
+   {
+      if (StandardStreamClosed[id])
+         return NULL;
+      return id == 0 ? stdin : id == 1 ? stdout : stderr;
+   }
+
+   size_t slot = (size_t)(id - FirstFileId);
+   return slot < OpenFileSlots ? OpenFiles[slot] : NULL;
+}
+
+PUBLIC void SpCloseFiles(void)
+{
+   for (size_t i = 0; i < OpenFileSlots; ++i)
+      if (OpenFiles[i] != NULL)
+         fclose(OpenFiles[i]);
+   free(OpenFiles);
+   OpenFiles = NULL;
+   OpenFileSlots = 0;
+}
+
+/* Return a protocol error before invoking stdio on an invalid stream. */
+#define GET_STREAM(stream, id) do { \
+   GET_INT32(id); \
+   stream = FileForId(id); \
+   if (stream == NULL) { \
+      PUT_BYTE(SP_ERROR); \
+      REPLY; \
+   } \
+} while (0)
 
 
 
@@ -79,7 +148,7 @@ PUBLIC VOID SpOpen()
 	 REPLY;
       }
 
-   if( Mode > 6 )
+   if( Mode < 1 || Mode > 6 )
       {
 	 PUT_BYTE( SP_ERROR );
 	 REPLY;
@@ -145,6 +214,14 @@ PUBLIC VOID SpOpen()
 #define TEXT_6 "a+t"
 #endif
 
+   int32_t id = FreeFileId();
+   if (id < 0)
+   {
+      PUT_BYTE(SP_ERROR);
+      REPLY;
+   }
+
+
    if( Type == 1 )
       switch( Mode )
 	 {
@@ -172,9 +249,10 @@ PUBLIC VOID SpOpen()
 	 REPLY;
       }
 
+   OpenFiles[id - FirstFileId] = Fd;
    PUT_BYTE( SP_SUCCESS );
-   PUT_FD( Fd )
-   DEBUG(( "fd %p", (void *)Fd ));
+   PUT_INT32( id );
+   DEBUG(( "stream %d", (int)id ));
    REPLY;
 }
 
@@ -193,13 +271,14 @@ PUBLIC VOID SpClose()
    DEBUG(( "SP.CLOSE" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
-   switch( (intptr_t)Fd )
-      {
-	 case 0 : Fd = stdin; break;
-	 case 1 : Fd = stdout; break;
-	 case 2 : Fd = stderr; break;
-      }
+   int32_t id;
+   GET_STREAM(Fd, id);
+   DEBUG(( "stream %d", (int)id ));
+
+   if (id < FirstFileId)
+      StandardStreamClosed[id] = TRUE;
+   else
+      OpenFiles[id - FirstFileId] = NULL;
 
    if ( fclose( Fd ) == EOF )
       {
@@ -229,17 +308,13 @@ PUBLIC VOID SpRead()
    DEBUG(( "SP.READ" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
-   switch( (intptr_t)Fd )
-      {
-	 case 0 : Fd = stdin;
+   int32_t id;
+   GET_STREAM(Fd, id);
+   DEBUG(( "stream %d", (int)id ));
 #ifdef SUN
-		  ResetTerminal();
+   if (Fd == stdin)
+      ResetTerminal();
 #endif
-		  break;
-	 case 1 : Fd = stdout; break;
-	 case 2 : Fd = stderr; break;
-      }
 
    GET_INT16( Size ); DEBUG(( "request %d", Size ));
 
@@ -268,13 +343,9 @@ PUBLIC VOID SpWrite()
    DEBUG(( "SP.WRITE" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
-   switch( (intptr_t)Fd )
-      {
-	 case 0 : Fd = stdin; break;
-	 case 1 : Fd = stdout; break;
-	 case 2 : Fd = stderr; break;
-      }
+   int32_t id;
+   GET_STREAM(Fd, id);
+   DEBUG(( "stream %d", (int)id ));
 
    Data = &DataBuffer[0];
    GET_SLICE( Size, Data ); DEBUG(( "%d bytes", Size ));
@@ -313,17 +384,13 @@ PUBLIC VOID SpGetBlock()
    DEBUG(( "SP.GETBLOCK" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
-   switch( (intptr_t)Fd )
-      {
-	 case 0 : Fd = stdin;
+   int32_t id;
+   GET_STREAM(Fd, id);
+   DEBUG(( "stream %d", (int)id ));
 #ifdef SUN
-		  ResetTerminal();
+   if (Fd == stdin)
+      ResetTerminal();
 #endif
-		  break;
-	 case 1 : Fd = stdout; break;
-	 case 2 : Fd = stderr; break;
-      }
 
    GET_INT16( Size ); DEBUG(( "request %d", Size ));
 
@@ -352,13 +419,9 @@ PUBLIC VOID SpPutBlock()
    DEBUG(( "SP.PUTBLOCK" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
-   switch( (intptr_t)Fd )
-      {
-	 case 0 : Fd = stdin; break;
-	 case 1 : Fd = stdout; break;
-	 case 2 : Fd = stderr; break;
-      }
+   int32_t id;
+   GET_STREAM(Fd, id);
+   DEBUG(( "stream %d", (int)id ));
 
    Data = &DataBuffer[0];
    GET_SLICE( Size, Data ); DEBUG(( "%d bytes", Size ));
@@ -396,17 +459,13 @@ PUBLIC VOID SpGets()
    DEBUG(( "SP.GETS" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
-   switch( (intptr_t)Fd )
-      {
-	 case 0 : Fd = stdin;
+   int32_t id;
+   GET_STREAM(Fd, id);
+   DEBUG(( "stream %d", (int)id ));
 #ifdef SUN
-		  ResetTerminal();
+   if (Fd == stdin)
+      ResetTerminal();
 #endif
-		  break;
-	 case 1 : Fd = stdout; break;
-	 case 2 : Fd = stderr; break;
-      }
    GET_INT16( Size ); DEBUG(( "limit %d", Size ));
 
    Data = &DataBuffer[0];   
@@ -450,13 +509,9 @@ PUBLIC VOID SpPuts()
    DEBUG(( "SP.PUTS" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
-   switch( (intptr_t)Fd )
-      {
-	 case 0 : Fd = stdin; break;
-	 case 1 : Fd = stdout; break;
-	 case 2 : Fd = stderr; break;
-      }
+   int32_t id;
+   GET_STREAM(Fd, id);
+   DEBUG(( "stream %d", (int)id ));
 
    Data = &DataBuffer[0];
    GET_SLICE( Size, Data ); DEBUG(( "%d bytes", Size ));
@@ -495,13 +550,9 @@ PUBLIC VOID SpFlush()
    DEBUG(( "SP.FLUSH" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd ); DEBUG(( "fd %p", (void *)Fd ));
-   switch( (intptr_t)Fd )
-      {
-	 case 0 : Fd = stdin; break;
-	 case 1 : Fd = stdout; break;
-	 case 2 : Fd = stderr; break;
-      }
+   int32_t id;
+   GET_STREAM(Fd, id);
+   DEBUG(( "stream %d", (int)id ));
    if( fflush( Fd ) == EOF )
       {
 	 PUT_BYTE( SP_ERROR );
@@ -524,38 +575,28 @@ PUBLIC VOID SpSeek()
 {
    BUFFER_DECLARATIONS;
    FILE *Fd;
-   intptr_t Offset;
+   int32_t Offset;
    INT32 Origin;
    int origin;
 
    DEBUG(( "SP.SEEK" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd );
-   DEBUG(( "fd %p", (void *)Fd ));
-   switch( (intptr_t)Fd )
-      {
-	 case 0 : Fd = stdin; break;
-	 case 1 : Fd = stdout; break;
-	 case 2 : Fd = stderr; break;
-      }
-   GET_INT( Offset ); DEBUG(( "offset %lld", (long long)Offset ));
+   int32_t id;
+   GET_STREAM(Fd, id);
+   DEBUG(( "stream %d", (int)id ));
+   GET_INT32( Offset ); DEBUG(( "offset %lld", (long long)Offset ));
    GET_INT32( Origin ); DEBUG(( "origin %d", (int)Origin ));
 
-#ifdef SUN
-   origin = (int)--Origin;
-#endif
-#ifdef VMS
-   origin = (int)--Origin;
-#endif
-#if defined(MSC) || defined(_WIN32)
-   switch( (int)Origin )
-      {
-	 case 1 : origin = SEEK_SET; break;
-	 case 2 : origin = SEEK_CUR; break;
-	 case 3 : origin = SEEK_END; break;
-      }
-#endif
+   switch (Origin)
+   {
+      case 1: origin = SEEK_SET; break;
+      case 2: origin = SEEK_CUR; break;
+      case 3: origin = SEEK_END; break;
+      default:
+         PUT_BYTE(SP_ERROR);
+         REPLY;
+   }
 #ifdef _WIN32
    if ( _fseeki64( Fd, Offset, origin ) )
 #else
@@ -583,33 +624,29 @@ PUBLIC VOID SpTell()
 {
    BUFFER_DECLARATIONS;
    FILE *Fd;
-   intptr_t Position;
+   int64_t Position;
 
    DEBUG(( "SP.TELL" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd );
-   DEBUG(( "fd %p", (void *)Fd ));
-   switch( (intptr_t)Fd )
-      {
-	 case 0 : Fd = stdin; break;
-	 case 1 : Fd = stdout; break;
-	 case 2 : Fd = stderr; break;
-      }
+   int32_t id;
+   GET_STREAM(Fd, id);
+   DEBUG(( "stream %d", (int)id ));
 
 #ifdef _WIN32
    Position = _ftelli64( Fd );
 #else
    Position = ftell( Fd );
 #endif
-   if( Position == -1L )
+   if( Position < 0 || Position > INT32_MAX )
       {
 	 PUT_BYTE( SP_ERROR );
       }
    else
       {
 	 PUT_BYTE( SP_SUCCESS );
-	 PUT_INT( Position );
+	 int32_t position = (int32_t)Position;
+	 PUT_INT32( position );
       }
    REPLY;
 }
@@ -629,14 +666,9 @@ PUBLIC VOID SpEof()
    DEBUG(( "SP.EOF" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd );
-   DEBUG(( "fd %p", (void *)Fd ));
-   switch( (intptr_t)Fd )
-      {
-	 case 0 : Fd = stdin; break;
-	 case 1 : Fd = stdout; break;
-	 case 2 : Fd = stderr; break;
-      }
+   int32_t id;
+   GET_STREAM(Fd, id);
+   DEBUG(( "stream %d", (int)id ));
    if( feof( Fd ) )
       {
 	 PUT_BYTE( SP_SUCCESS );
@@ -665,14 +697,9 @@ PUBLIC VOID SpError()
    DEBUG(( "SP.ERROR" ));
    INIT_BUFFERS;
 
-   GET_FD( Fd );
-   DEBUG(( "fd %p", (void *)Fd ));
-   switch( (intptr_t)Fd )
-      {
-	 case 0 : Fd = stdin; break;
-	 case 1 : Fd = stdout; break;
-	 case 2 : Fd = stderr; break;
-      }
+   int32_t id;
+   GET_STREAM(Fd, id);
+   DEBUG(( "stream %d", (int)id ));
 
    if( ferror(Fd) )
       {
