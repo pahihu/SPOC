@@ -10,8 +10,8 @@ PROC RayTracer(CHAN OF SP fs, ts, []INT memory)
   VAL true      IS #FFFF :
   VAL false     IS #0000 :
 
-  VAL number.of.transputers IS 43 :
-  VAL processors IS 9 :
+  VAL processors IS 4 :
+  VAL number.of.transputers IS processors + 2 :
 
   [processors] CHAN OF ANY forward, back :
   CHAN OF ANY graphics :
