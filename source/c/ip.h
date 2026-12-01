@@ -133,9 +133,9 @@ extern int omegaPrintResult;
 
 extern int firstCheckForRedundantEquations;
 
-extern void (*whenReduced)();
+extern void (*whenReduced)(Problem *);
 
-extern void noProcedure();
+extern void noProcedure(Problem *);
 
 #endif
 

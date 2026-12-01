@@ -93,7 +93,7 @@ CC=gcc $(CCARCH) -Wno-return-type
 ifeq ($(ARCH),windows)
 ISERVER_HOST_FLAGS=-std=gnu17
 else
-ISERVER_HOST_FLAGS=-DSUN
+ISERVER_HOST_FLAGS=-DSUN -std=gnu17
 endif
 CFLAGS=$(ISERVER_HOST_FLAGS) -DBOARD_ID=B011 -D$(ARCH) -c
 

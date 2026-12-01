@@ -22,6 +22,9 @@ ifeq ($(ARCH),windows)
 EXEEXT = .exe
 CFLAGS += -std=gnu17
 endif
+ifeq ($(ARCH),linux)
+CFLAGS += -std=gnu17
+endif
 BISON ?= bison
 FLEX ?= flex
 #}}}
